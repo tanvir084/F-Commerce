@@ -1,0 +1,23 @@
+# mongodb-atlas-local bundles mongod + mongot (Atlas Search), so $vectorSearch
+# works locally exactly like cloud Atlas. Do NOT swap for the plain `mongo` image
+# — Week 4 retrieval depends on it.
+services:
+  mongodb:
+    image: mongodb/mongodb-atlas-local:8.0
+    container_name: fcommerce-mongodb
+    ports:
+      # Host 27018 because a native mongod service occupies 27017 on this machine.
+      - '27018:27017'
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.runCommand({ ping: 1 })']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  mongo-data:
+  mongo-config:
