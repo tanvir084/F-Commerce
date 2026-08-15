@@ -1,0 +1,161 @@
+# F-commerce OS — Build Plan (8 weeks)
+
+> **Instructions for Claude Code:** Work through this file top to bottom, one task at a
+> time. Before starting any task, read CLAUDE.md. For non-trivial tasks, propose a plan
+> first and wait for approval. After completing a task: run the tests, then check the
+> box `[x]` and commit with an imperative message. Never start a new week's tasks while
+> the previous week has unchecked items unless explicitly told to skip.
+
+> **Working process:** Build part by part. Each part ends with: tests green → hand the
+> user exact local verification steps → user tests locally → on their OK, check the box,
+> commit, move on.
+
+---
+
+## Inputs to collect from the seller (in parallel, not blocking)
+
+- [ ] Real Tech Mohol catalogue, ~25 products (needed for Week 2 seed)
+- [ ] ~50 real buyer questions from the Tech Mohol inbox (needed for Weeks 5–6; Week 6 stalls without them)
+- [ ] 5 already-published Tech Mohol posts (needed for Week 7 acceptance test)
+
+---
+
+## Week 0 — Bootstrap
+
+- [x] `git init`, save plan docs (`BUILD_PLAN.md`, `CLAUDE.md`)
+- [x] Node 22 via nvm (`.nvmrc` committed), pnpm via corepack
+- [ ] Private GitHub repo created, initial commit pushed
+
+---
+
+## Week 1 — Foundation & schemas
+
+**Goal:** Monorepo runs locally; core data model exists and is tested.
+
+- [ ] Scaffold pnpm monorepo: `apps/api` (NestJS + Mongoose + @nestjs/config), `apps/web` (Next.js App Router + Tailwind), `packages/engine` (empty package exporting typed stubs: `ingest()`, `answer()`, `runEvals()`)
+- [ ] docker-compose for local MongoDB using **`mongodb/mongodb-atlas-local`** (supports `$vectorSearch` locally — required by Week 4); `.env.example` with all required vars
+- [ ] Mongoose schemas with tests:
+  - `Shop` — name (bn + en), **unique URL-safe slug** (used by Week 3 storefront), contact phone, pickup point, courier fees (insideDhaka / outsideDhaka), pickup discount rules
+  - `Product` — shopId, name, category, condition (`new` | `pre-owned`), price (integer poisha), stock, warrantyMonths, warrantyNotes, pickupDiscount, specs (label/value pairs)
+  - `UsedUnit` — productId, healthPercent, grade, testNotes, warrantyStart, publicSlug (for the verification link)
+  - `Policy` — shopId, freeform policy entries (delivery terms, advance payment rules, service scope)
+- [ ] Multi-tenancy guard: every repository/service method requires shopId; add a test proving cross-tenant reads fail
+- [ ] Auth: simple email+password with JWT, a `Shop` created at signup (no roles/teams yet)
+- [ ] GitHub Actions CI: install → lint → unit tests on push/PR (Week 6 extends this with evals)
+
+**Done when:** `pnpm dev` runs api + web; schema and tenancy tests pass; CI green on GitHub.
+
+---
+
+## Week 2 — Catalogue module (API + dashboard)
+
+**Goal:** A seller can manage a full electronics catalogue.
+
+- [ ] API: Catalogue CRUD (products + used units) with class-validator DTOs; filtering by category/condition; soft delete
+- [ ] API: image upload for products (local disk adapter now, S3-compatible interface for later)
+- [ ] Web: dashboard layout (sidebar, auth pages); product list with search + condition filter
+- [ ] Web: product create/edit form incl. pre-owned unit fields (health %, grade, test notes, warranty start)
+- [ ] Seed script: import the real Tech Mohol catalogue (~25 products: routers, mini PCs, SSDs, RAM, CPUs, motherboards, combos) — no fake data
+
+**Done when:** I can add/edit every current Tech Mohol product type through the UI.
+
+---
+
+## Week 3 — Public storefront & trust layer
+
+**Goal:** Every shop has a shareable off-platform presence; every used unit has a verification page.
+
+- [ ] Web (public routes): shop page at `/s/[shopSlug]` — product grid, prices in Bengali numerals with ৳, condition badges, courier/pickup info block
+- [ ] Web (public): live price-list page grouped by category (lean, text-first, fast on mobile data)
+- [ ] Web (public): used-unit verification page at `/v/[publicSlug]` — health %, grade, test notes, warranty start/end, shop identity
+- [ ] QR code generation for each verification link (seller prints/attaches to the unit)
+- [ ] Basic SEO: meta tags, OG images, sitemap for public pages
+
+**Done when:** A Tech Mohol buyer can open a verification link and see that unit's grading and warranty; the storefront renders correctly on a cheap Android phone.
+
+---
+
+## Week 4 — Engine: ingestion & retrieval
+
+**Goal:** `packages/engine` can turn a shop's catalogue + policies into a searchable knowledge base.
+
+- [ ] Chunking strategy: one chunk per product (name, specs, price, warranty, condition) and one per policy entry; include Bengali + English keywords in each chunk
+- [ ] Embedding pipeline with a provider interface — **provider selected via config (`EMBEDDING_PROVIDER` env var)** so a deployment can choose by pricing; implement one provider now, keep it swappable
+- [ ] Full re-ingest command (switching embedding providers invalidates all vectors)
+- [ ] MongoDB Vector Search index + retrieval function with shopId filter (tenancy inside the engine too); works against local `mongodb-atlas-local` container
+- [ ] Auto re-ingestion hooks: product/policy create/update/delete triggers re-embed of affected chunks only
+- [ ] Retrieval integration tests (against the docker container, with wait-for-index-sync helper): 10 sample queries (Bengali and English) must return the correct product in top-3
+
+**Done when:** "আর্চার সি৬ এর দাম কত?" retrieves the Archer C6 chunk first, and a price edit is reflected in retrieval without manual steps.
+
+---
+
+## Week 5 — Engine: grounded streaming assistant
+
+**Goal:** Paste a buyer question in, get a correct, sourced, streaming Bengali answer out.
+
+- [ ] `answer()` in engine: retrieval → prompt with strict grounding rules (answer ONLY from provided context; if not found, say so in Bengali; always include price/warranty exactly as stored; never invent) — **LLM behind a provider interface, selected via `LLM_PROVIDER` env var**
+- [ ] SSE endpoint in API: token streaming, final message carries source product IDs
+- [ ] Web: "Inbox assistant" page — textarea for the buyer's question, streaming answer, source product card(s) under the answer, one-tap copy button
+- [ ] Answer style config per shop (tone rules — e.g. no আমরা, English technical terms) applied in the prompt
+- [ ] Guardrail tests: question about a product the shop doesn't stock must produce "not available" — never a guessed price
+
+**Done when:** 10 real questions from the Tech Mohol inbox produce answers I would send unedited.
+
+---
+
+## Week 6 — Engine: eval harness
+
+**Goal:** Accuracy is measured, not assumed.
+
+- [ ] Eval dataset format (JSON): question, expected facts (price, warranty, availability), tags
+- [ ] Build the dataset: ~40 real buyer questions from the Tech Mohol inbox with expected answers
+- [ ] `runEvals()`: runs the dataset through `answer()`, scores each result (price exact-match, warranty exact-match, correct availability, groundedness — cited source is the right product)
+- [ ] Results stored per run; dashboard page showing pass rate, failures with diff view, and trend across runs
+- [ ] CI hook: evals run on every merge to main (extends the Week 1 workflow); drop below threshold fails the build
+
+**Done when:** Dashboard shows a pass rate over the 40-question set and I can drill into any failure.
+
+---
+
+## Week 7 — Listing generator with style profile
+
+**Goal:** Product in, publish-ready post out — indistinguishable from a hand-written Tech Mohol post.
+
+- [ ] StyleProfile schema per shop: copy rules (voice, forbidden words, terms that stay in English, footer block template, hashtag rules, disclosure rules for used items, hook style per category)
+- [ ] Generator: product → full Bengali post (headline, hook where the category allows it, ✅ specs, উপযুক্ত line, warranty/box line, footer) + separate "Key Specifications" first-comment block in plain English label:value lines
+- [ ] Web: generate page — pick product, preview post + comment, edit inline, copy buttons
+- [ ] Regeneration with feedback ("shorter hook", "no emoji") preserving all style rules
+- [ ] Acceptance test: generate posts for 5 already-published Tech Mohol products and compare against the real published posts
+
+**Done when:** A generated post for a new product needs zero edits before publishing.
+
+---
+
+## Week 8 — Polish, deploy, demo
+
+**Goal:** Live product, real daily use, demo material.
+
+- [ ] Deploy: API + web to a low-cost host, MongoDB Atlas, environment secrets, HTTPS
+- [ ] Wire image storage interface to S3-compatible storage (e.g. Cloudflare R2) — cheap hosts have ephemeral disks
+- [ ] Backups: Atlas tier with auto-backup, or nightly `mongodump` cron — real shop data lives here
+- [ ] Onboarding flow: signup → create shop → add first product → see storefront (under 10 minutes for a non-technical seller)
+- [ ] Error handling & empty states across dashboard; loading/streaming states audited
+- [ ] Bengali output QA pass: numerals, ৳ placement, no broken conjuncts (e.g. write "RAM" in English)
+- [ ] Record a 3-minute demo video: catalogue → verification link → assistant answering a real question with sources → eval dashboard → listing generation
+- [ ] Start dogfooding: run Tech Mohol on it daily for 2 weeks; log every friction point in `FEEDBACK.md`
+
+**Done when:** The product is live, Tech Mohol uses it every day, and the demo video exists.
+
+---
+
+## Backlog (do NOT build before Week 8 completes)
+
+- Order & COD tracking, daily cash summary
+- Messenger / WhatsApp Business API adapters
+- Billing & subscription tiers
+- Screenshot-to-order
+- Team roles / multi-user shops
+- Bengali dashboard UI
+- Generic "docs chatbot" skin of the engine
+- Per-shop AI provider choice (deployment-level choice ships first via env config)
