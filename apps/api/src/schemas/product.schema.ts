@@ -1,0 +1,56 @@
+import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
+import { HydratedDocument, Types } from 'mongoose';
+
+export type ProductDocument = HydratedDocument<Product>;
+
+export const PRODUCT_CONDITIONS = ['new', 'pre-owned'] as const;
+export type ProductCondition = (typeof PRODUCT_CONDITIONS)[number];
+
+@Schema({ timestamps: true })
+export class Product {
+  @Prop({ type: Types.ObjectId, ref: 'Shop', required: true, index: true })
+  shopId: Types.ObjectId;
+
+  @Prop({ required: true, trim: true })
+  name: string;
+
+  /** e.g. "router", "mini-pc", "ssd", "ram", "cpu", "motherboard", "combo" */
+  @Prop({ required: true, trim: true, lowercase: true })
+  category: string;
+
+  @Prop({ required: true, enum: PRODUCT_CONDITIONS })
+  condition: ProductCondition;
+
+  /** Integer poisha (1 ৳ = 100 poisha) — never floats. */
+  @Prop({ required: true, min: 0, validate: Number.isInteger })
+  pricePoisha: number;
+
+  @Prop({ required: true, min: 0, default: 0, validate: Number.isInteger })
+  stock: number;
+
+  @Prop({ min: 0, default: 0, validate: Number.isInteger })
+  warrantyMonths: number;
+
+  @Prop({ trim: true })
+  warrantyNotes?: string;
+
+  /** Flat discount in poisha when the buyer picks up instead of courier. */
+  @Prop({ min: 0, default: 0, validate: Number.isInteger })
+  pickupDiscountPoisha: number;
+
+  @Prop({
+    type: [
+      raw({
+        label: { type: String, required: true, trim: true },
+        value: { type: String, required: true, trim: true },
+      }),
+    ],
+    default: [],
+  })
+  specs: Array<{ label: string; value: string }>;
+}
+
+export const ProductSchema = SchemaFactory.createForClass(Product);
+
+ProductSchema.index({ shopId: 1, category: 1 });
+ProductSchema.index({ shopId: 1, condition: 1 });
