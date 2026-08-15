@@ -110,10 +110,28 @@ describe('multi-tenancy isolation', () => {
     expect(untouched!.pricePoisha).toBe(380000);
   });
 
-  it('cross-tenant delete is a no-op returning null', async () => {
+  it('cross-tenant soft delete is a no-op returning null', async () => {
     const other = await someProduct();
-    expect(await products.deleteById(shopA, other._id)).toBeNull();
+    expect(await products.softDeleteById(shopA, other._id)).toBeNull();
     expect(await products.findById(shopB, other._id)).not.toBeNull();
+  });
+
+  it('soft-deleted products vanish from reads but stay in the collection', async () => {
+    const own = await products.create(shopA, {
+      name: 'HP EliteDesk 800 G3 Mini',
+      category: 'Mini PC',
+      condition: 'pre-owned',
+      pricePoisha: 1650000,
+    });
+
+    const deleted = await products.softDeleteById(shopA, own._id);
+    expect(deleted!.deletedAt).toBeInstanceOf(Date);
+
+    expect(await products.findById(shopA, own._id)).toBeNull();
+    expect(await products.findAll(shopA)).toHaveLength(0);
+
+    const raw = await conn.model(Product.name).findById(own._id);
+    expect(raw).not.toBeNull();
   });
 
   it('used units are isolated the same way', async () => {

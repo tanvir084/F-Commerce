@@ -19,6 +19,8 @@ export interface CreateProductInput {
 export interface ProductFilter {
   category?: string;
   condition?: ProductCondition;
+  /** Case-insensitive substring match on the product name. */
+  search?: string;
 }
 
 /**
@@ -36,15 +38,21 @@ export class ProductRepository {
   }
 
   findById(shopId: ShopId, productId: ShopId): Promise<ProductDocument | null> {
-    return this.model.findOne({ _id: productId, shopId }).exec();
+    return this.model
+      .findOne({ _id: productId, shopId, deletedAt: null })
+      .exec();
   }
 
   findAll(shopId: ShopId, filter: ProductFilter = {}): Promise<ProductDocument[]> {
     return this.model
       .find({
         shopId,
+        deletedAt: null,
         ...(filter.category ? { category: filter.category.toLowerCase() } : {}),
         ...(filter.condition ? { condition: filter.condition } : {}),
+        ...(filter.search
+          ? { name: { $regex: escapeRegex(filter.search), $options: 'i' } }
+          : {}),
       })
       .sort({ createdAt: -1 })
       .exec();
@@ -53,17 +61,32 @@ export class ProductRepository {
   updateById(
     shopId: ShopId,
     productId: ShopId,
-    patch: Partial<CreateProductInput>,
+    patch: Partial<CreateProductInput> & { images?: string[] },
   ): Promise<ProductDocument | null> {
     return this.model
-      .findOneAndUpdate({ _id: productId, shopId }, { $set: patch }, {
-        new: true,
-        runValidators: true,
-      })
+      .findOneAndUpdate(
+        { _id: productId, shopId, deletedAt: null },
+        { $set: patch },
+        { new: true, runValidators: true },
+      )
       .exec();
   }
 
-  deleteById(shopId: ShopId, productId: ShopId): Promise<ProductDocument | null> {
-    return this.model.findOneAndDelete({ _id: productId, shopId }).exec();
+  /** Soft delete — the document stays for audit/history but leaves all queries. */
+  softDeleteById(
+    shopId: ShopId,
+    productId: ShopId,
+  ): Promise<ProductDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        { _id: productId, shopId, deletedAt: null },
+        { $set: { deletedAt: new Date() } },
+        { new: true },
+      )
+      .exec();
   }
+}
+
+function escapeRegex(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

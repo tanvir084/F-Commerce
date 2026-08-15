@@ -1,0 +1,141 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api } from '@/lib/api';
+import { formatTaka } from '@/lib/format';
+import type { Product, ProductCondition } from '@/lib/types';
+
+export default function ProductsPage() {
+  const [products, setProducts] = useState<Product[] | null>(null);
+  const [search, setSearch] = useState('');
+  const [condition, setCondition] = useState<'' | ProductCondition>('');
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (searchTerm: string, cond: string) => {
+    const params = new URLSearchParams();
+    if (searchTerm) params.set('search', searchTerm);
+    if (cond) params.set('condition', cond);
+    const query = params.toString();
+    try {
+      setProducts(await api<Product[]>(`/products${query ? `?${query}` : ''}`));
+      setError(null);
+    } catch {
+      setError('Could not load products — is the API running?');
+    }
+  }, []);
+
+  // Debounced reload on search/filter change.
+  useEffect(() => {
+    const timer = setTimeout(() => load(search, condition), 300);
+    return () => clearTimeout(timer);
+  }, [search, condition, load]);
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Products</h1>
+        <Link
+          href="/dashboard/products/new"
+          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+        >
+          + Add product
+        </Link>
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-3">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by name…"
+          className="w-64 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+        />
+        <select
+          value={condition}
+          onChange={(e) => setCondition(e.target.value as '' | ProductCondition)}
+          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+        >
+          <option value="">All conditions</option>
+          <option value="new">New</option>
+          <option value="pre-owned">Pre-owned</option>
+        </select>
+      </div>
+
+      {error && (
+        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+      )}
+
+      {products === null && !error && (
+        <p className="py-12 text-center text-sm text-gray-500">Loading…</p>
+      )}
+
+      {products?.length === 0 && (
+        <div className="rounded-xl border border-dashed border-gray-300 bg-white p-12 text-center">
+          <p className="mb-2 font-medium">No products yet</p>
+          <p className="text-sm text-gray-500">
+            Add your first product or run the seed script for the Tech Mohol
+            catalogue.
+          </p>
+        </div>
+      )}
+
+      {!!products?.length && (
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
+              <tr>
+                <th className="px-4 py-3">Product</th>
+                <th className="px-4 py-3">Category</th>
+                <th className="px-4 py-3">Condition</th>
+                <th className="px-4 py-3">Price</th>
+                <th className="px-4 py-3">Stock</th>
+                <th className="px-4 py-3">Warranty</th>
+                <th className="px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {products.map((product) => (
+                <tr key={product.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3 font-medium">{product.name}</td>
+                  <td className="px-4 py-3 text-gray-600">{product.category}</td>
+                  <td className="px-4 py-3">
+                    <ConditionBadge condition={product.condition} />
+                  </td>
+                  <td className="px-4 py-3 font-medium">
+                    {formatTaka(product.pricePoisha)}
+                  </td>
+                  <td className="px-4 py-3">{product.stock}</td>
+                  <td className="px-4 py-3 text-gray-600">
+                    {product.warrantyMonths > 0
+                      ? `${product.warrantyMonths} mo`
+                      : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Link
+                      href={`/dashboard/products/${product.id}`}
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      Edit
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ConditionBadge({ condition }: { condition: ProductCondition }) {
+  return condition === 'new' ? (
+    <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+      New
+    </span>
+  ) : (
+    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+      Pre-owned
+    </span>
+  );
+}

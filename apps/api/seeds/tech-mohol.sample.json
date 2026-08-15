@@ -1,0 +1,36 @@
+[
+  {
+    "_comment": "SAMPLE FILE — shows the format only. Copy to tech-mohol.json and replace with the REAL Tech Mohol catalogue before seeding (CLAUDE.md: no fake data). Prices are integer poisha: ৳2,899 = 289900.",
+    "name": "TP-Link Archer C6 (sample entry — replace)",
+    "category": "router",
+    "condition": "new",
+    "pricePoisha": 289900,
+    "stock": 5,
+    "warrantyMonths": 12,
+    "warrantyNotes": "Official warranty",
+    "pickupDiscountPoisha": 0,
+    "specs": [
+      { "label": "Standard", "value": "AC1200 dual-band" },
+      { "label": "Ports", "value": "4x Gigabit LAN" }
+    ]
+  },
+  {
+    "_comment": "Pre-owned products may carry usedUnits, one per physical unit.",
+    "name": "Samsung 980 500GB NVMe (sample entry — replace)",
+    "category": "ssd",
+    "condition": "pre-owned",
+    "pricePoisha": 380000,
+    "stock": 1,
+    "warrantyMonths": 3,
+    "warrantyNotes": "Shop warranty",
+    "specs": [{ "label": "Interface", "value": "PCIe 3.0 x4 NVMe" }],
+    "usedUnits": [
+      {
+        "healthPercent": 98,
+        "grade": "A",
+        "testNotes": "CrystalDiskInfo 98%, zero bad blocks",
+        "warrantyStart": "2026-08-01"
+      }
+    ]
+  }
+]

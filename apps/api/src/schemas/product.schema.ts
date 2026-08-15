@@ -48,6 +48,14 @@ export class Product {
     default: [],
   })
   specs: Array<{ label: string; value: string }>;
+
+  /** Storage keys of uploaded photos, e.g. "products/<id>/<random>.webp". */
+  @Prop({ type: [String], default: [] })
+  images: string[];
+
+  /** Soft delete: non-null means hidden from every normal query. */
+  @Prop({ type: Date, default: null })
+  deletedAt: Date | null;
 }
 
 export const ProductSchema = SchemaFactory.createForClass(Product);

@@ -1,0 +1,67 @@
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { PRODUCT_CONDITIONS, ProductCondition } from '../../schemas';
+
+export class SpecDto {
+  @IsString()
+  @IsNotEmpty()
+  label: string;
+
+  @IsString()
+  @IsNotEmpty()
+  value: string;
+}
+
+export class CreateProductDto {
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @IsString()
+  @IsNotEmpty()
+  category: string;
+
+  @IsIn(PRODUCT_CONDITIONS)
+  condition: ProductCondition;
+
+  /** Integer poisha — ৳2,899 is sent as 289900. */
+  @IsInt()
+  @Min(0)
+  pricePoisha: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  stock?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  warrantyMonths?: number;
+
+  @IsOptional()
+  @IsString()
+  warrantyNotes?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  pickupDiscountPoisha?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => SpecDto)
+  specs?: SpecDto[];
+}

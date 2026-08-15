@@ -32,16 +32,16 @@
 
 **Goal:** Monorepo runs locally; core data model exists and is tested.
 
-- [ ] Scaffold pnpm monorepo: `apps/api` (NestJS + Mongoose + @nestjs/config), `apps/web` (Next.js App Router + Tailwind), `packages/engine` (empty package exporting typed stubs: `ingest()`, `answer()`, `runEvals()`)
-- [ ] docker-compose for local MongoDB using **`mongodb/mongodb-atlas-local`** (supports `$vectorSearch` locally — required by Week 4); `.env.example` with all required vars
-- [ ] Mongoose schemas with tests:
+- [x] Scaffold pnpm monorepo: `apps/api` (NestJS + Mongoose + @nestjs/config), `apps/web` (Next.js App Router + Tailwind), `packages/engine` (empty package exporting typed stubs: `ingest()`, `answer()`, `runEvals()`)
+- [x] docker-compose for local MongoDB using **`mongodb/mongodb-atlas-local`** (supports `$vectorSearch` locally — required by Week 4); `.env.example` with all required vars
+- [x] Mongoose schemas with tests:
   - `Shop` — name (bn + en), **unique URL-safe slug** (used by Week 3 storefront), contact phone, pickup point, courier fees (insideDhaka / outsideDhaka), pickup discount rules
   - `Product` — shopId, name, category, condition (`new` | `pre-owned`), price (integer poisha), stock, warrantyMonths, warrantyNotes, pickupDiscount, specs (label/value pairs)
   - `UsedUnit` — productId, healthPercent, grade, testNotes, warrantyStart, publicSlug (for the verification link)
   - `Policy` — shopId, freeform policy entries (delivery terms, advance payment rules, service scope)
-- [ ] Multi-tenancy guard: every repository/service method requires shopId; add a test proving cross-tenant reads fail
-- [ ] Auth: simple email+password with JWT, a `Shop` created at signup (no roles/teams yet)
-- [ ] GitHub Actions CI: install → lint → unit tests on push/PR (Week 6 extends this with evals)
+- [x] Multi-tenancy guard: every repository/service method requires shopId; add a test proving cross-tenant reads fail
+- [x] Auth: simple email+password with JWT, a `Shop` created at signup (no roles/teams yet)
+- [x] GitHub Actions CI: install → lint → unit tests on push/PR (Week 6 extends this with evals)
 
 **Done when:** `pnpm dev` runs api + web; schema and tenancy tests pass; CI green on GitHub.
 

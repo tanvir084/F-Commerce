@@ -23,11 +23,14 @@ export class UsedUnitRepository {
   }
 
   findById(shopId: ShopId, unitId: ShopId): Promise<UsedUnitDocument | null> {
-    return this.model.findOne({ _id: unitId, shopId }).exec();
+    return this.model.findOne({ _id: unitId, shopId, deletedAt: null }).exec();
   }
 
   findAllByProduct(shopId: ShopId, productId: ShopId): Promise<UsedUnitDocument[]> {
-    return this.model.find({ shopId, productId }).sort({ createdAt: -1 }).exec();
+    return this.model
+      .find({ shopId, productId, deletedAt: null })
+      .sort({ createdAt: -1 })
+      .exec();
   }
 
   updateById(
@@ -36,15 +39,23 @@ export class UsedUnitRepository {
     patch: Partial<Omit<CreateUsedUnitInput, 'productId'>>,
   ): Promise<UsedUnitDocument | null> {
     return this.model
-      .findOneAndUpdate({ _id: unitId, shopId }, { $set: patch }, {
-        new: true,
-        runValidators: true,
-      })
+      .findOneAndUpdate(
+        { _id: unitId, shopId, deletedAt: null },
+        { $set: patch },
+        { new: true, runValidators: true },
+      )
       .exec();
   }
 
-  deleteById(shopId: ShopId, unitId: ShopId): Promise<UsedUnitDocument | null> {
-    return this.model.findOneAndDelete({ _id: unitId, shopId }).exec();
+  /** Soft delete — the physical unit may be sold/returned; history stays. */
+  softDeleteById(shopId: ShopId, unitId: ShopId): Promise<UsedUnitDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        { _id: unitId, shopId, deletedAt: null },
+        { $set: { deletedAt: new Date() } },
+        { new: true },
+      )
+      .exec();
   }
 
   /**
@@ -53,6 +64,6 @@ export class UsedUnitRepository {
    * unguessable random token, and the result carries shopId for display.
    */
   findByPublicSlug(publicSlug: string): Promise<UsedUnitDocument | null> {
-    return this.model.findOne({ publicSlug }).exec();
+    return this.model.findOne({ publicSlug, deletedAt: null }).exec();
   }
 }

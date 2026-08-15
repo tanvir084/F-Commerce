@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { HealthController } from './health/health.controller';
+import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './auth/auth.module';
+import { CatalogueModule } from './catalogue/catalogue.module';
 
 @Module({
   imports: [
@@ -16,6 +19,9 @@ import { HealthController } from './health/health.controller';
         uri: config.getOrThrow<string>('MONGO_URI'),
       }),
     }),
+    DatabaseModule,
+    AuthModule,
+    CatalogueModule,
   ],
   controllers: [HealthController],
 })

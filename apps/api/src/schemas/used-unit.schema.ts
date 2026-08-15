@@ -40,6 +40,10 @@ export class UsedUnit {
 
   @Prop({ unique: true, default: generatePublicSlug })
   publicSlug: string;
+
+  /** Soft delete: non-null means hidden from every normal query. */
+  @Prop({ type: Date, default: null })
+  deletedAt: Date | null;
 }
 
 export const UsedUnitSchema = SchemaFactory.createForClass(UsedUnit);

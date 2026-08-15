@@ -1,0 +1,233 @@
+'use client';
+
+import { useState } from 'react';
+import { ApiError } from '@/lib/api';
+import { poishaToTakaInput, takaInputToPoisha } from '@/lib/format';
+import type { Product, ProductCondition, Spec } from '@/lib/types';
+
+export interface ProductFormValues {
+  name: string;
+  category: string;
+  condition: ProductCondition;
+  pricePoisha: number;
+  stock: number;
+  warrantyMonths: number;
+  warrantyNotes?: string;
+  pickupDiscountPoisha: number;
+  specs: Spec[];
+}
+
+const field =
+  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none';
+const label = 'mb-1 block text-sm font-medium';
+
+export function ProductForm({
+  initial,
+  submitLabel,
+  onSubmit,
+}: {
+  initial?: Product;
+  submitLabel: string;
+  onSubmit: (values: ProductFormValues) => Promise<void>;
+}) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [category, setCategory] = useState(initial?.category ?? '');
+  const [condition, setCondition] = useState<ProductCondition>(
+    initial?.condition ?? 'new',
+  );
+  const [priceTaka, setPriceTaka] = useState(
+    initial ? poishaToTakaInput(initial.pricePoisha) : '',
+  );
+  const [stock, setStock] = useState(String(initial?.stock ?? 1));
+  const [warrantyMonths, setWarrantyMonths] = useState(
+    String(initial?.warrantyMonths ?? 0),
+  );
+  const [warrantyNotes, setWarrantyNotes] = useState(initial?.warrantyNotes ?? '');
+  const [pickupDiscountTaka, setPickupDiscountTaka] = useState(
+    initial ? poishaToTakaInput(initial.pickupDiscountPoisha) : '0',
+  );
+  const [specs, setSpecs] = useState<Spec[]>(initial?.specs ?? []);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function setSpec(index: number, key: keyof Spec, value: string) {
+    setSpecs((all) =>
+      all.map((spec, i) => (i === index ? { ...spec, [key]: value } : spec)),
+    );
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await onSubmit({
+        name: name.trim(),
+        category: category.trim(),
+        condition,
+        pricePoisha: takaInputToPoisha(priceTaka),
+        stock: parseInt(stock, 10),
+        warrantyMonths: parseInt(warrantyMonths, 10) || 0,
+        warrantyNotes: warrantyNotes.trim() || undefined,
+        pickupDiscountPoisha: takaInputToPoisha(pickupDiscountTaka || '0'),
+        specs: specs.filter((s) => s.label.trim() && s.value.trim()),
+      });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not reach the API');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      className="space-y-4 rounded-xl border border-gray-200 bg-white p-6"
+    >
+      {error && (
+        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="block sm:col-span-2">
+          <span className={label}>Name</span>
+          <input required value={name} onChange={(e) => setName(e.target.value)} className={field} />
+        </label>
+
+        <label className="block">
+          <span className={label}>Category</span>
+          <input
+            required
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="router / mini-pc / ssd / ram…"
+            className={field}
+          />
+        </label>
+
+        <label className="block">
+          <span className={label}>Condition</span>
+          <select
+            value={condition}
+            onChange={(e) => setCondition(e.target.value as ProductCondition)}
+            className={field}
+          >
+            <option value="new">New</option>
+            <option value="pre-owned">Pre-owned</option>
+          </select>
+        </label>
+
+        <label className="block">
+          <span className={label}>Price (৳)</span>
+          <input
+            required
+            type="number"
+            min="0"
+            step="0.01"
+            value={priceTaka}
+            onChange={(e) => setPriceTaka(e.target.value)}
+            className={field}
+          />
+        </label>
+
+        <label className="block">
+          <span className={label}>Stock</span>
+          <input
+            required
+            type="number"
+            min="0"
+            step="1"
+            value={stock}
+            onChange={(e) => setStock(e.target.value)}
+            className={field}
+          />
+        </label>
+
+        <label className="block">
+          <span className={label}>Warranty (months)</span>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={warrantyMonths}
+            onChange={(e) => setWarrantyMonths(e.target.value)}
+            className={field}
+          />
+        </label>
+
+        <label className="block">
+          <span className={label}>Pickup discount (৳)</span>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={pickupDiscountTaka}
+            onChange={(e) => setPickupDiscountTaka(e.target.value)}
+            className={field}
+          />
+        </label>
+
+        <label className="block sm:col-span-2">
+          <span className={label}>Warranty notes</span>
+          <input
+            value={warrantyNotes}
+            onChange={(e) => setWarrantyNotes(e.target.value)}
+            placeholder="e.g. Official 12 months / shop warranty 3 months"
+            className={field}
+          />
+        </label>
+      </div>
+
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-sm font-medium">Specifications</span>
+          <button
+            type="button"
+            onClick={() => setSpecs((all) => [...all, { label: '', value: '' }])}
+            className="text-sm font-medium text-blue-600 hover:underline"
+          >
+            + Add row
+          </button>
+        </div>
+        {specs.length === 0 && (
+          <p className="text-sm text-gray-500">
+            No specs yet — e.g. label “RAM”, value “16GB DDR4”.
+          </p>
+        )}
+        <div className="space-y-2">
+          {specs.map((spec, i) => (
+            <div key={i} className="flex gap-2">
+              <input
+                value={spec.label}
+                onChange={(e) => setSpec(i, 'label', e.target.value)}
+                placeholder="Label"
+                className={`${field} w-40 flex-none`}
+              />
+              <input
+                value={spec.value}
+                onChange={(e) => setSpec(i, 'value', e.target.value)}
+                placeholder="Value"
+                className={field}
+              />
+              <button
+                type="button"
+                onClick={() => setSpecs((all) => all.filter((_, j) => j !== i))}
+                className="flex-none rounded-md px-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                aria-label="Remove spec"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        disabled={busy}
+        className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+      >
+        {busy ? 'Saving…' : submitLabel}
+      </button>
+    </form>
+  );
+}

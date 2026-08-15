@@ -1,0 +1,111 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { CatalogueService, MAX_IMAGE_BYTES } from './catalogue.service';
+import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
+import { ListProductsQuery } from './dto/list-products.query';
+import { CreateUsedUnitDto } from './dto/create-used-unit.dto';
+import { UpdateUsedUnitDto } from './dto/update-used-unit.dto';
+
+@Controller('products')
+@UseGuards(JwtAuthGuard)
+export class CatalogueController {
+  constructor(private readonly catalogue: CatalogueService) {}
+
+  @Post()
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateProductDto) {
+    return this.catalogue.createProduct(user.shopId, dto);
+  }
+
+  @Get()
+  list(@CurrentUser() user: AuthenticatedUser, @Query() query: ListProductsQuery) {
+    return this.catalogue.listProducts(user.shopId, query);
+  }
+
+  @Get(':id')
+  get(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.catalogue.getProduct(user.shopId, id);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateProductDto,
+  ) {
+    return this.catalogue.updateProduct(user.shopId, id, dto);
+  }
+
+  @Delete(':id')
+  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.catalogue.deleteProduct(user.shopId, id);
+  }
+
+  // ---- images -------------------------------------------------------------
+
+  @Post(':id/images')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_BYTES } }),
+  )
+  addImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.catalogue.addImage(user.shopId, id, file);
+  }
+
+  @Delete(':id/images')
+  removeImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Query('key') key: string,
+  ) {
+    return this.catalogue.removeImage(user.shopId, id, key);
+  }
+
+  // ---- used units (nested create/list; unit-scoped update/delete) ---------
+
+  @Post(':id/units')
+  addUnit(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: CreateUsedUnitDto,
+  ) {
+    return this.catalogue.addUnit(user.shopId, id, dto);
+  }
+}
+
+@Controller('units')
+@UseGuards(JwtAuthGuard)
+export class UnitsController {
+  constructor(private readonly catalogue: CatalogueService) {}
+
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateUsedUnitDto,
+  ) {
+    return this.catalogue.updateUnit(user.shopId, id, dto);
+  }
+
+  @Delete(':id')
+  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.catalogue.deleteUnit(user.shopId, id);
+  }
+}

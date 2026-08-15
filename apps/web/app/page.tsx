@@ -6,9 +6,20 @@ export default function Home() {
         Catalogue, storefront, trust layer and AI assistant for
         Facebook-commerce electronics sellers.
       </p>
-      <p className="rounded-md bg-amber-100 px-3 py-1 text-sm text-amber-800">
-        Week 1 scaffold — dashboard coming in Week 2
-      </p>
+      <div className="flex gap-3">
+        <a
+          href="/login"
+          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+        >
+          Log in
+        </a>
+        <a
+          href="/signup"
+          className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold hover:bg-gray-100"
+        >
+          Create your shop
+        </a>
+      </div>
     </main>
   );
 }

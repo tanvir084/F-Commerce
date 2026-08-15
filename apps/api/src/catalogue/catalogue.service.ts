@@ -1,0 +1,171 @@
+import { randomBytes } from 'node:crypto';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ProductDocument, UsedUnitDocument } from '../schemas';
+import {
+  ProductRepository,
+  ProductFilter,
+} from '../database/repositories/product.repository';
+import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
+import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
+import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
+import { CreateUsedUnitDto } from './dto/create-used-unit.dto';
+import { UpdateUsedUnitDto } from './dto/update-used-unit.dto';
+
+const IMAGE_MIME_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGES_PER_PRODUCT = 8;
+
+@Injectable()
+export class CatalogueService {
+  constructor(
+    private readonly products: ProductRepository,
+    private readonly usedUnits: UsedUnitRepository,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+  ) {}
+
+  // ---- products -----------------------------------------------------------
+
+  createProduct(shopId: string, dto: CreateProductDto) {
+    return this.products.create(shopId, dto).then((p) => this.productView(p));
+  }
+
+  async listProducts(shopId: string, filter: ProductFilter) {
+    const docs = await this.products.findAll(shopId, filter);
+    return docs.map((p) => this.productView(p));
+  }
+
+  async getProduct(shopId: string, productId: string) {
+    const product = await this.products.findById(shopId, productId);
+    if (!product) throw new NotFoundException('Product not found');
+
+    const units = await this.usedUnits.findAllByProduct(shopId, productId);
+    return {
+      ...this.productView(product),
+      usedUnits: units.map((u) => this.unitView(u)),
+    };
+  }
+
+  async updateProduct(shopId: string, productId: string, dto: UpdateProductDto) {
+    const product = await this.products.updateById(shopId, productId, dto);
+    if (!product) throw new NotFoundException('Product not found');
+    return this.productView(product);
+  }
+
+  async deleteProduct(shopId: string, productId: string) {
+    const product = await this.products.softDeleteById(shopId, productId);
+    if (!product) throw new NotFoundException('Product not found');
+    return { deleted: true };
+  }
+
+  // ---- product images -----------------------------------------------------
+
+  async addImage(
+    shopId: string,
+    productId: string,
+    file: { buffer: Buffer; mimetype: string; size: number },
+  ) {
+    const ext = IMAGE_MIME_EXT[file.mimetype];
+    if (!ext) {
+      throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      throw new BadRequestException('Image exceeds the 5 MB limit');
+    }
+
+    const product = await this.products.findById(shopId, productId);
+    if (!product) throw new NotFoundException('Product not found');
+    if (product.images.length >= MAX_IMAGES_PER_PRODUCT) {
+      throw new BadRequestException(
+        `A product can have at most ${MAX_IMAGES_PER_PRODUCT} images`,
+      );
+    }
+
+    const key = `products/${productId}/${randomBytes(8).toString('base64url')}.${ext}`;
+    await this.storage.put(key, file.buffer, file.mimetype);
+
+    const updated = await this.products.updateById(shopId, productId, {
+      images: [...product.images, key],
+    });
+    return this.productView(updated!);
+  }
+
+  async removeImage(shopId: string, productId: string, key: string) {
+    const product = await this.products.findById(shopId, productId);
+    if (!product) throw new NotFoundException('Product not found');
+    if (!product.images.includes(key)) {
+      throw new NotFoundException('Image not found on this product');
+    }
+
+    await this.storage.delete(key);
+    const updated = await this.products.updateById(shopId, productId, {
+      images: product.images.filter((k) => k !== key),
+    });
+    return this.productView(updated!);
+  }
+
+  // ---- used units ---------------------------------------------------------
+
+  async addUnit(shopId: string, productId: string, dto: CreateUsedUnitDto) {
+    const product = await this.products.findById(shopId, productId);
+    if (!product) throw new NotFoundException('Product not found');
+
+    const unit = await this.usedUnits.create(shopId, { ...dto, productId });
+    return this.unitView(unit);
+  }
+
+  async updateUnit(shopId: string, unitId: string, dto: UpdateUsedUnitDto) {
+    const unit = await this.usedUnits.updateById(shopId, unitId, dto);
+    if (!unit) throw new NotFoundException('Used unit not found');
+    return this.unitView(unit);
+  }
+
+  async deleteUnit(shopId: string, unitId: string) {
+    const unit = await this.usedUnits.softDeleteById(shopId, unitId);
+    if (!unit) throw new NotFoundException('Used unit not found');
+    return { deleted: true };
+  }
+
+  // ---- views --------------------------------------------------------------
+
+  private productView(p: ProductDocument) {
+    return {
+      id: p._id.toString(),
+      name: p.name,
+      category: p.category,
+      condition: p.condition,
+      pricePoisha: p.pricePoisha,
+      stock: p.stock,
+      warrantyMonths: p.warrantyMonths,
+      warrantyNotes: p.warrantyNotes,
+      pickupDiscountPoisha: p.pickupDiscountPoisha,
+      specs: p.specs.map((s) => ({ label: s.label, value: s.value })),
+      images: p.images.map((key) => ({
+        key,
+        url: this.storage.publicUrl(key),
+      })),
+      createdAt: (p as unknown as { createdAt: Date }).createdAt,
+    };
+  }
+
+  private unitView(u: UsedUnitDocument) {
+    return {
+      id: u._id.toString(),
+      productId: u.productId.toString(),
+      healthPercent: u.healthPercent,
+      grade: u.grade,
+      testNotes: u.testNotes,
+      warrantyStart: u.warrantyStart,
+      publicSlug: u.publicSlug,
+    };
+  }
+}
