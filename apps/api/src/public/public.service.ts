@@ -1,0 +1,111 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ShopDocument } from '../schemas';
+import { ShopRepository } from '../database/repositories/shop.repository';
+import { ProductRepository } from '../database/repositories/product.repository';
+import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
+import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
+
+/**
+ * Buyer-facing reads. No auth: everything returned here is meant to be public.
+ * Never expose emails, internal ids beyond what pages need, or exact stock.
+ */
+@Injectable()
+export class PublicService {
+  constructor(
+    private readonly shops: ShopRepository,
+    private readonly products: ProductRepository,
+    private readonly usedUnits: UsedUnitRepository,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+  ) {}
+
+  /** Storefront + price list data for /s/[slug]. */
+  async shopPage(slug: string) {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+
+    const products = await this.products.findAll(shop._id);
+    return {
+      shop: this.shopView(shop),
+      products: products.map((p) => ({
+        id: p._id.toString(),
+        name: p.name,
+        category: p.category,
+        condition: p.condition,
+        pricePoisha: p.pricePoisha,
+        inStock: p.stock > 0,
+        warrantyMonths: p.warrantyMonths,
+        warrantyNotes: p.warrantyNotes,
+        pickupDiscountPoisha: p.pickupDiscountPoisha,
+        specs: p.specs.map((s) => ({ label: s.label, value: s.value })),
+        images: p.images.map((key) => this.storage.publicUrl(key)),
+      })),
+    };
+  }
+
+  /** Trust page for /v/[publicSlug]. */
+  async verifyUnit(publicSlug: string) {
+    const unit = await this.usedUnits.findByPublicSlug(publicSlug);
+    if (!unit) throw new NotFoundException('Verification link not found');
+
+    // Scoped reads using the ids stored on the unit itself.
+    const product = await this.products.findById(unit.shopId, unit.productId);
+    const shop = await this.shops.findById(unit.shopId);
+    if (!product || !shop) throw new NotFoundException('Verification link not found');
+
+    const warrantyEnd =
+      unit.warrantyStart && product.warrantyMonths > 0
+        ? addMonths(unit.warrantyStart, product.warrantyMonths)
+        : null;
+
+    return {
+      unit: {
+        healthPercent: unit.healthPercent,
+        grade: unit.grade,
+        testNotes: unit.testNotes ?? null,
+        warrantyStart: unit.warrantyStart ?? null,
+        warrantyEnd,
+      },
+      product: {
+        name: product.name,
+        category: product.category,
+        condition: product.condition,
+        warrantyMonths: product.warrantyMonths,
+        warrantyNotes: product.warrantyNotes ?? null,
+      },
+      shop: {
+        name: shop.name,
+        slug: shop.slug,
+        contactPhone: shop.contactPhone,
+      },
+    };
+  }
+
+  /** Slugs for the sitemap — verification slugs are deliberately excluded. */
+  async allShopSlugs() {
+    const shops = await this.shops.findAllSlugs();
+    return shops.map((s) => ({
+      slug: s.slug,
+      updatedAt: (s as unknown as { updatedAt: Date }).updatedAt,
+    }));
+  }
+
+  private shopView(shop: ShopDocument) {
+    return {
+      name: shop.name,
+      slug: shop.slug,
+      contactPhone: shop.contactPhone,
+      pickupPoint: shop.pickupPoint ?? null,
+      courierFees: {
+        insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
+        outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
+      },
+      pickupDiscountRules: shop.pickupDiscountRules ?? null,
+    };
+  }
+}
+
+function addMonths(start: Date, months: number): Date {
+  const d = new Date(start);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}

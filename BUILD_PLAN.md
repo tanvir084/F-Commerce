@@ -51,10 +51,10 @@
 
 **Goal:** A seller can manage a full electronics catalogue.
 
-- [ ] API: Catalogue CRUD (products + used units) with class-validator DTOs; filtering by category/condition; soft delete
-- [ ] API: image upload for products (local disk adapter now, S3-compatible interface for later)
-- [ ] Web: dashboard layout (sidebar, auth pages); product list with search + condition filter
-- [ ] Web: product create/edit form incl. pre-owned unit fields (health %, grade, test notes, warranty start)
+- [x] API: Catalogue CRUD (products + used units) with class-validator DTOs; filtering by category/condition; soft delete
+- [x] API: image upload for products (local disk adapter now, S3-compatible interface for later)
+- [x] Web: dashboard layout (sidebar, auth pages); product list with search + condition filter
+- [x] Web: product create/edit form incl. pre-owned unit fields (health %, grade, test notes, warranty start)
 - [ ] Seed script: import the real Tech Mohol catalogue (~25 products: routers, mini PCs, SSDs, RAM, CPUs, motherboards, combos) — no fake data
 
 **Done when:** I can add/edit every current Tech Mohol product type through the UI.

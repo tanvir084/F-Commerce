@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export type PolicyDocument = HydratedDocument<Policy>;
 
@@ -9,7 +9,7 @@ export type PolicyDocument = HydratedDocument<Policy>;
  */
 @Schema({ timestamps: true })
 export class Policy {
-  @Prop({ type: Types.ObjectId, ref: 'Shop', required: true, index: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Shop', required: true, index: true })
   shopId: Types.ObjectId;
 
   /** e.g. "Delivery", "Advance payment", "Service warranty scope" */

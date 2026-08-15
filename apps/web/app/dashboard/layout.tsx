@@ -7,7 +7,8 @@ import { getToken, clearToken } from '@/lib/api';
 
 const links = [
   { href: '/dashboard/products', label: 'Products' },
-  // Week 3+: storefront settings, policies, assistant, evals…
+  { href: '/dashboard/settings', label: 'Shop settings' },
+  // Week 4+: policies, assistant, evals…
 ];
 
 export default function DashboardLayout({

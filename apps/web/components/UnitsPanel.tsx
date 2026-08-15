@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { QrModal } from '@/components/QrModal';
 import type { UnitGrade, UsedUnit } from '@/lib/types';
 
 const field =
@@ -16,13 +17,16 @@ const emptyUnit = {
 
 export function UnitsPanel({
   productId,
+  productName,
   units,
   onChange,
 }: {
   productId: string;
+  productName: string;
   units: UsedUnit[];
   onChange: () => void;
 }) {
+  const [qrUnit, setQrUnit] = useState<UsedUnit | null>(null);
   const [form, setForm] = useState(emptyUnit);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -189,6 +193,12 @@ export function UnitsPanel({
                 </td>
                 <td className="py-2 text-right">
                   <button
+                    onClick={() => setQrUnit(unit)}
+                    className="mr-3 font-medium text-gray-700 hover:underline"
+                  >
+                    QR
+                  </button>
+                  <button
                     onClick={() => startEdit(unit)}
                     className="mr-3 font-medium text-blue-600 hover:underline"
                   >
@@ -205,6 +215,14 @@ export function UnitsPanel({
             ))}
           </tbody>
         </table>
+      )}
+
+      {qrUnit && (
+        <QrModal
+          publicSlug={qrUnit.publicSlug}
+          productName={productName}
+          onClose={() => setQrUnit(null)}
+        />
       )}
     </section>
   );

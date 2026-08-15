@@ -5,6 +5,8 @@ import { HealthController } from './health/health.controller';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogueModule } from './catalogue/catalogue.module';
+import { PublicModule } from './public/public.module';
+import { ShopModule } from './shop/shop.module';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { CatalogueModule } from './catalogue/catalogue.module';
     DatabaseModule,
     AuthModule,
     CatalogueModule,
+    PublicModule,
+    ShopModule,
   ],
   controllers: [HealthController],
 })

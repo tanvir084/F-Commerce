@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export type UsedUnitDocument = HydratedDocument<UsedUnit>;
 
@@ -18,11 +18,11 @@ function generatePublicSlug(): string {
  */
 @Schema({ timestamps: true })
 export class UsedUnit {
-  @Prop({ type: Types.ObjectId, ref: 'Product', required: true, index: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Product', required: true, index: true })
   productId: Types.ObjectId;
 
   /** Denormalized for direct tenant filtering and the verification page. */
-  @Prop({ type: Types.ObjectId, ref: 'Shop', required: true, index: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Shop', required: true, index: true })
   shopId: Types.ObjectId;
 
   @Prop({ required: true, min: 0, max: 100, validate: Number.isInteger })

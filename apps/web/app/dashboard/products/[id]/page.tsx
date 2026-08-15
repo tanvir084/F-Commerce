@@ -80,7 +80,12 @@ export default function EditProductPage() {
       />
 
       {product.condition === 'pre-owned' && (
-        <UnitsPanel productId={product.id} units={product.usedUnits} onChange={load} />
+        <UnitsPanel
+          productId={product.id}
+          productName={product.name}
+          units={product.usedUnits}
+          onChange={load}
+        />
       )}
     </div>
   );

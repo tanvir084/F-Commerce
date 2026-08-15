@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export type ProductDocument = HydratedDocument<Product>;
 
@@ -8,7 +8,7 @@ export type ProductCondition = (typeof PRODUCT_CONDITIONS)[number];
 
 @Schema({ timestamps: true })
 export class Product {
-  @Prop({ type: Types.ObjectId, ref: 'Shop', required: true, index: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Shop', required: true, index: true })
   shopId: Types.ObjectId;
 
   @Prop({ required: true, trim: true })

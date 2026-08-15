@@ -37,6 +37,11 @@ export class ShopRepository {
     return (await this.model.exists({ slug })) !== null;
   }
 
+  /** For the public sitemap. */
+  findAllSlugs(): Promise<Pick<ShopDocument, 'slug'>[]> {
+    return this.model.find({}, { slug: 1, updatedAt: 1 }).exec();
+  }
+
   updateById(
     shopId: ShopId,
     patch: Partial<CreateShopInput>,
