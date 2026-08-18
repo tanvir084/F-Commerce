@@ -18,7 +18,7 @@ export class Product {
   @Prop({ required: true, trim: true, lowercase: true })
   category: string;
 
-  @Prop({ required: true, enum: PRODUCT_CONDITIONS })
+  @Prop({ type: String, required: true, enum: PRODUCT_CONDITIONS })
   condition: ProductCondition;
 
   /** Integer poisha (1 ৳ = 100 poisha) — never floats. */

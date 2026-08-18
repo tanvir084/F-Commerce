@@ -7,8 +7,12 @@ import { getToken, clearToken } from '@/lib/api';
 
 const links = [
   { href: '/dashboard/products', label: 'Products' },
+  { href: '/dashboard/policies', label: 'Policies' },
+  { href: '/dashboard/assistant', label: 'Inbox assistant' },
+  { href: '/dashboard/generate', label: 'Listing generator' },
+  { href: '/dashboard/style', label: 'Post style' },
+  { href: '/dashboard/evals', label: 'Evals' },
   { href: '/dashboard/settings', label: 'Shop settings' },
-  // Week 4+: policies, assistant, evals…
 ];
 
 export default function DashboardLayout({

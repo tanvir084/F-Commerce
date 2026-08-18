@@ -25,5 +25,61 @@ jobs:
 
       - run: pnpm lint
 
-      # Week 6 extends this job with the eval harness threshold gate.
       - run: pnpm test
+
+  # Eval harness gate (Week 6): runs the dataset through answer() with hosted
+  # providers and fails the build below threshold. Skips itself (with a
+  # visible notice) until ANTHROPIC_API_KEY + OPENAI_API_KEY repo secrets
+  # exist — hosted providers are needed because CI can't run local ollama
+  # models at usable speed.
+  evals:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - name: Check provider secrets
+        id: secrets
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ] && [ -n "$OPENAI_API_KEY" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping evals — ANTHROPIC_API_KEY / OPENAI_API_KEY secrets not configured"
+          fi
+
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.secrets.outputs.ok == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Start MongoDB (atlas-local, vector search)
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongodb/mongodb-atlas-local:8.0
+          for i in $(seq 1 30); do
+            docker exec mongo mongosh --quiet --eval 'db.runCommand({ping:1})' >/dev/null 2>&1 && break
+            sleep 3
+          done
+
+      - name: Seed, ingest, run evals
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          MONGO_URI: mongodb://localhost:27017/fcommerce?directConnection=true
+          JWT_SECRET: ci-only-secret
+          EMBEDDING_PROVIDER: openai
+          LLM_PROVIDER: anthropic
+        run: |
+          pnpm --filter @fcommerce/engine build
+          pnpm --filter @fcommerce/api seed -- --email ci@evals.local --create
+          pnpm --filter @fcommerce/api reingest -- --email ci@evals.local
+          pnpm --filter @fcommerce/api evals -- --email ci@evals.local --threshold 0.7

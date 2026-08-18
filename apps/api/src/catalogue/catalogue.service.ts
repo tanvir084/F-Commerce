@@ -12,6 +12,7 @@ import {
 } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
+import { ReembedService } from '../engine/reembed.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { CreateUsedUnitDto } from './dto/create-used-unit.dto';
@@ -31,12 +32,15 @@ export class CatalogueService {
     private readonly products: ProductRepository,
     private readonly usedUnits: UsedUnitRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+    private readonly reembed: ReembedService,
   ) {}
 
   // ---- products -----------------------------------------------------------
 
-  createProduct(shopId: string, dto: CreateProductDto) {
-    return this.products.create(shopId, dto).then((p) => this.productView(p));
+  async createProduct(shopId: string, dto: CreateProductDto) {
+    const product = await this.products.create(shopId, dto);
+    this.reembed.entityChanged(shopId, product._id.toString());
+    return this.productView(product);
   }
 
   async listProducts(shopId: string, filter: ProductFilter) {
@@ -58,12 +62,15 @@ export class CatalogueService {
   async updateProduct(shopId: string, productId: string, dto: UpdateProductDto) {
     const product = await this.products.updateById(shopId, productId, dto);
     if (!product) throw new NotFoundException('Product not found');
+    this.reembed.entityChanged(shopId, productId);
     return this.productView(product);
   }
 
   async deleteProduct(shopId: string, productId: string) {
     const product = await this.products.softDeleteById(shopId, productId);
     if (!product) throw new NotFoundException('Product not found');
+    // Soft-deleted → ingest sees it as gone and drops its chunk.
+    this.reembed.entityChanged(shopId, productId);
     return { deleted: true };
   }
 

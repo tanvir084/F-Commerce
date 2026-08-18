@@ -1,0 +1,133 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  NotFoundException,
+  Optional,
+  Post,
+  Put,
+  Res,
+  ServiceUnavailableException,
+  UseGuards,
+} from '@nestjs/common';
+import { Response } from 'express';
+import { IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Engine, ProductLike, StyleProfileInput } from '@fcommerce/engine';
+import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { ProductRepository } from '../database/repositories/product.repository';
+import { StyleProfileRepository } from '../database/repositories/style-profile.repository';
+import { ENGINE } from '../engine/engine.constants';
+import { UpdateStyleProfileDto } from './dto/update-style-profile.dto';
+
+class GenerateDto {
+  @IsMongoId()
+  productId: string;
+
+  /** Regeneration feedback, e.g. "shorter hook". */
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  feedback?: string;
+
+  /** The previous post being revised. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  previous?: string;
+}
+
+@Controller()
+@UseGuards(JwtAuthGuard)
+export class ListingController {
+  constructor(
+    @Optional() @Inject(ENGINE) private readonly engine: Engine | null,
+    private readonly products: ProductRepository,
+    private readonly styleProfiles: StyleProfileRepository,
+  ) {}
+
+  // ---- style profile ------------------------------------------------------
+
+  @Get('style-profile')
+  async getProfile(@CurrentUser() user: AuthenticatedUser) {
+    const profile = await this.styleProfiles.findByShop(user.shopId);
+    return this.profileView(profile);
+  }
+
+  @Put('style-profile')
+  async putProfile(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateStyleProfileDto,
+  ) {
+    const profile = await this.styleProfiles.upsert(user.shopId, dto);
+    return this.profileView(profile);
+  }
+
+  private profileView(profile: Awaited<ReturnType<StyleProfileRepository['findByShop']>>) {
+    return {
+      voice: profile?.voice ?? null,
+      forbiddenWords: profile?.forbiddenWords ?? [],
+      englishTerms: profile?.englishTerms ?? [],
+      footerTemplate: profile?.footerTemplate ?? null,
+      hashtagRules: profile?.hashtagRules ?? null,
+      usedDisclosure: profile?.usedDisclosure ?? null,
+      hookStyles: (profile?.hookStyles ?? []).map((h) => ({
+        category: h.category,
+        style: h.style,
+      })),
+    };
+  }
+
+  // ---- generation (SSE, same wire format as the assistant) ----------------
+
+  @Post('listings/generate')
+  async generate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: GenerateDto,
+    @Res() res: Response,
+  ) {
+    if (!this.engine?.llm) {
+      throw new ServiceUnavailableException(
+        'Generator is not configured — set LLM_PROVIDER (and pull the model).',
+      );
+    }
+
+    const product = await this.products.findById(user.shopId, dto.productId);
+    if (!product) throw new NotFoundException('Product not found');
+
+    const profile = await this.styleProfiles.findByShop(user.shopId);
+    const style: StyleProfileInput = {
+      voice: profile?.voice,
+      forbiddenWords: profile?.forbiddenWords,
+      englishTerms: profile?.englishTerms,
+      footerTemplate: profile?.footerTemplate,
+      hashtagRules: profile?.hashtagRules,
+      usedDisclosure: profile?.usedDisclosure,
+      hookStyles: profile?.hookStyles,
+    };
+
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+    const send = (payload: unknown) =>
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+
+    try {
+      const stream = this.engine.generateListing(
+        product.toObject() as unknown as ProductLike,
+        style,
+        { feedback: dto.feedback, previous: dto.previous },
+      );
+      for await (const delta of stream) send({ delta });
+      send({ done: true });
+    } catch (err) {
+      send({ error: (err as Error).message });
+    } finally {
+      res.end();
+    }
+  }
+}

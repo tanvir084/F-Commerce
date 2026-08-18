@@ -7,6 +7,10 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogueModule } from './catalogue/catalogue.module';
 import { PublicModule } from './public/public.module';
 import { ShopModule } from './shop/shop.module';
+import { PoliciesModule } from './policies/policies.module';
+import { AssistantModule } from './assistant/assistant.module';
+import { EvalsModule } from './evals/evals.module';
+import { ListingModule } from './listing/listing.module';
 
 @Module({
   imports: [
@@ -26,6 +30,10 @@ import { ShopModule } from './shop/shop.module';
     CatalogueModule,
     PublicModule,
     ShopModule,
+    PoliciesModule,
+    AssistantModule,
+    EvalsModule,
+    ListingModule,
   ],
   controllers: [HealthController],
 })

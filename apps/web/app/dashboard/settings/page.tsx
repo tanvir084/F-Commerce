@@ -12,6 +12,7 @@ interface ShopSettings {
   pickupPoint: string | null;
   courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
   pickupDiscountRules: string | null;
+  answerStyle: string | null;
 }
 
 const field =
@@ -60,6 +61,7 @@ export default function SettingsPage() {
             outsideDhakaPoisha: takaInputToPoisha(outsideFee || '0'),
           },
           pickupDiscountRules: shop.pickupDiscountRules || undefined,
+          answerStyle: shop.answerStyle || undefined,
         },
       });
       setShop(updated);
@@ -157,6 +159,20 @@ export default function SettingsPage() {
               placeholder="e.g. Pickup নিলে SSD-তে ৳100 ছাড়"
               className={field}
             />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className={label}>Assistant tone rules</span>
+            <textarea
+              rows={3}
+              value={shop.answerStyle ?? ''}
+              onChange={(e) => setShop({ ...shop, answerStyle: e.target.value })}
+              placeholder={'e.g. আমরা শব্দ ব্যবহার করবে না। উত্তরের শেষে "ধন্যবাদ" লিখবে। Emoji ব্যবহার করবে না।'}
+              className={field}
+            />
+            <span className="mt-1 block text-xs text-gray-500">
+              Applied to every inbox assistant answer. Grounding rules (never
+              invent prices) always win over style.
+            </span>
           </label>
         </div>
 

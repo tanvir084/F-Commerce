@@ -58,6 +58,13 @@ export class Shop {
   /** Freeform description, e.g. "৳200 off on pickup for SSDs". */
   @Prop({ trim: true })
   pickupDiscountRules?: string;
+
+  /**
+   * Per-shop tone rules for the inbox assistant, e.g. "আমরা শব্দ ব্যবহার
+   * করবে না". Appended to the grounding prompt; cannot override grounding.
+   */
+  @Prop({ trim: true })
+  answerStyle?: string;
 }
 
 export const ShopSchema = SchemaFactory.createForClass(Shop);

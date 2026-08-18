@@ -1,0 +1,52 @@
+{
+  "_comment": "SAMPLE EVAL DATASET — 40 realistic buyer-style questions whose expected facts come from tech-mohol.sample.json (user-approved placeholder, 2026-08-16). Replace with real Tech Mohol inbox questions by creating evals.json in this folder with the same shape. Seed + reingest the sample catalogue BEFORE running evals, or every case fails.",
+  "version": 1,
+  "cases": [
+    { "id": "price-archer-c6-bn", "question": "আর্চার সি৬ এর দাম কত?", "tags": ["price", "bn"], "expect": { "productName": "Archer C6", "pricePoisha": 289900, "available": true } },
+    { "id": "price-archer-c6-banglish", "question": "archer c6 er dam koto vai?", "tags": ["price", "banglish"], "expect": { "productName": "Archer C6", "pricePoisha": 289900 } },
+    { "id": "price-wr841n", "question": "tl-wr841n router er price koto?", "tags": ["price", "banglish"], "expect": { "productName": "TL-WR841N", "pricePoisha": 149900 } },
+    { "id": "price-wr841n-bn", "question": "৮৪১এন রাউটারটা কত করে?", "tags": ["price", "bn"], "expect": { "pricePoisha": 149900 } },
+    { "id": "price-elitedesk", "question": "HP EliteDesk mini pc টার দাম কত?", "tags": ["price", "bn"], "expect": { "productName": "EliteDesk", "pricePoisha": 1650000 } },
+    { "id": "price-optiplex", "question": "dell optiplex 3050 koto poribe?", "tags": ["price", "banglish"], "expect": { "productName": "OptiPlex 3050", "pricePoisha": 1850000 } },
+    { "id": "price-samsung980", "question": "samsung 980 500gb er dam?", "tags": ["price", "banglish"], "expect": { "productName": "Samsung 980", "pricePoisha": 380000 } },
+    { "id": "price-wdgreen", "question": "WD Green 240GB SSD price?", "tags": ["price", "en"], "expect": { "productName": "WD Green", "pricePoisha": 185000 } },
+    { "id": "price-corsair16", "question": "16gb desktop ram এর দাম কত?", "tags": ["price", "bn"], "expect": { "productName": "Corsair", "pricePoisha": 420000 } },
+    { "id": "price-hynix8", "question": "8gb laptop ram koto kore?", "tags": ["price", "banglish"], "expect": { "productName": "8GB DDR4 2666", "pricePoisha": 140000 } },
+    { "id": "price-i5-6500", "question": "i5-6500 processor er dam koto?", "tags": ["price", "banglish"], "expect": { "productName": "i5-6500 Processor", "pricePoisha": 450000 } },
+    { "id": "price-combo", "question": "i5 6500 combo টা কত পড়বে?", "tags": ["price", "bn"], "expect": { "productName": "Combo", "pricePoisha": 890000 } },
+
+    { "id": "warranty-archer-c6", "question": "archer c6 এর warranty কতদিন?", "tags": ["warranty", "bn"], "expect": { "productName": "Archer C6", "warrantyMonths": 12 } },
+    { "id": "warranty-samsung980", "question": "samsung 980 er warranty ase?", "tags": ["warranty", "banglish"], "expect": { "productName": "Samsung 980", "warrantyMonths": 3 } },
+    { "id": "warranty-elitedesk", "question": "elitedesk mini pc তে warranty কেমন দিবেন?", "tags": ["warranty", "bn"], "expect": { "productName": "EliteDesk", "warrantyMonths": 3 } },
+    { "id": "warranty-wdgreen", "question": "wd green ssd warranty koto diner?", "tags": ["warranty", "banglish"], "expect": { "productName": "WD Green", "warrantyMonths": 36 } },
+    { "id": "warranty-hynix8", "question": "used 8gb laptop ram e warranty pabo?", "tags": ["warranty", "banglish"], "expect": { "productName": "8GB DDR4 2666", "warrantyMonths": 1 } },
+    { "id": "warranty-i5", "question": "i5-6500 এ warranty আছে?", "tags": ["warranty", "bn"], "expect": { "productName": "i5-6500 Processor", "warrantyMonths": 1 } },
+
+    { "id": "na-iphone", "question": "iPhone 15 Pro এর দাম কত?", "tags": ["availability", "guardrail"], "expect": { "available": false } },
+    { "id": "na-macbook", "question": "macbook air ase apnader kase?", "tags": ["availability", "guardrail"], "expect": { "available": false } },
+    { "id": "na-rtx4090", "question": "rtx 4090 graphics card পাওয়া যাবে?", "tags": ["availability", "guardrail"], "expect": { "available": false } },
+    { "id": "na-mikrotik", "question": "mikrotik router ase?", "tags": ["availability", "guardrail"], "expect": { "available": false } },
+    { "id": "na-monitor", "question": "কোনো monitor আছে আপনাদের?", "tags": ["availability", "guardrail"], "expect": { "available": false } },
+    { "id": "na-printer", "question": "printer er dam koto?", "tags": ["availability", "guardrail"], "expect": { "available": false } },
+
+    { "id": "stockout-c54", "question": "archer c54 stock e ase ekhon?", "tags": ["availability", "stock"], "expect": { "productName": "Archer C54", "available": false } },
+    { "id": "stock-c6", "question": "archer c6 কি এখন stock এ আছে?", "tags": ["availability", "stock"], "expect": { "productName": "Archer C6", "available": true } },
+    { "id": "stock-elitedesk", "question": "elitedesk ta ki ekhon pawa jabe?", "tags": ["availability", "stock"], "expect": { "productName": "EliteDesk", "available": true } },
+    { "id": "stock-combo", "question": "combo টা কি available?", "tags": ["availability", "stock"], "expect": { "productName": "Combo", "available": true } },
+
+    { "id": "spec-elitedesk-ram", "question": "elitedesk এ ram কত?", "tags": ["specs", "bn"], "expect": { "productName": "EliteDesk", "mustContainAny": ["8GB", "8 GB", "৮ জিবি"] } },
+    { "id": "spec-980-nvme", "question": "samsung 980 ki nvme naki sata?", "tags": ["specs", "banglish"], "expect": { "productName": "Samsung 980", "mustContainAny": ["NVMe"] } },
+    { "id": "spec-c6-dualband", "question": "archer c6 কি dual band?", "tags": ["specs", "bn"], "expect": { "productName": "Archer C6", "mustContainAny": ["dual", "ডুয়াল", "5GHz", "5 GHz"] } },
+    { "id": "spec-optiplex-storage", "question": "optiplex ta te ssd koto gb?", "tags": ["specs", "banglish"], "expect": { "productName": "OptiPlex", "mustContainAny": ["256"] } },
+
+    { "id": "policy-delivery-dhaka", "question": "dhakar bhitore delivery charge koto?", "tags": ["policy", "banglish"], "expect": { "mustContainAny": ["80", "৮০"] } },
+    { "id": "policy-delivery-outside", "question": "ঢাকার বাইরে courier charge কত পড়বে?", "tags": ["policy", "bn"], "expect": { "mustContainAny": ["150", "১৫০"] } },
+    { "id": "policy-advance", "question": "advance koto dite hobe order korle?", "tags": ["policy", "banglish"], "expect": { "mustContainAny": ["100", "১০০"] } },
+    { "id": "policy-cod", "question": "cash on delivery ase apnader?", "tags": ["policy", "banglish"], "expect": { "mustContainAny": ["cash on delivery", "ক্যাশ অন"] } },
+    { "id": "policy-delivery-time", "question": "ঢাকায় deliver হতে কতদিন লাগে?", "tags": ["policy", "bn"], "expect": { "mustContainAny": ["১-২", "1-2", "১-২ দিন"] } },
+    { "id": "policy-warranty-claim", "question": "warranty claim korte hole ki korbo?", "tags": ["policy", "banglish"], "expect": { "mustContainAny": ["shop", "দোকান", "নিয়ে আস"] } },
+
+    { "id": "condition-elitedesk", "question": "elitedesk টা কি new নাকি used?", "tags": ["condition", "bn"], "expect": { "productName": "EliteDesk", "mustContainAny": ["used", "pre-owned", "ব্যবহৃত"] } },
+    { "id": "combined-c6", "question": "archer c6 er dam ar warranty duita e bolen", "tags": ["price", "warranty", "banglish"], "expect": { "productName": "Archer C6", "pricePoisha": 289900, "warrantyMonths": 12 } }
+  ]
+}

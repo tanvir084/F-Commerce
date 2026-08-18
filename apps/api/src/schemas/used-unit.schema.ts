@@ -28,7 +28,7 @@ export class UsedUnit {
   @Prop({ required: true, min: 0, max: 100, validate: Number.isInteger })
   healthPercent: number;
 
-  @Prop({ required: true, enum: UNIT_GRADES })
+  @Prop({ type: String, required: true, enum: UNIT_GRADES })
   grade: UnitGrade;
 
   @Prop({ trim: true })

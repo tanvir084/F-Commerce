@@ -18,6 +18,17 @@ services:
       retries: 5
       start_period: 20s
 
+  # Local embedding provider (EMBEDDING_PROVIDER=ollama) — free, no API key.
+  # First run: docker exec fcommerce-ollama ollama pull bge-m3
+  ollama:
+    image: ollama/ollama:latest
+    container_name: fcommerce-ollama
+    ports:
+      - '11434:11434'
+    volumes:
+      - ollama-data:/root/.ollama
+
 volumes:
   mongo-data:
   mongo-config:
+  ollama-data:

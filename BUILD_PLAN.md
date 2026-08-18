@@ -56,6 +56,7 @@
 - [x] Web: dashboard layout (sidebar, auth pages); product list with search + condition filter
 - [x] Web: product create/edit form incl. pre-owned unit fields (health %, grade, test notes, warranty start)
 - [ ] Seed script: import the real Tech Mohol catalogue (~25 products: routers, mini PCs, SSDs, RAM, CPUs, motherboards, combos) — no fake data
+  - Script done; running on `seeds/tech-mohol.sample.json` (12 sample products, user-approved placeholder 2026-08-16) until the real catalogue arrives as `seeds/tech-mohol.json`
 
 **Done when:** I can add/edit every current Tech Mohol product type through the UI.
 
@@ -65,11 +66,11 @@
 
 **Goal:** Every shop has a shareable off-platform presence; every used unit has a verification page.
 
-- [ ] Web (public routes): shop page at `/s/[shopSlug]` — product grid, prices in Bengali numerals with ৳, condition badges, courier/pickup info block
-- [ ] Web (public): live price-list page grouped by category (lean, text-first, fast on mobile data)
-- [ ] Web (public): used-unit verification page at `/v/[publicSlug]` — health %, grade, test notes, warranty start/end, shop identity
-- [ ] QR code generation for each verification link (seller prints/attaches to the unit)
-- [ ] Basic SEO: meta tags, OG images, sitemap for public pages
+- [x] Web (public routes): shop page at `/s/[shopSlug]` — product grid, prices in Bengali numerals with ৳, condition badges, courier/pickup info block
+- [x] Web (public): live price-list page grouped by category (lean, text-first, fast on mobile data)
+- [x] Web (public): used-unit verification page at `/v/[publicSlug]` — health %, grade, test notes, warranty start/end, shop identity
+- [x] QR code generation for each verification link (seller prints/attaches to the unit)
+- [x] Basic SEO: meta tags, OG images, sitemap for public pages
 
 **Done when:** A Tech Mohol buyer can open a verification link and see that unit's grading and warranty; the storefront renders correctly on a cheap Android phone.
 
@@ -79,12 +80,12 @@
 
 **Goal:** `packages/engine` can turn a shop's catalogue + policies into a searchable knowledge base.
 
-- [ ] Chunking strategy: one chunk per product (name, specs, price, warranty, condition) and one per policy entry; include Bengali + English keywords in each chunk
-- [ ] Embedding pipeline with a provider interface — **provider selected via config (`EMBEDDING_PROVIDER` env var)** so a deployment can choose by pricing; implement one provider now, keep it swappable
-- [ ] Full re-ingest command (switching embedding providers invalidates all vectors)
-- [ ] MongoDB Vector Search index + retrieval function with shopId filter (tenancy inside the engine too); works against local `mongodb-atlas-local` container
-- [ ] Auto re-ingestion hooks: product/policy create/update/delete triggers re-embed of affected chunks only
-- [ ] Retrieval integration tests (against the docker container, with wait-for-index-sync helper): 10 sample queries (Bengali and English) must return the correct product in top-3
+- [x] Chunking strategy: one chunk per product (name, specs, price, warranty, condition) and one per policy entry; include Bengali + English keywords in each chunk
+- [x] Embedding pipeline with a provider interface — **provider selected via config (`EMBEDDING_PROVIDER` env var)** so a deployment can choose by pricing; implement one provider now, keep it swappable
+- [x] Full re-ingest command (switching embedding providers invalidates all vectors)
+- [x] MongoDB Vector Search index + retrieval function with shopId filter (tenancy inside the engine too); works against local `mongodb-atlas-local` container
+- [x] Auto re-ingestion hooks: product/policy create/update/delete triggers re-embed of affected chunks only
+- [x] Retrieval integration tests (against the docker container, with wait-for-index-sync helper): 10 sample queries (Bengali and English) must return the correct product in top-3
 
 **Done when:** "আর্চার সি৬ এর দাম কত?" retrieves the Archer C6 chunk first, and a price edit is reflected in retrieval without manual steps.
 
@@ -94,11 +95,11 @@
 
 **Goal:** Paste a buyer question in, get a correct, sourced, streaming Bengali answer out.
 
-- [ ] `answer()` in engine: retrieval → prompt with strict grounding rules (answer ONLY from provided context; if not found, say so in Bengali; always include price/warranty exactly as stored; never invent) — **LLM behind a provider interface, selected via `LLM_PROVIDER` env var**
-- [ ] SSE endpoint in API: token streaming, final message carries source product IDs
-- [ ] Web: "Inbox assistant" page — textarea for the buyer's question, streaming answer, source product card(s) under the answer, one-tap copy button
-- [ ] Answer style config per shop (tone rules — e.g. no আমরা, English technical terms) applied in the prompt
-- [ ] Guardrail tests: question about a product the shop doesn't stock must produce "not available" — never a guessed price
+- [x] `answer()` in engine: retrieval → prompt with strict grounding rules (answer ONLY from provided context; if not found, say so in Bengali; always include price/warranty exactly as stored; never invent) — **LLM behind a provider interface, selected via `LLM_PROVIDER` env var**
+- [x] SSE endpoint in API: token streaming, final message carries source product IDs
+- [x] Web: "Inbox assistant" page — textarea for the buyer's question, streaming answer, source product card(s) under the answer, one-tap copy button
+- [x] Answer style config per shop (tone rules — e.g. no আমরা, English technical terms) applied in the prompt
+- [x] Guardrail tests: question about a product the shop doesn't stock must produce "not available" — never a guessed price
 
 **Done when:** 10 real questions from the Tech Mohol inbox produce answers I would send unedited.
 
@@ -108,11 +109,12 @@
 
 **Goal:** Accuracy is measured, not assumed.
 
-- [ ] Eval dataset format (JSON): question, expected facts (price, warranty, availability), tags
+- [x] Eval dataset format (JSON): question, expected facts (price, warranty, availability), tags
 - [ ] Build the dataset: ~40 real buyer questions from the Tech Mohol inbox with expected answers
-- [ ] `runEvals()`: runs the dataset through `answer()`, scores each result (price exact-match, warranty exact-match, correct availability, groundedness — cited source is the right product)
-- [ ] Results stored per run; dashboard page showing pass rate, failures with diff view, and trend across runs
-- [ ] CI hook: evals run on every merge to main (extends the Week 1 workflow); drop below threshold fails the build
+  - Harness runs on `seeds/evals.sample.json` (40 realistic sample questions, user-approved placeholder 2026-08-16); replace with real inbox questions as `seeds/evals.json`
+- [x] `runEvals()`: runs the dataset through `answer()`, scores each result (price exact-match, warranty exact-match, correct availability, groundedness — cited source is the right product)
+- [x] Results stored per run; dashboard page showing pass rate, failures with diff view, and trend across runs
+- [x] CI hook: evals run on every merge to main (extends the Week 1 workflow); drop below threshold fails the build — activates when provider API-key secrets are added
 
 **Done when:** Dashboard shows a pass rate over the 40-question set and I can drill into any failure.
 

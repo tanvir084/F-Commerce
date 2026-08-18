@@ -1,36 +1,179 @@
-[
-  {
-    "_comment": "SAMPLE FILE — shows the format only. Copy to tech-mohol.json and replace with the REAL Tech Mohol catalogue before seeding (CLAUDE.md: no fake data). Prices are integer poisha: ৳2,899 = 289900.",
-    "name": "TP-Link Archer C6 (sample entry — replace)",
-    "category": "router",
-    "condition": "new",
-    "pricePoisha": 289900,
-    "stock": 5,
-    "warrantyMonths": 12,
-    "warrantyNotes": "Official warranty",
-    "pickupDiscountPoisha": 0,
-    "specs": [
-      { "label": "Standard", "value": "AC1200 dual-band" },
-      { "label": "Ports", "value": "4x Gigabit LAN" }
-    ]
-  },
-  {
-    "_comment": "Pre-owned products may carry usedUnits, one per physical unit.",
-    "name": "Samsung 980 500GB NVMe (sample entry — replace)",
-    "category": "ssd",
-    "condition": "pre-owned",
-    "pricePoisha": 380000,
-    "stock": 1,
-    "warrantyMonths": 3,
-    "warrantyNotes": "Shop warranty",
-    "specs": [{ "label": "Interface", "value": "PCIe 3.0 x4 NVMe" }],
-    "usedUnits": [
-      {
-        "healthPercent": 98,
-        "grade": "A",
-        "testNotes": "CrystalDiskInfo 98%, zero bad blocks",
-        "warrantyStart": "2026-08-01"
-      }
-    ]
-  }
-]
+{
+  "_comment": "SAMPLE DATA — realistic product models with plausible BD prices, used as placeholder until the real Tech Mohol catalogue arrives (user-approved 2026-08-16). Replace by creating tech-mohol.json in this folder with the same shape. Prices are integer poisha: ৳2,899 = 289900. The eval dataset (evals.sample.json) expects EXACTLY these facts — keep them in sync if you edit.",
+  "products": [
+    {
+      "name": "TP-Link Archer C6 AC1200 Router",
+      "category": "router",
+      "condition": "new",
+      "pricePoisha": 289900,
+      "stock": 5,
+      "warrantyMonths": 12,
+      "warrantyNotes": "Official warranty",
+      "specs": [
+        { "label": "Standard", "value": "AC1200 dual-band (2.4GHz + 5GHz)" },
+        { "label": "Ports", "value": "4x Gigabit LAN, 1x Gigabit WAN" },
+        { "label": "Antenna", "value": "4 external" }
+      ]
+    },
+    {
+      "name": "TP-Link TL-WR841N 300Mbps Router",
+      "category": "router",
+      "condition": "new",
+      "pricePoisha": 149900,
+      "stock": 8,
+      "warrantyMonths": 12,
+      "warrantyNotes": "Official warranty",
+      "specs": [
+        { "label": "Speed", "value": "300Mbps 2.4GHz" },
+        { "label": "Antenna", "value": "2 external" }
+      ]
+    },
+    {
+      "name": "TP-Link Archer C54 AC1200 Router",
+      "category": "router",
+      "condition": "new",
+      "pricePoisha": 219900,
+      "stock": 0,
+      "warrantyMonths": 12,
+      "warrantyNotes": "Official warranty",
+      "specs": [{ "label": "Standard", "value": "AC1200 dual-band" }]
+    },
+    {
+      "name": "HP EliteDesk 800 G3 Mini PC",
+      "category": "mini-pc",
+      "condition": "pre-owned",
+      "pricePoisha": 1650000,
+      "stock": 2,
+      "warrantyMonths": 3,
+      "warrantyNotes": "Shop warranty",
+      "pickupDiscountPoisha": 10000,
+      "specs": [
+        { "label": "CPU", "value": "Intel Core i5-6500T" },
+        { "label": "RAM", "value": "8GB DDR4" },
+        { "label": "Storage", "value": "256GB NVMe SSD" }
+      ],
+      "usedUnits": [
+        {
+          "healthPercent": 95,
+          "grade": "A",
+          "testNotes": "24h burn-in OK, all ports tested, body clean",
+          "warrantyStart": "2026-08-10"
+        }
+      ]
+    },
+    {
+      "name": "Dell OptiPlex 3050 Micro PC",
+      "category": "mini-pc",
+      "condition": "pre-owned",
+      "pricePoisha": 1850000,
+      "stock": 1,
+      "warrantyMonths": 3,
+      "warrantyNotes": "Shop warranty",
+      "specs": [
+        { "label": "CPU", "value": "Intel Core i5-7500T" },
+        { "label": "RAM", "value": "8GB DDR4" },
+        { "label": "Storage", "value": "256GB SSD" }
+      ]
+    },
+    {
+      "name": "Samsung 980 500GB NVMe SSD",
+      "category": "ssd",
+      "condition": "pre-owned",
+      "pricePoisha": 380000,
+      "stock": 3,
+      "warrantyMonths": 3,
+      "warrantyNotes": "Shop warranty",
+      "specs": [
+        { "label": "Interface", "value": "PCIe 3.0 x4 NVMe" },
+        { "label": "Read speed", "value": "up to 3100 MB/s" }
+      ],
+      "usedUnits": [
+        {
+          "healthPercent": 98,
+          "grade": "A",
+          "testNotes": "CrystalDiskInfo 98%, zero bad blocks",
+          "warrantyStart": "2026-08-12"
+        }
+      ]
+    },
+    {
+      "name": "WD Green 240GB SATA SSD",
+      "category": "ssd",
+      "condition": "new",
+      "pricePoisha": 185000,
+      "stock": 6,
+      "warrantyMonths": 36,
+      "warrantyNotes": "Official 3-year warranty",
+      "specs": [{ "label": "Interface", "value": "SATA III 2.5-inch" }]
+    },
+    {
+      "name": "SK Hynix 8GB DDR4 2666MHz Laptop RAM",
+      "category": "ram",
+      "condition": "pre-owned",
+      "pricePoisha": 140000,
+      "stock": 4,
+      "warrantyMonths": 1,
+      "warrantyNotes": "Shop warranty",
+      "specs": [{ "label": "Type", "value": "SODIMM DDR4 2666MHz" }]
+    },
+    {
+      "name": "Corsair Vengeance 16GB DDR4 3200MHz Desktop RAM",
+      "category": "ram",
+      "condition": "new",
+      "pricePoisha": 420000,
+      "stock": 2,
+      "warrantyMonths": 12,
+      "warrantyNotes": "Official warranty",
+      "specs": [{ "label": "Type", "value": "DIMM DDR4 3200MHz" }]
+    },
+    {
+      "name": "Intel Core i5-6500 Processor",
+      "category": "cpu",
+      "condition": "pre-owned",
+      "pricePoisha": 450000,
+      "stock": 2,
+      "warrantyMonths": 1,
+      "warrantyNotes": "Shop warranty",
+      "specs": [
+        { "label": "Cores", "value": "4 cores / 4 threads, up to 3.6GHz" },
+        { "label": "Socket", "value": "LGA1151" }
+      ]
+    },
+    {
+      "name": "Gigabyte H110M-S2 Motherboard",
+      "category": "motherboard",
+      "condition": "pre-owned",
+      "pricePoisha": 320000,
+      "stock": 2,
+      "warrantyMonths": 1,
+      "warrantyNotes": "Shop warranty",
+      "specs": [{ "label": "Socket", "value": "LGA1151, DDR4" }]
+    },
+    {
+      "name": "i5-6500 + H110M + 8GB DDR4 Combo",
+      "category": "combo",
+      "condition": "pre-owned",
+      "pricePoisha": 890000,
+      "stock": 1,
+      "warrantyMonths": 1,
+      "warrantyNotes": "Shop warranty, tested together",
+      "specs": [
+        { "label": "Includes", "value": "i5-6500 + Gigabyte H110M-S2 + 8GB DDR4" }
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "title": "Delivery",
+      "body": "ঢাকার ভিতরে courier charge ৳80, ঢাকার বাইরে ৳150। Steadfast courier-এ পাঠানো হয়। Delivery time: ঢাকার ভিতরে ১-২ দিন, বাইরে ২-৪ দিন।"
+    },
+    {
+      "title": "Advance payment",
+      "body": "Courier-এ order করলে ৳100 advance bKash করতে হয়। বাকি টাকা delivery-র সময় cash on delivery।"
+    },
+    {
+      "title": "Warranty service",
+      "body": "Warranty থাকা product-এ সমস্যা হলে shop-এ নিয়ে আসবেন — চেক করে ঠিক করে দেওয়া হবে অথবা replace করা হবে। Warranty card / verification link সাথে রাখবেন।"
+    }
+  ]
+}

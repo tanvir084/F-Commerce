@@ -55,4 +55,8 @@ export class UpdateShopDto {
   @IsOptional()
   @IsString()
   pickupDiscountRules?: string;
+
+  @IsOptional()
+  @IsString()
+  answerStyle?: string;
 }

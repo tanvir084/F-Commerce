@@ -7,12 +7,13 @@
  * Format: see seeds/tech-mohol.sample.json. Idempotent: products whose name
  * already exists in the shop are skipped.
  */
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { UserRepository } from '../database/repositories/user.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
+import { PolicyRepository } from '../database/repositories/policy.repository';
 import { ProductCondition, UnitGrade } from '../schemas';
 
 interface SeedUnit {
@@ -35,6 +36,22 @@ interface SeedProduct {
   usedUnits?: SeedUnit[];
 }
 
+interface SeedPolicy {
+  title: string;
+  body: string;
+}
+
+/** File is either a plain product array or { products, policies }. */
+interface SeedFile {
+  products: SeedProduct[];
+  policies?: SeedPolicy[];
+}
+
+function parseSeedFile(raw: string): SeedFile {
+  const data = JSON.parse(raw);
+  return Array.isArray(data) ? { products: data } : data;
+}
+
 function arg(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
   return index === -1 ? undefined : process.argv[index + 1];
@@ -42,27 +59,48 @@ function arg(name: string): string | undefined {
 
 async function main() {
   const email = arg('email');
-  const file = arg('file') ?? 'seeds/tech-mohol.json';
+  // Real catalogue wins; the clearly-marked sample is the fallback.
+  let file = arg('file');
+  if (!file) {
+    file = await access('seeds/tech-mohol.json')
+      .then(() => 'seeds/tech-mohol.json')
+      .catch(() => 'seeds/tech-mohol.sample.json');
+  }
   if (!email) {
     console.error('Usage: seed -- --email <account-email> [--file <path>]');
     process.exit(1);
   }
 
+  console.log(`Seeding from ${file}${file.includes('sample') ? ' (SAMPLE data)' : ''}`);
   const raw = await readFile(file, 'utf8');
-  const catalogue: SeedProduct[] = JSON.parse(raw);
+  const { products: catalogue, policies: policyEntries = [] } =
+    parseSeedFile(raw);
 
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: ['error', 'warn'],
   });
 
   try {
-    const user = await app.get(UserRepository).findByEmail(email);
+    let user = await app.get(UserRepository).findByEmail(email);
+    if (!user && process.argv.includes('--create')) {
+      // CI/bootstrap convenience: create the account first.
+      const { AuthService } = await import('../auth/auth.service');
+      await app.get(AuthService).signup({
+        email,
+        password: process.env.SEED_PASSWORD ?? 'seed-password-1',
+        shopNameBn: 'টেক মহল',
+        shopNameEn: 'Tech Mohol',
+        contactPhone: '01700000000',
+      });
+      user = await app.get(UserRepository).findByEmail(email);
+    }
     if (!user) {
-      throw new Error(`No account found for ${email} — sign up first.`);
+      throw new Error(`No account found for ${email} — sign up first (or pass --create).`);
     }
     const shopId = user.shopId.toString();
     const products = app.get(ProductRepository);
     const usedUnits = app.get(UsedUnitRepository);
+    const policies = app.get(PolicyRepository);
 
     let created = 0;
     let skipped = 0;
@@ -92,15 +130,29 @@ async function main() {
       }
     }
 
+    let policiesCreated = 0;
+    const existingPolicies = await policies.findAll(shopId);
+    for (const entry of policyEntries) {
+      if (existingPolicies.some((p) => p.title === entry.title)) continue;
+      await policies.create(shopId, entry);
+      policiesCreated++;
+    }
+
     console.log(
-      `Seed done: ${created} products created (${units} used units), ${skipped} already existed.`,
+      `Seed done: ${created} products created (${units} used units), ` +
+        `${policiesCreated} policies, ${skipped} already existed.`,
+    );
+    console.log(
+      'Now run: pnpm --filter @fcommerce/api reingest -- --email ' + email,
     );
   } finally {
     await app.close();
   }
 }
 
-main().catch((err) => {
-  console.error(err.message ?? err);
-  process.exit(1);
-});
+main()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error(err.message ?? err);
+    process.exit(1);
+  });

@@ -47,6 +47,7 @@ export class ShopController {
         outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
       },
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
+      answerStyle: shop.answerStyle ?? null,
     };
   }
 }
