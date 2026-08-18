@@ -124,11 +124,12 @@
 
 **Goal:** Product in, publish-ready post out — indistinguishable from a hand-written Tech Mohol post.
 
-- [ ] StyleProfile schema per shop: copy rules (voice, forbidden words, terms that stay in English, footer block template, hashtag rules, disclosure rules for used items, hook style per category)
-- [ ] Generator: product → full Bengali post (headline, hook where the category allows it, ✅ specs, উপযুক্ত line, warranty/box line, footer) + separate "Key Specifications" first-comment block in plain English label:value lines
-- [ ] Web: generate page — pick product, preview post + comment, edit inline, copy buttons
-- [ ] Regeneration with feedback ("shorter hook", "no emoji") preserving all style rules
+- [x] StyleProfile schema per shop: copy rules (voice, forbidden words, terms that stay in English, footer block template, hashtag rules, disclosure rules for used items, hook style per category)
+- [x] Generator: product → full Bengali post (headline, hook where the category allows it, ✅ specs, উপযুক্ত line, warranty/box line, footer) + separate "Key Specifications" first-comment block in plain English label:value lines
+- [x] Web: generate page — pick product, preview post + comment, edit inline, copy buttons
+- [x] Regeneration with feedback ("shorter hook", "no emoji") preserving all style rules
 - [ ] Acceptance test: generate posts for 5 already-published Tech Mohol products and compare against the real published posts
+  - Pending the 5 real published posts from the seller
 
 **Done when:** A generated post for a new product needs zero edits before publishing.
 
@@ -140,10 +141,11 @@
 
 - [ ] Deploy: API + web to a low-cost host, MongoDB Atlas, environment secrets, HTTPS
 - [ ] Wire image storage interface to S3-compatible storage (e.g. Cloudflare R2) — cheap hosts have ephemeral disks
+  - S3 adapter built and selectable via `STORAGE_DRIVER=s3` + `S3_*` env vars; flip + verify on deploy day
 - [ ] Backups: Atlas tier with auto-backup, or nightly `mongodump` cron — real shop data lives here
-- [ ] Onboarding flow: signup → create shop → add first product → see storefront (under 10 minutes for a non-technical seller)
-- [ ] Error handling & empty states across dashboard; loading/streaming states audited
-- [ ] Bengali output QA pass: numerals, ৳ placement, no broken conjuncts (e.g. write "RAM" in English)
+- [x] Onboarding flow: signup → create shop → add first product → see storefront (under 10 minutes for a non-technical seller)
+- [x] Error handling & empty states across dashboard; loading/streaming states audited
+- [x] Bengali output QA pass: numerals, ৳ placement, no broken conjuncts (e.g. write "RAM" in English)
 - [ ] Record a 3-minute demo video: catalogue → verification link → assistant answering a real question with sources → eval dashboard → listing generation
 - [ ] Start dogfooding: run Tech Mohol on it daily for 2 weeks; log every friction point in `FEEDBACK.md`
 

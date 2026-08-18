@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getVerification } from '@/lib/public-api';
+import { toBengaliDigits } from '@/lib/format';
 
 interface Props {
   params: Promise<{ publicSlug: string }>;
@@ -46,7 +47,7 @@ export default async function VerificationPage({ params }: Props) {
         <div className="mb-5">
           <div className="mb-1 flex items-baseline justify-between text-sm">
             <span className="font-medium">Health</span>
-            <span className="text-lg font-bold">{unit.healthPercent}%</span>
+            <span className="text-lg font-bold">{toBengaliDigits(unit.healthPercent)}%</span>
           </div>
           <div className="h-3 w-full overflow-hidden rounded-full bg-gray-100">
             <div

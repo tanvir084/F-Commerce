@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { formatTaka } from '@/lib/format';
+import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 import type { Product, ProductCondition } from '@/lib/types';
 
 export default function ProductsPage() {
@@ -33,6 +34,9 @@ export default function ProductsPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
+      {products !== null && !search && !condition && (
+        <OnboardingChecklist productCount={products.length} />
+      )}
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">Products</h1>
         <Link
@@ -71,10 +75,21 @@ export default function ProductsPage() {
 
       {products?.length === 0 && (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white p-12 text-center">
-          <p className="mb-2 font-medium">No products yet</p>
+          <p className="mb-2 font-medium">
+            {search || condition ? 'No products match' : 'No products yet'}
+          </p>
           <p className="text-sm text-gray-500">
-            Add your first product or run the seed script for the Tech Mohol
-            catalogue.
+            {search || condition ? (
+              'Try a different search or clear the filter.'
+            ) : (
+              <>
+                Your catalogue is empty —{' '}
+                <Link href="/dashboard/products/new" className="font-medium text-blue-600 hover:underline">
+                  add your first product
+                </Link>{' '}
+                and it appears on your storefront instantly.
+              </>
+            )}
           </p>
         </div>
       )}

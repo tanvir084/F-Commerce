@@ -20,3 +20,10 @@ export function poishaToTakaInput(pricePoisha: number): string {
 export function takaInputToPoisha(input: string): number {
   return Math.round(parseFloat(input) * 100);
 }
+
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+/** Buyer-facing numbers are Bengali (CLAUDE.md): 12 → "১২". */
+export function toBengaliDigits(value: number | string): string {
+  return String(value).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+}

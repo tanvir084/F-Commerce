@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getShopPage } from '@/lib/public-api';
-import { formatTaka } from '@/lib/format';
+import { formatTaka, toBengaliDigits } from '@/lib/format';
 
 interface Props {
   params: Promise<{ shopSlug: string }>;
@@ -104,7 +104,7 @@ export default async function ShopPage({ params }: Props) {
                 )}
                 {product.warrantyMonths > 0 && (
                   <span className="text-gray-500">
-                    Warranty {product.warrantyMonths} মাস
+                    Warranty {toBengaliDigits(product.warrantyMonths)} মাস
                   </span>
                 )}
               </div>
