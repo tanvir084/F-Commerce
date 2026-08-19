@@ -11,6 +11,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { ShopDocument } from '../schemas';
 import { UpdateShopDto } from './dto/update-shop.dto';
+import { normalizeTheme } from './theme.util';
 
 /** The seller's own shop settings (slug is immutable — it's the public URL). */
 @Controller('shops/me')
@@ -48,6 +49,7 @@ export class ShopController {
       },
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
       answerStyle: shop.answerStyle ?? null,
+      theme: normalizeTheme(shop.theme),
     };
   }
 }

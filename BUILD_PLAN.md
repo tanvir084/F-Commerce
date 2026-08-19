@@ -153,6 +153,17 @@
 
 ---
 
+## Phase 2 — user-prioritized features (build BEFORE hosting; added 2026-08-19)
+
+Designs approved on the design canvas. Order fixed by dependencies (i18n last so new screens get translated).
+
+- [ ] Storefront theme editor: per-shop `{preset, accent, cardStyle, cardOptions, sections[]}`; dashboard editor with preview; storefront renders from theme
+- [ ] Discounts: %/৳ campaigns with scope + schedule; sale prices on storefront (banner, badge, strikethrough), in assistant answers, and in generated posts
+- [ ] Minimal orders + sales report: order tracking (buyer, items, COD, status) feeding stat tiles, weekly revenue chart (new/used split), best sellers, unanswered-questions list
+- [ ] i18n: বাংলা/English switch for dashboard UI and all success/error messages (absorbs "Bengali dashboard UI" backlog item)
+
+---
+
 ## Backlog (do NOT build before Week 8 completes)
 
 - Order & COD tracking, daily cash summary

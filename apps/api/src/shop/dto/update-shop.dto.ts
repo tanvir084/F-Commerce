@@ -8,6 +8,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { ThemeDto } from './theme.dto';
 
 class ShopNameDto {
   @IsString()
@@ -59,4 +60,10 @@ export class UpdateShopDto {
   @IsOptional()
   @IsString()
   answerStyle?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ThemeDto)
+  theme?: ThemeDto;
 }

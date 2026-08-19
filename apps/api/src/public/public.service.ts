@@ -4,6 +4,7 @@ import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
+import { normalizeTheme } from '../shop/theme.util';
 
 /**
  * Buyer-facing reads. No auth: everything returned here is meant to be public.
@@ -100,6 +101,7 @@ export class PublicService {
         outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
       },
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
+      theme: normalizeTheme(shop.theme),
     };
   }
 }

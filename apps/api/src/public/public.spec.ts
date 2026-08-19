@@ -141,5 +141,57 @@ describe('public storefront endpoints (e2e)', () => {
       .expect(200);
     expect(res.body.pickupPoint).toBe('GEC Circle, Chattogram');
     expect(res.body.slug).toBe('tech-mohol');
+    // Default theme is served even before the shop ever saved one.
+    expect(res.body.theme.preset).toBe('navy');
+    expect(res.body.theme.sections).toHaveLength(4);
+  });
+
+  it('saves a theme and exposes it on the public shop page', async () => {
+    const theme = {
+      preset: 'emerald',
+      accent: '#34d399',
+      cardStyle: 'list',
+      cardOptions: {
+        warranty: true,
+        conditionBadge: true,
+        stockStatus: true,
+        specsPreview: true,
+      },
+      sections: [
+        { key: 'categories', visible: true },
+        { key: 'products', visible: true },
+        { key: 'delivery', visible: true },
+        { key: 'trust', visible: false },
+      ],
+    };
+
+    const saved = await request(app.getHttpServer())
+      .patch('/shops/me')
+      .set({ Authorization: `Bearer ${token}` })
+      .send({ theme })
+      .expect(200);
+    expect(saved.body.theme.preset).toBe('emerald');
+    expect(saved.body.theme.sections[0].key).toBe('categories');
+
+    const publicPage = await request(app.getHttpServer())
+      .get('/public/shops/tech-mohol')
+      .expect(200);
+    expect(publicPage.body.shop.theme.preset).toBe('emerald');
+    expect(publicPage.body.shop.theme.cardStyle).toBe('list');
+    // delivery moved below products — order preserved.
+    expect(publicPage.body.shop.theme.sections.map((s: { key: string }) => s.key)).toEqual([
+      'categories',
+      'products',
+      'delivery',
+      'trust',
+    ]);
+  });
+
+  it('rejects an invalid theme preset with 400', async () => {
+    await request(app.getHttpServer())
+      .patch('/shops/me')
+      .set({ Authorization: `Bearer ${token}` })
+      .send({ theme: { preset: 'neon', cardStyle: 'grid', cardOptions: {}, sections: [] } })
+      .expect(400);
   });
 });

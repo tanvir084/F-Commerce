@@ -10,6 +10,7 @@ import {
   FileTextIcon,
   LogoutIcon,
   PackageIcon,
+  PaletteIcon,
   PenIcon,
   BrushIcon,
   SettingsIcon,
@@ -21,6 +22,7 @@ const links = [
   { href: '/dashboard/assistant', label: 'Inbox assistant', Icon: ChatIcon },
   { href: '/dashboard/generate', label: 'Listing generator', Icon: PenIcon },
   { href: '/dashboard/style', label: 'Post style', Icon: BrushIcon },
+  { href: '/dashboard/design', label: 'Storefront design', Icon: PaletteIcon },
   { href: '/dashboard/evals', label: 'Evals', Icon: ChartIcon },
   { href: '/dashboard/settings', label: 'Shop settings', Icon: SettingsIcon },
 ];

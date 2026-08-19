@@ -146,6 +146,15 @@ export const SettingsIcon = (p: IconProps) => (
   </svg>
 );
 
+export const PaletteIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 22a10 10 0 1 1 10-10c0 2.2-1.8 3-3.5 3H16a2 2 0 0 0-1.4 3.4c.4.4.6.9.6 1.4a2.2 2.2 0 0 1-2.2 2.2z" />
+    <circle cx="7.5" cy="11.5" r="1" />
+    <circle cx="11" cy="7.5" r="1" />
+    <circle cx="15.5" cy="8.5" r="1" />
+  </svg>
+);
+
 export const LogoutIcon = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

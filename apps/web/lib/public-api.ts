@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import type { ShopTheme } from './theme';
 
 /** Server-side fetches for public pages. Revalidates every 60s. */
 const API_URL =
@@ -12,6 +13,7 @@ export interface PublicShopPage {
     pickupPoint: string | null;
     courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
     pickupDiscountRules: string | null;
+    theme: ShopTheme;
   };
   products: Array<{
     id: string;

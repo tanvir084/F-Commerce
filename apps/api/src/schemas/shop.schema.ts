@@ -1,10 +1,67 @@
 import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, SchemaTypes } from 'mongoose';
 
 export type ShopDocument = HydratedDocument<Shop>;
 
 /** URL-safe lowercase slug: "tech-mohol" */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// ---- storefront theme (Phase 2) -------------------------------------------
+
+export const THEME_PRESETS = ['navy', 'emerald', 'violet', 'minimal'] as const;
+export type ThemePreset = (typeof THEME_PRESETS)[number];
+
+export const THEME_CARD_STYLES = ['grid', 'list', 'large'] as const;
+export type ThemeCardStyle = (typeof THEME_CARD_STYLES)[number];
+
+/** header is always first and products always visible; the rest reorder/toggle. */
+export const THEME_SECTION_KEYS = [
+  'trust',
+  'delivery',
+  'categories',
+  'products',
+] as const;
+export type ThemeSectionKey = (typeof THEME_SECTION_KEYS)[number];
+
+/** Accent choices shown as dots in the editor; null = preset default. */
+export const THEME_ACCENTS = [
+  '#f59e0b',
+  '#34d399',
+  '#60a5fa',
+  '#f472b6',
+  '#facc15',
+] as const;
+
+export interface ShopTheme {
+  preset: ThemePreset;
+  accent: string | null;
+  cardStyle: ThemeCardStyle;
+  cardOptions: {
+    warranty: boolean;
+    conditionBadge: boolean;
+    stockStatus: boolean;
+    specsPreview: boolean;
+  };
+  sections: Array<{ key: ThemeSectionKey; visible: boolean }>;
+}
+
+export const DEFAULT_THEME: ShopTheme = {
+  preset: 'navy',
+  accent: null,
+  cardStyle: 'grid',
+  cardOptions: {
+    warranty: true,
+    conditionBadge: true,
+    stockStatus: true,
+    specsPreview: false,
+  },
+  sections: [
+    { key: 'trust', visible: true },
+    { key: 'delivery', visible: true },
+    { key: 'categories', visible: false },
+    { key: 'products', visible: true },
+  ],
+};
 
 @Schema({ timestamps: true })
 export class Shop {
@@ -65,6 +122,13 @@ export class Shop {
    */
   @Prop({ trim: true })
   answerStyle?: string;
+
+  /**
+   * Storefront theme config. Stored loosely (Mixed) — shape is enforced by
+   * the ThemeDto on write and normalized on read; absent = DEFAULT_THEME.
+   */
+  @Prop({ type: SchemaTypes.Mixed, default: null })
+  theme?: ShopTheme | null;
 }
 
 export const ShopSchema = SchemaFactory.createForClass(Shop);
