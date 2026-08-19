@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getVerification } from '@/lib/public-api';
 import { toBengaliDigits } from '@/lib/format';
+import { PhoneIcon, ShieldCheckIcon } from '@/components/icons';
 
 interface Props {
   params: Promise<{ publicSlug: string }>;
@@ -23,106 +24,199 @@ function formatDate(iso: string | null): string {
   return iso ? dateFmt.format(new Date(iso)) : '—';
 }
 
+const GRADE_MEANINGS: Record<string, string> = {
+  A: 'like new',
+  B: 'light wear',
+  C: 'visible wear',
+};
+
+const RING_RADIUS = 54;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 export default async function VerificationPage({ params }: Props) {
   const { publicSlug } = await params;
   const { unit, product, shop } = await getVerification(publicSlug);
 
+  const healthColor =
+    unit.healthPercent >= 90 ? '#22c55e' : unit.healthPercent >= 70 ? '#f59e0b' : '#ef4444';
+  const ringDash = (RING_CIRCUMFERENCE * unit.healthPercent) / 100;
+
   const warrantyActive =
     unit.warrantyEnd !== null && new Date(unit.warrantyEnd) >= new Date();
+  // Progress of the warranty period, for the timeline dot.
+  let progress = 0;
+  if (unit.warrantyStart && unit.warrantyEnd) {
+    const start = new Date(unit.warrantyStart).getTime();
+    const end = new Date(unit.warrantyEnd).getTime();
+    progress = Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100));
+  }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-8">
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-        <div className="mb-5 text-center">
-          <span className="mb-2 inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-            ✓ Verified by {shop.name.en}
-          </span>
-          <h1 className="text-lg font-bold leading-snug">{product.name}</h1>
-          <p className="text-sm text-gray-500">
-            {product.category} · {product.condition === 'pre-owned' ? 'Pre-owned' : 'New'}
-          </p>
-        </div>
-
-        {/* Health meter */}
-        <div className="mb-5">
-          <div className="mb-1 flex items-baseline justify-between text-sm">
-            <span className="font-medium">Health</span>
-            <span className="text-lg font-bold">{toBengaliDigits(unit.healthPercent)}%</span>
-          </div>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-gray-100">
-            <div
-              className={`h-full rounded-full ${
-                unit.healthPercent >= 90
-                  ? 'bg-green-500'
-                  : unit.healthPercent >= 70
-                    ? 'bg-amber-500'
-                    : 'bg-red-500'
-              }`}
-              style={{ width: `${unit.healthPercent}%` }}
-            />
-          </div>
-        </div>
-
-        <dl className="space-y-3 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-gray-500">Grade</dt>
-            <dd className="font-semibold">
-              {unit.grade}
-              <span className="ml-1 font-normal text-gray-500">
-                {unit.grade === 'A' ? '(like new)' : unit.grade === 'B' ? '(light wear)' : '(visible wear)'}
-              </span>
-            </dd>
-          </div>
-
-          {unit.testNotes && (
+    <main className="min-h-screen bg-slate-900 px-4 py-7">
+      <div className="mx-auto flex max-w-md flex-col gap-3.5">
+        <div className="overflow-hidden rounded-[20px] bg-white shadow-2xl">
+          {/* Verified band */}
+          <div className="flex items-center justify-between gap-3 bg-slate-800 px-5 py-4 text-white">
             <div>
-              <dt className="mb-1 text-gray-500">Test notes</dt>
-              <dd className="rounded-md bg-gray-50 p-3 leading-relaxed">{unit.testNotes}</dd>
+              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-green-400">
+                <ShieldCheckIcon size={15} stroke="#4ade80" strokeWidth={2.4} />
+                Verified Unit
+              </p>
+              <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                {shop.name.en} · {shop.name.bn}
+              </p>
             </div>
-          )}
-
-          <div className="flex justify-between">
-            <dt className="text-gray-500">Warranty শুরু</dt>
-            <dd className="font-medium">{formatDate(unit.warrantyStart)}</dd>
+            <span className="font-grotesk rounded-md border border-slate-600 bg-white/5 px-2 py-1 text-[11px] text-slate-400">
+              #{publicSlug}
+            </span>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-gray-500">Warranty শেষ</dt>
-            <dd className="font-medium">
-              {formatDate(unit.warrantyEnd)}
-              {unit.warrantyEnd && (
-                <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                    warrantyActive
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-red-100 text-red-600'
-                  }`}
-                >
-                  {warrantyActive ? 'চলমান' : 'শেষ'}
-                </span>
+
+          <div className="flex flex-col gap-5 p-5">
+            {/* Product identity */}
+            <div className="text-center">
+              <h1 className="font-grotesk text-xl font-bold leading-6">{product.name}</h1>
+              <p className="mt-0.5 text-[13px] text-slate-500">
+                {product.category} · {product.condition === 'pre-owned' ? 'Pre-owned' : 'New'} ·
+                Grade {unit.grade}
+              </p>
+            </div>
+
+            {/* Health ring */}
+            <div className="flex items-center justify-center gap-6">
+              <div className="relative h-32 w-32 flex-none">
+                <svg width="128" height="128" viewBox="0 0 128 128">
+                  <circle cx="64" cy="64" r={RING_RADIUS} fill="none" stroke="#f1f5f9" strokeWidth="11" />
+                  <circle
+                    cx="64"
+                    cy="64"
+                    r={RING_RADIUS}
+                    fill="none"
+                    stroke={healthColor}
+                    strokeWidth="11"
+                    strokeLinecap="round"
+                    strokeDasharray={`${ringDash} ${RING_CIRCUMFERENCE}`}
+                    transform="rotate(-90 64 64)"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-baloo text-3xl font-bold leading-8">
+                    {toBengaliDigits(unit.healthPercent)}%
+                  </span>
+                  <span className="font-grotesk text-[10px] uppercase tracking-[0.16em] text-slate-400">
+                    Health
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-grotesk flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-[17px] font-bold text-amber-700">
+                    {unit.grade}
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="text-[13px] font-semibold">Grade {unit.grade}</span>
+                    <span className="text-[11px] text-slate-500">
+                      {GRADE_MEANINGS[unit.grade] ?? ''}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Test notes */}
+            {unit.testNotes && (
+              <div>
+                <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                  Test notes
+                </p>
+                <p className="mt-1.5 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-3 text-[13px] leading-[21px] text-slate-700">
+                  {unit.testNotes}
+                </p>
+              </div>
+            )}
+
+            {/* Warranty timeline */}
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                  Warranty
+                </p>
+                {unit.warrantyEnd && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      warrantyActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
+                    }`}
+                  >
+                    {warrantyActive ? 'চলমান' : 'শেষ'}
+                  </span>
+                )}
+              </div>
+              {unit.warrantyEnd ? (
+                <>
+                  <div className="relative h-2 rounded-full bg-slate-100">
+                    <div
+                      className="absolute left-0 top-0 h-2 rounded-full bg-blue-600"
+                      style={{ width: `${progress}%` }}
+                    />
+                    <div
+                      className="absolute -top-[3px] h-3.5 w-3.5 rounded-full border-[3px] border-blue-600 bg-white shadow"
+                      style={{ left: `calc(${progress}% - 7px)` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="flex flex-col">
+                      <span className="text-slate-400">শুরু</span>
+                      <span className="font-semibold">{formatDate(unit.warrantyStart)}</span>
+                    </span>
+                    <span className="flex flex-col text-right">
+                      <span className="text-slate-400">শেষ</span>
+                      <span className="font-semibold">{formatDate(unit.warrantyEnd)}</span>
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="text-[13px] text-slate-500">Warranty তথ্য দেওয়া হয়নি</p>
               )}
-            </dd>
+              {(product.warrantyNotes || product.warrantyMonths > 0) && (
+                <p className="text-[11px] text-slate-400">
+                  {product.warrantyNotes ?? 'Warranty'}
+                  {product.warrantyMonths > 0 &&
+                    ` · ${toBengaliDigits(product.warrantyMonths)} মাস`}
+                </p>
+              )}
+            </div>
+
+            {/* Shop footer */}
+            <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+              <div className="flex items-center gap-2.5">
+                <span className="font-baloo flex h-9.5 w-9.5 items-center justify-center rounded-xl bg-amber-500 text-[17px] font-bold text-slate-900">
+                  {shop.name.bn.trim().charAt(0)}
+                </span>
+                <span className="flex flex-col">
+                  <span className="font-baloo text-[15px] font-bold">{shop.name.bn}</span>
+                  <Link href={`/s/${shop.slug}`} className="text-[11px] text-slate-500">
+                    সব product দেখুন →
+                  </Link>
+                </span>
+              </div>
+              <a
+                href={`tel:${shop.contactPhone}`}
+                className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-[13px] font-semibold text-white"
+              >
+                <PhoneIcon size={13} strokeWidth={2.2} />
+                Call
+              </a>
+            </div>
           </div>
-          {product.warrantyNotes && (
-            <p className="text-xs text-gray-500">{product.warrantyNotes}</p>
-          )}
-        </dl>
-
-        <div className="mt-6 border-t border-gray-100 pt-4 text-center text-sm">
-          <p className="font-semibold">{shop.name.bn}</p>
-          <a href={`tel:${shop.contactPhone}`} className="text-blue-600">
-            {shop.contactPhone}
-          </a>
-          <p className="mt-1">
-            <Link href={`/s/${shop.slug}`} className="text-xs text-gray-400 hover:underline">
-              সব product দেখুন →
-            </Link>
-          </p>
         </div>
-      </div>
 
-      <p className="mt-4 text-center text-xs text-gray-400">
-        এই পেজটি বিক্রেতার দেওয়া তথ্য থেকে স্বয়ংক্রিয়ভাবে তৈরি · Powered by F-commerce OS
-      </p>
+        <p className="text-center text-[11px] leading-[18px] text-slate-500">
+          এই পেজটি বিক্রেতার দেওয়া তথ্য থেকে স্বয়ংক্রিয়ভাবে তৈরি
+          <br />
+          <span className="font-grotesk text-[10px] uppercase tracking-[0.1em] text-slate-600">
+            Powered by F-commerce OS
+          </span>
+        </p>
+      </div>
     </main>
   );
 }

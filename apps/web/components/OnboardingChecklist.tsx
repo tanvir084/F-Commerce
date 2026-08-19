@@ -56,13 +56,13 @@ export function OnboardingChecklist({ productCount }: { productCount: number }) 
   const allDone = productCount > 0 && steps[1].done;
 
   return (
-    <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-5">
-      <div className="mb-3 flex items-start justify-between">
+    <div className="mb-8 rounded-2xl border border-blue-200 bg-blue-50 p-6">
+      <div className="mb-5 flex items-start justify-between">
         <div>
-          <h2 className="font-semibold">
+          <h2 className="text-base font-bold">
             {allDone ? '🎉 আপনার দোকান live!' : 'শুরু করুন — ৩টি ধাপ'}
           </h2>
-          <p className="text-sm text-gray-600">
+          <p className="mt-1 text-sm text-gray-600">
             {allDone
               ? 'Storefront link-টি Facebook page-এ pin করে দিন।'
               : 'কয়েক মিনিটেই আপনার দোকান online হয়ে যাবে।'}
@@ -79,7 +79,7 @@ export function OnboardingChecklist({ productCount }: { productCount: number }) 
           ✕
         </button>
       </div>
-      <ol className="space-y-2">
+      <ol className="space-y-3">
         {steps.map((step, i) => (
           <li key={i} className="flex items-center justify-between gap-3 text-sm">
             <span className={step.done ? 'text-gray-400 line-through' : ''}>

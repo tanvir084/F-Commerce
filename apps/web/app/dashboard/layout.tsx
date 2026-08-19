@@ -3,17 +3,32 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { getToken, clearToken } from '@/lib/api';
+import { api, getToken, clearToken } from '@/lib/api';
+import {
+  ChartIcon,
+  ChatIcon,
+  FileTextIcon,
+  LogoutIcon,
+  PackageIcon,
+  PenIcon,
+  BrushIcon,
+  SettingsIcon,
+} from '@/components/icons';
 
 const links = [
-  { href: '/dashboard/products', label: 'Products' },
-  { href: '/dashboard/policies', label: 'Policies' },
-  { href: '/dashboard/assistant', label: 'Inbox assistant' },
-  { href: '/dashboard/generate', label: 'Listing generator' },
-  { href: '/dashboard/style', label: 'Post style' },
-  { href: '/dashboard/evals', label: 'Evals' },
-  { href: '/dashboard/settings', label: 'Shop settings' },
+  { href: '/dashboard/products', label: 'Products', Icon: PackageIcon },
+  { href: '/dashboard/policies', label: 'Policies', Icon: FileTextIcon },
+  { href: '/dashboard/assistant', label: 'Inbox assistant', Icon: ChatIcon },
+  { href: '/dashboard/generate', label: 'Listing generator', Icon: PenIcon },
+  { href: '/dashboard/style', label: 'Post style', Icon: BrushIcon },
+  { href: '/dashboard/evals', label: 'Evals', Icon: ChartIcon },
+  { href: '/dashboard/settings', label: 'Shop settings', Icon: SettingsIcon },
 ];
+
+interface ShopChip {
+  name: { bn: string; en: string };
+  slug: string;
+}
 
 export default function DashboardLayout({
   children,
@@ -21,12 +36,14 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
+  const [shop, setShop] = useState<ShopChip | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
       router.replace('/login');
     } else {
       setReady(true);
+      api<ShopChip>('/shops/me').then(setShop).catch(() => {});
     }
   }, [router]);
 
@@ -34,36 +51,73 @@ export default function DashboardLayout({
 
   return (
     <div className="flex min-h-screen">
-      <aside className="flex w-56 flex-col border-r border-gray-200 bg-white">
-        <div className="border-b border-gray-200 p-4">
-          <span className="text-lg font-bold">F-commerce OS</span>
+      <aside className="flex w-[232px] flex-none flex-col bg-slate-900 text-slate-300">
+        <div className="flex items-center gap-2.5 border-b border-slate-800 px-4.5 py-5">
+          <span className="font-grotesk flex h-8.5 w-8.5 items-center justify-center rounded-[10px] bg-amber-500 text-base font-bold text-slate-900">
+            F
+          </span>
+          <span className="flex flex-col">
+            <span className="font-grotesk text-[15px] font-bold leading-[18px] text-white">
+              F-commerce OS
+            </span>
+            <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500">
+              Seller dashboard
+            </span>
+          </span>
         </div>
-        <nav className="flex-1 space-y-1 p-3">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`block rounded-md px-3 py-2 text-sm font-medium ${
-                pathname.startsWith(link.href)
-                  ? 'bg-blue-50 text-blue-700'
-                  : 'text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
+
+        <nav className="flex flex-1 flex-col gap-0.5 p-3 text-sm font-medium">
+          {links.map(({ href, label, Icon }) => {
+            const active = pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 ${
+                  active ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                <Icon size={16} stroke={active ? '#ffffff' : '#94a3b8'} />
+                {label}
+              </Link>
+            );
+          })}
         </nav>
+
+        {shop && (
+          <a
+            href={`/s/${shop.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mx-3 flex items-center gap-2.5 rounded-xl bg-slate-800 px-3 py-2.5 hover:bg-slate-700"
+            title="Open storefront"
+          >
+            <span className="font-baloo flex h-8 w-8 flex-none items-center justify-center rounded-[9px] bg-amber-500 text-[15px] font-bold text-slate-900">
+              {shop.name.bn.trim().charAt(0)}
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-[13px] font-semibold leading-4 text-white">
+                {shop.name.bn}
+              </span>
+              <span className="font-grotesk truncate text-[10px] text-slate-500">
+                /s/{shop.slug}
+              </span>
+            </span>
+          </a>
+        )}
+
         <button
           onClick={() => {
             clearToken();
             router.replace('/login');
           }}
-          className="m-3 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-500 hover:bg-gray-100"
+          className="m-3 flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-400 hover:bg-slate-800"
         >
+          <LogoutIcon size={16} stroke="#94a3b8" />
           Log out
         </button>
       </aside>
-      <main className="flex-1 bg-gray-50 p-6">{children}</main>
+      <main className="flex-1 bg-slate-50 p-6">{children}</main>
     </div>
   );
 }

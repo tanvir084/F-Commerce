@@ -1,5 +1,24 @@
 import type { Metadata } from 'next';
+import { Baloo_Da_2, Noto_Sans_Bengali, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+
+const balooDa = Baloo_Da_2({
+  subsets: ['bengali', 'latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-baloo',
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-grotesk',
+});
+
+const notoBengali = Noto_Sans_Bengali({
+  subsets: ['bengali'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-bengali',
+});
 
 export const metadata: Metadata = {
   title: 'F-commerce OS',
@@ -11,8 +30,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">
+    <html
+      lang="en"
+      className={`${balooDa.variable} ${spaceGrotesk.variable} ${notoBengali.variable}`}
+    >
+      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
         {children}
       </body>
     </html>

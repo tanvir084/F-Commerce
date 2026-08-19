@@ -111,15 +111,49 @@ export default function ProductsPage() {
             <tbody className="divide-y divide-gray-100">
               {products.map((product) => (
                 <tr key={product.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium">{product.name}</td>
+                  <td className="px-4 py-3">
+                    <span className="flex items-center gap-3">
+                      <span className="flex h-9.5 w-9.5 flex-none items-center justify-center overflow-hidden rounded-[10px] bg-gradient-to-br from-blue-50 to-blue-100">
+                        {product.images[0] ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={product.images[0].url}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                          </svg>
+                        )}
+                      </span>
+                      <span className="flex flex-col">
+                        <span className="font-medium">{product.name}</span>
+                        <span className="text-xs text-gray-400">{product.category}</span>
+                      </span>
+                    </span>
+                  </td>
                   <td className="px-4 py-3 text-gray-600">{product.category}</td>
                   <td className="px-4 py-3">
                     <ConditionBadge condition={product.condition} />
                   </td>
-                  <td className="px-4 py-3 font-medium">
+                  <td className="font-baloo px-4 py-3 text-[15px] font-bold">
                     {formatTaka(product.pricePoisha)}
                   </td>
-                  <td className="px-4 py-3">{product.stock}</td>
+                  <td className="px-4 py-3">
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          product.stock === 0
+                            ? 'bg-red-500'
+                            : product.stock <= 2
+                              ? 'bg-amber-500'
+                              : 'bg-green-500'
+                        }`}
+                      />
+                      {product.stock}
+                    </span>
+                  </td>
                   <td className="px-4 py-3 text-gray-600">
                     {product.warrantyMonths > 0
                       ? `${product.warrantyMonths} mo`
