@@ -59,3 +59,12 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   }
   return data as T;
 }
+
+/** Purge the public storefront cache so dashboard changes show instantly. */
+export function revalidateStorefront(slug: string) {
+  return fetch('/api/revalidate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slug }),
+  }).catch(() => {});
+}

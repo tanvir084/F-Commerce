@@ -4,13 +4,17 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api, getToken, clearToken } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import {
+  BagIcon,
   ChartIcon,
   ChatIcon,
+  TrendIcon,
   FileTextIcon,
   LogoutIcon,
   PackageIcon,
   PaletteIcon,
+  PercentIcon,
   PenIcon,
   BrushIcon,
   SettingsIcon,
@@ -18,6 +22,9 @@ import {
 
 const links = [
   { href: '/dashboard/products', label: 'Products', Icon: PackageIcon },
+  { href: '/dashboard/orders', label: 'Orders', Icon: BagIcon },
+  { href: '/dashboard/reports', label: 'Sales report', Icon: TrendIcon },
+  { href: '/dashboard/discounts', label: 'Discounts', Icon: PercentIcon },
   { href: '/dashboard/policies', label: 'Policies', Icon: FileTextIcon },
   { href: '/dashboard/assistant', label: 'Inbox assistant', Icon: ChatIcon },
   { href: '/dashboard/generate', label: 'Listing generator', Icon: PenIcon },
@@ -37,6 +44,7 @@ export default function DashboardLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t, lang, setLang } = useT();
   const [ready, setReady] = useState(false);
   const [shop, setShop] = useState<ShopChip | null>(null);
 
@@ -63,9 +71,24 @@ export default function DashboardLayout({
               F-commerce OS
             </span>
             <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500">
-              Seller dashboard
+              {t('Seller dashboard')}
             </span>
           </span>
+        </div>
+
+        <div className="mx-3 mt-3 flex overflow-hidden rounded-lg border border-slate-700 text-xs font-semibold">
+          <button
+            onClick={() => setLang('en')}
+            className={`flex-1 py-1.5 ${lang === 'en' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            English
+          </button>
+          <button
+            onClick={() => setLang('bn')}
+            className={`flex-1 py-1.5 ${lang === 'bn' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            বাংলা
+          </button>
         </div>
 
         <nav className="flex flex-1 flex-col gap-0.5 p-3 text-sm font-medium">
@@ -80,7 +103,7 @@ export default function DashboardLayout({
                 }`}
               >
                 <Icon size={16} stroke={active ? '#ffffff' : '#94a3b8'} />
-                {label}
+                {t(label)}
               </Link>
             );
           })}
@@ -102,7 +125,7 @@ export default function DashboardLayout({
                 {shop.name.bn}
               </span>
               <span className="font-grotesk truncate text-[10px] text-slate-500">
-                /s/{shop.slug}
+                /s/{shop.slug} ↗
               </span>
             </span>
           </a>
@@ -116,7 +139,7 @@ export default function DashboardLayout({
           className="m-3 flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-400 hover:bg-slate-800"
         >
           <LogoutIcon size={16} stroke="#94a3b8" />
-          Log out
+          {t('Log out')}
         </button>
       </aside>
       <main className="flex-1 bg-slate-50 p-6">{children}</main>

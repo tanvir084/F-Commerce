@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 import { api, getToken } from '@/lib/api';
 import type { Product } from '@/lib/types';
 
@@ -9,6 +10,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 const MARKER = '===COMMENT===';
 
 export default function GeneratePage() {
+  const { t } = useT();
   const [products, setProducts] = useState<Product[]>([]);
   const [productId, setProductId] = useState('');
   const [raw, setRaw] = useState('');
@@ -104,7 +106,7 @@ export default function GeneratePage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-2 text-2xl font-bold">Listing generator</h1>
+      <h1 className="mb-2 text-2xl font-bold">{t('Listing generator')}</h1>
       <p className="mb-6 text-sm text-gray-600">
         Product in → publish-ready Bengali Facebook post + English specs
         first-comment out. Copy rules live in{' '}
@@ -130,7 +132,7 @@ export default function GeneratePage() {
           onChange={(e) => setProductId(e.target.value)}
           className="min-w-64 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
         >
-          <option value="">Pick a product…</option>
+          <option value="">{t('Pick a product…')}</option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name} ({p.condition})
@@ -144,12 +146,12 @@ export default function GeneratePage() {
             streaming ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
           }`}
         >
-          {streaming ? '■ Stop' : selected ? `Generate post` : 'Generate'}
+          {streaming ? t('■ Stop') : selected ? t('Generate post') : t('Generate')}
         </button>
       </div>
 
       {error && (
-        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{t(error)}</p>
       )}
 
       {raw && (
@@ -175,7 +177,7 @@ export default function GeneratePage() {
                 onClick={() => copy('post')}
                 className="rounded-md bg-gray-100 px-3 py-1 text-sm font-medium hover:bg-gray-200"
               >
-                {copied === 'post' ? 'Copied ✓' : '📋 Copy post'}
+                {copied === 'post' ? t('Copied ✓') : t('📋 Copy post')}
               </button>
             </div>
             <textarea
@@ -196,7 +198,7 @@ export default function GeneratePage() {
                   onClick={() => copy('comment')}
                   className="rounded-md bg-gray-100 px-3 py-1 text-sm font-medium hover:bg-gray-200"
                 >
-                  {copied === 'comment' ? 'Copied ✓' : '📋 Copy comment'}
+                  {copied === 'comment' ? t('Copied ✓') : t('📋 Copy comment')}
                 </button>
               </div>
               <textarea

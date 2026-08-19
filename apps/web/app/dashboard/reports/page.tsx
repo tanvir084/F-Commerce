@@ -1,0 +1,247 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { formatTaka, toBengaliDigits } from '@/lib/format';
+
+interface Summary {
+  tiles: {
+    todayPoisha: number;
+    todayOrders: number;
+    monthPoisha: number;
+    monthOrders: number;
+    monthDeltaPercent: number | null;
+    monthReturns: number;
+    codPendingPoisha: number;
+    codPendingCount: number;
+  };
+  weeks: Array<{ weekStart: string; newPoisha: number; usedPoisha: number }>;
+  bestSellers: Array<{ name: string; qty: number; revenuePoisha: number }>;
+  unanswered: Array<{ question: string; count: number }>;
+}
+
+// Chart palette validated for CVD safety (#2563eb + #d97706 on white).
+const NEW_COLOR = '#2563eb';
+const USED_COLOR = '#d97706';
+
+const PLOT = { width: 760, height: 210, left: 52, bottom: 26, gap: 2 };
+
+function weekLabel(iso: string): string {
+  const d = new Date(iso);
+  return toBengaliDigits(`${d.getDate()}/${d.getMonth() + 1}`);
+}
+
+export default function ReportsPage() {
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<Summary>('/analytics/summary')
+      .then(setSummary)
+      .catch(() => setError('Could not load the report'));
+  }, []);
+
+  if (error) {
+    return <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>;
+  }
+  if (!summary) {
+    return <p className="py-12 text-center text-sm text-slate-500">Loading…</p>;
+  }
+
+  const { tiles, weeks, bestSellers, unanswered } = summary;
+  const maxWeek = Math.max(1, ...weeks.map((w) => w.newPoisha + w.usedPoisha));
+  const plotH = PLOT.height - PLOT.bottom;
+  const barW = Math.floor((PLOT.width - PLOT.left - 10) / weeks.length) - 24;
+  const maxSeller = Math.max(1, ...bestSellers.map((b) => b.revenuePoisha));
+  const hasData = weeks.some((w) => w.newPoisha + w.usedPoisha > 0);
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-5">
+        <h1 className="font-grotesk text-2xl font-bold">Sales report</h1>
+        <p className="mt-0.5 text-sm text-slate-500">শেষ ৯০ দিনের order থেকে হিসাব</p>
+      </div>
+
+      {/* Stat tiles */}
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile label="আজকের বিক্রি" value={formatTaka(tiles.todayPoisha)} sub={`${toBengaliDigits(tiles.todayOrders)}টি order`} />
+        <Tile
+          label="এ মাসে"
+          value={formatTaka(tiles.monthPoisha)}
+          sub={
+            tiles.monthDeltaPercent === null
+              ? `${toBengaliDigits(tiles.monthOrders)}টি order`
+              : tiles.monthDeltaPercent >= 0
+                ? `গত মাস থেকে ${toBengaliDigits(tiles.monthDeltaPercent)}% বেশি`
+                : `গত মাস থেকে ${toBengaliDigits(-tiles.monthDeltaPercent)}% কম`
+          }
+          subClass={
+            tiles.monthDeltaPercent === null
+              ? undefined
+              : tiles.monthDeltaPercent >= 0
+                ? 'text-green-700'
+                : 'text-red-600'
+          }
+        />
+        <Tile
+          label="Orders (এ মাসে)"
+          value={toBengaliDigits(tiles.monthOrders)}
+          sub={`${toBengaliDigits(tiles.monthReturns)}টি return`}
+        />
+        <Tile
+          label="COD pending"
+          value={formatTaka(tiles.codPendingPoisha)}
+          valueClass="text-amber-700"
+          sub={`${toBengaliDigits(tiles.codPendingCount)}টি parcel পথে`}
+        />
+      </div>
+
+      {/* Weekly chart */}
+      <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-1 flex items-center justify-between">
+          <span className="text-sm font-semibold">সাপ্তাহিক বিক্রি</span>
+          <span className="flex gap-4 text-xs text-slate-600">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: NEW_COLOR }} />
+              নতুন
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: USED_COLOR }} />
+              Used
+            </span>
+          </span>
+        </div>
+        {!hasData ? (
+          <p className="py-10 text-center text-sm text-slate-500">
+            এখনো কোনো order নেই — প্রথম order যোগ করলে chart এখানে আসবে।
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <svg width={PLOT.width} height={PLOT.height} className="max-w-full">
+              {[0.25, 0.5, 0.75, 1].map((f) => (
+                <g key={f}>
+                  <line
+                    x1={PLOT.left}
+                    x2={PLOT.width - 4}
+                    y1={plotH - plotH * f}
+                    y2={plotH - plotH * f}
+                    stroke="#f1f5f9"
+                  />
+                  <text x={PLOT.left - 6} y={plotH - plotH * f + 4} textAnchor="end" fontSize="10" fill="#94a3b8">
+                    {formatTaka(Math.round((maxWeek * f) / 100) * 100)}
+                  </text>
+                </g>
+              ))}
+              <line x1={PLOT.left} x2={PLOT.width - 4} y1={plotH} y2={plotH} stroke="#e2e8f0" />
+              {weeks.map((w, i) => {
+                const x = PLOT.left + 12 + i * (barW + 24);
+                const newH = Math.round((w.newPoisha / maxWeek) * (plotH - 8));
+                const usedH = Math.round((w.usedPoisha / maxWeek) * (plotH - 8));
+                const total = w.newPoisha + w.usedPoisha;
+                return (
+                  <g key={w.weekStart}>
+                    <title>
+                      {`${weekLabel(w.weekStart)} সপ্তাহ — মোট ${formatTaka(total)} (নতুন ${formatTaka(w.newPoisha)}, used ${formatTaka(w.usedPoisha)})`}
+                    </title>
+                    {newH > 0 && (
+                      <rect x={x} y={plotH - newH} width={barW} height={newH} rx="3" fill={NEW_COLOR} />
+                    )}
+                    {usedH > 0 && (
+                      <rect
+                        x={x}
+                        y={plotH - newH - PLOT.gap - usedH}
+                        width={barW}
+                        height={usedH}
+                        rx="3"
+                        fill={USED_COLOR}
+                      />
+                    )}
+                    <text x={x + barW / 2} y={PLOT.height - 8} textAnchor="middle" fontSize="10" fill="#64748b">
+                      {weekLabel(w.weekStart)}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Best sellers */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="mb-3 text-sm font-semibold">Best sellers (৯০ দিন)</p>
+          {bestSellers.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500">এখনো বিক্রি নেই।</p>
+          ) : (
+            <div className="flex flex-col gap-2.5 text-xs">
+              {bestSellers.map((b) => (
+                <div key={b.name} className="flex items-center gap-2.5">
+                  <span className="w-40 flex-none truncate text-slate-700">
+                    {b.name} ({toBengaliDigits(b.qty)}টি)
+                  </span>
+                  <span
+                    className="h-3.5 rounded-r"
+                    style={{
+                      background: NEW_COLOR,
+                      width: `${Math.max(4, (b.revenuePoisha / maxSeller) * 100)}%`,
+                      maxWidth: '55%',
+                    }}
+                  />
+                  <span className="font-semibold text-slate-900">{formatTaka(b.revenuePoisha)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Unanswered questions */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-sm font-semibold">ক্রেতারা যা খুঁজেছে — কিন্তু ছিল না</p>
+          <p className="mb-3 text-[11px] text-slate-400">
+            Assistant-এ উত্তরহীন প্রশ্ন (৩০ দিন) — sourcing-এর signal
+          </p>
+          {unanswered.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500">সব প্রশ্নের উত্তর ছিল 🎉</p>
+          ) : (
+            <div className="flex flex-col gap-2 text-[13px]">
+              {unanswered.map((u) => (
+                <div
+                  key={u.question}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 px-3 py-2"
+                >
+                  <span className="truncate">{u.question}</span>
+                  <span className="flex-none rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+                    {toBengaliDigits(u.count)} বার
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Tile({
+  label,
+  value,
+  sub,
+  valueClass,
+  subClass,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  valueClass?: string;
+  subClass?: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className={`font-baloo text-[24px] font-bold leading-8 ${valueClass ?? ''}`}>{value}</p>
+      <p className={`text-[11px] ${subClass ?? 'text-slate-400'}`}>{sub}</p>
+    </div>
+  );
+}

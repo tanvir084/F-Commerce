@@ -2,35 +2,70 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import { formatTaka } from '@/lib/format';
 import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 import type { Product, ProductCondition } from '@/lib/types';
 
 export default function ProductsPage() {
+  const { t } = useT();
   const [products, setProducts] = useState<Product[] | null>(null);
   const [search, setSearch] = useState('');
   const [condition, setCondition] = useState<'' | ProductCondition>('');
+  const [category, setCategory] = useState('');
+  const [sort, setSort] = useState<'newest' | 'price-asc' | 'price-desc' | 'name' | 'stock'>('newest');
+  const [allCategories, setAllCategories] = useState<string[]>([]);
+  const [slug, setSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (searchTerm: string, cond: string) => {
+  const load = useCallback(async (searchTerm: string, cond: string, cat: string) => {
     const params = new URLSearchParams();
     if (searchTerm) params.set('search', searchTerm);
     if (cond) params.set('condition', cond);
+    if (cat) params.set('category', cat);
     const query = params.toString();
     try {
       setProducts(await api<Product[]>(`/products${query ? `?${query}` : ''}`));
       setError(null);
     } catch {
-      setError('Could not load products — is the API running?');
+      setError(t('Could not load products — is the API running?'));
     }
-  }, []);
+  }, [t]);
 
   // Debounced reload on search/filter change.
   useEffect(() => {
-    const timer = setTimeout(() => load(search, condition), 300);
+    const timer = setTimeout(() => load(search, condition, category), 300);
     return () => clearTimeout(timer);
-  }, [search, condition, load]);
+  }, [search, condition, category, load]);
+
+  useEffect(() => {
+    api<{ slug: string }>('/shops/me').then((s) => setSlug(s.slug)).catch(() => {});
+  }, []);
+
+  // Category options come from the full catalogue, not the filtered view.
+  useEffect(() => {
+    api<Product[]>('/products')
+      .then((all) => setAllCategories([...new Set(all.map((p) => p.category))].sort()))
+      .catch(() => {});
+  }, []);
+
+  const sorted = products
+    ? [...products].sort((a, b) => {
+        switch (sort) {
+          case 'price-asc':
+            return a.pricePoisha - b.pricePoisha;
+          case 'price-desc':
+            return b.pricePoisha - a.pricePoisha;
+          case 'name':
+            return a.name.localeCompare(b.name);
+          case 'stock':
+            return a.stock - b.stock;
+          default:
+            return 0; // API already returns newest first
+        }
+      })
+    : null;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -38,20 +73,32 @@ export default function ProductsPage() {
         <OnboardingChecklist productCount={products.length} />
       )}
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Products</h1>
-        <Link
-          href="/dashboard/products/new"
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-        >
-          + Add product
-        </Link>
+        <h1 className="text-2xl font-bold">{t('Products')}</h1>
+        <span className="flex items-center gap-2.5">
+          {slug && (
+            <a
+              href={`/s/${slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              {t('View storefront')} ↗
+            </a>
+          )}
+          <Link
+            href="/dashboard/products/new"
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            {t('+ Add product')}
+          </Link>
+        </span>
       </div>
 
       <div className="mb-4 flex flex-wrap gap-3">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name…"
+          placeholder={t('Search by name…')}
           className="w-64 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
         />
         <select
@@ -59,9 +106,32 @@ export default function ProductsPage() {
           onChange={(e) => setCondition(e.target.value as '' | ProductCondition)}
           className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
         >
-          <option value="">All conditions</option>
-          <option value="new">New</option>
-          <option value="pre-owned">Pre-owned</option>
+          <option value="">{t('All conditions')}</option>
+          <option value="new">{t('New')}</option>
+          <option value="pre-owned">{t('Pre-owned')}</option>
+        </select>
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+        >
+          <option value="">{t('All categories')}</option>
+          {allCategories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as typeof sort)}
+          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+        >
+          <option value="newest">{t('Newest first')}</option>
+          <option value="price-asc">{t('Price: low to high')}</option>
+          <option value="price-desc">{t('Price: high to low')}</option>
+          <option value="name">{t('Name (A–Z)')}</option>
+          <option value="stock">{t('Low stock first')}</option>
         </select>
       </div>
 
@@ -70,17 +140,17 @@ export default function ProductsPage() {
       )}
 
       {products === null && !error && (
-        <p className="py-12 text-center text-sm text-gray-500">Loading…</p>
+        <p className="py-12 text-center text-sm text-gray-500">{t('Loading…')}</p>
       )}
 
       {products?.length === 0 && (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white p-12 text-center">
           <p className="mb-2 font-medium">
-            {search || condition ? 'No products match' : 'No products yet'}
+            {search || condition ? t('No products match') : t('No products yet')}
           </p>
           <p className="text-sm text-gray-500">
             {search || condition ? (
-              'Try a different search or clear the filter.'
+              t('Try a different search or clear the filter.')
             ) : (
               <>
                 Your catalogue is empty —{' '}
@@ -109,7 +179,7 @@ export default function ProductsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {products.map((product) => (
+              {sorted!.map((product) => (
                 <tr key={product.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <span className="flex items-center gap-3">
@@ -164,7 +234,7 @@ export default function ProductsPage() {
                       href={`/dashboard/products/${product.id}`}
                       className="font-medium text-blue-600 hover:underline"
                     >
-                      Edit
+                      {t('Edit')}
                     </Link>
                   </td>
                 </tr>

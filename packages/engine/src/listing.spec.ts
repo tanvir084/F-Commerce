@@ -74,6 +74,15 @@ describe('buildListingPrompt', () => {
     expect(regen.user).toContain('পুরনো post…');
   });
 
+  it('a sale price leads the facts with both prices and the offer instruction', () => {
+    const { system } = buildListingPrompt(product, style, {
+      salePricePoisha: 1485000,
+    });
+    expect(system).toContain('৳১৪,৮৫০');
+    expect(system).toContain('৳১৬,৫০০');
+    expect(system).toContain('ছাড়ের দাম');
+  });
+
   it('new-condition products get no used disclosure', () => {
     const fresh = buildListingPrompt(
       { ...product, condition: 'new' },

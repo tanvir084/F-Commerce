@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 import { getToken } from '@/lib/api';
 import { formatTaka } from '@/lib/format';
 
@@ -16,6 +17,7 @@ interface Source {
 }
 
 export default function AssistantPage() {
+  const { t } = useT();
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [sources, setSources] = useState<Source[]>([]);
@@ -95,7 +97,7 @@ export default function AssistantPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-2 text-2xl font-bold">Inbox assistant</h1>
+      <h1 className="mb-2 text-2xl font-bold">{t('Inbox assistant')}</h1>
       <p className="mb-6 text-sm text-gray-600">
         Paste a buyer&apos;s question from your inbox — get a Bengali answer
         grounded in your catalogue and policies, ready to copy back. Tone rules
@@ -122,26 +124,26 @@ export default function AssistantPage() {
             streaming ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
           }`}
         >
-          {streaming ? '■ Stop' : 'Get answer'}
+          {streaming ? t('■ Stop') : t('Get answer')}
         </button>
       </form>
 
       {error && (
-        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{t(error)}</p>
       )}
 
       {(answer || streaming) && (
         <div className="mb-4 rounded-xl border border-gray-200 bg-white p-5">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-              Answer
+              {t('Answer')}
             </span>
             {answer && !streaming && (
               <button
                 onClick={copyAnswer}
                 className="rounded-md bg-gray-100 px-3 py-1 text-sm font-medium hover:bg-gray-200"
               >
-                {copied ? 'Copied ✓' : '📋 Copy'}
+                {copied ? t('Copied ✓') : t('📋 Copy')}
               </button>
             )}
           </div>
@@ -155,7 +157,7 @@ export default function AssistantPage() {
       {sources.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-            Sources
+            {t('Sources')}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {sources.map((source) => (

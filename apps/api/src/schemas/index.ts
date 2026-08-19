@@ -5,3 +5,6 @@ export * from './policy.schema';
 export * from './user.schema';
 export * from './eval-run.schema';
 export * from './style-profile.schema';
+export * from './discount-campaign.schema';
+export * from './order.schema';
+export * from './unanswered-question.schema';

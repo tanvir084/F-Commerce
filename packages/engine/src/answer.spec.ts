@@ -54,6 +54,23 @@ describe('buildAnswerPrompt', () => {
     const { system } = buildAnswerPrompt([], 'iphone 15 আছে?');
     expect(system).toContain('(কিছু পাওয়া যায়নি)');
   });
+
+  it('sale prices override the stored price and mention the regular price', () => {
+    const { system } = buildAnswerPrompt([productChunk], 'দাম কত?', undefined, {
+      p1: 260900,
+    });
+    expect(system).toContain('৳২,৬০৯');
+    expect(system).toContain('ছাড় চলছে');
+    expect(system).toContain('৳২,৮৯৯'); // regular price still visible
+  });
+
+  it('products without an active sale keep the stored price line', () => {
+    const { system } = buildAnswerPrompt([productChunk], 'দাম কত?', undefined, {
+      someOtherProduct: 100,
+    });
+    expect(system).toContain('দাম (লিখার ফরম্যাট): ৳২,৮৯৯');
+    expect(system).not.toContain('ছাড় চলছে');
+  });
 });
 
 describe('selectSources', () => {

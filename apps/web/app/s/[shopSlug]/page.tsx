@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getShopPage, PublicShopPage } from '@/lib/public-api';
-import { formatTaka, toBengaliDigits } from '@/lib/format';
 import { normalizeTheme, resolveTheme, ShopTheme } from '@/lib/theme';
+import {
+  nIn,
+  storefrontStrings,
+  StorefrontStrings,
+  takaIn,
+} from '@/lib/storefront-i18n';
+import { SortSelect } from '@/components/SortSelect';
 import {
   GiftIcon,
   ListIcon,
@@ -16,10 +22,11 @@ import {
 
 interface Props {
   params: Promise<{ shopSlug: string }>;
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<{ category?: string; preview?: string; theme?: string; sort?: string }>;
 }
 
 type PublicProduct = PublicShopPage['products'][number];
+type Lang = ShopTheme['lang'];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { shopSlug } = await params;
@@ -44,21 +51,61 @@ function monogram(name: string): string {
 
 export default async function ShopPage({ params, searchParams }: Props) {
   const { shopSlug } = await params;
-  const { category } = await searchParams;
-  const { shop, products } = await getShopPage(shopSlug);
+  const { category, preview, theme: draftTheme, sort } = await searchParams;
+  // Design-editor preview: skip the cache and render the (unsaved) draft
+  // theme passed in the URL instead of the stored one.
+  const { shop, products } = await getShopPage(shopSlug, {
+    noStore: preview !== undefined,
+  });
 
-  const theme = normalizeTheme(shop.theme);
+  let themeSource = shop.theme;
+  if (preview !== undefined && draftTheme) {
+    try {
+      themeSource = JSON.parse(draftTheme);
+    } catch {
+      /* malformed draft → fall back to the saved theme */
+    }
+  }
+  const theme = normalizeTheme(themeSource);
   const { palette, accent, accentText } = resolveTheme(theme);
+  const lang = theme.lang;
+  const S = storefrontStrings(lang);
+
   const hasUsed = products.some((p) => p.condition === 'pre-owned');
   const categories = [...new Set(products.map((p) => p.category))];
-  const visible = category
+  const visible = (category
     ? products.filter((p) => p.category === category)
-    : products;
+    : products
+  ).sort((a, b) => {
+    const priceOf = (p: PublicProduct) => p.salePricePoisha ?? p.pricePoisha;
+    if (sort === 'price-asc') return priceOf(a) - priceOf(b);
+    if (sort === 'price-desc') return priceOf(b) - priceOf(a);
+    return 0; // API order = newest first
+  });
+
+  /** Keep category + sort in sync across both controls. */
+  const buildUrl = (cat: string | undefined, s: string | undefined) => {
+    const query = new URLSearchParams();
+    if (cat) query.set('category', cat);
+    if (s) query.set('sort', s);
+    const qs = query.toString();
+    return `/s/${shop.slug}${qs ? `?${qs}` : ''}`;
+  };
+
+  const sortOptions = [
+    { key: 'newest', label: S.sortNewest, url: buildUrl(category, undefined) },
+    { key: 'price-asc', label: S.sortPriceAsc, url: buildUrl(category, 'price-asc') },
+    { key: 'price-desc', label: S.sortPriceDesc, url: buildUrl(category, 'price-desc') },
+  ];
 
   const sections = theme.sections.filter((s) => s.visible);
+  const [courierPre, courierMid, courierPost] = S.courierLine('', '');
 
   return (
-    <main className="mx-auto max-w-3xl" style={{ background: palette.pageBg }}>
+    <main
+      className="mx-auto max-w-3xl sm:my-8 sm:overflow-hidden sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl"
+      style={{ background: palette.pageBg }}
+    >
       {/* Identity band — always first */}
       <header
         className="px-6 pb-7 pt-10"
@@ -105,41 +152,49 @@ export default async function ShopPage({ params, searchParams }: Props) {
             }}
           >
             <ListIcon size={15} stroke={palette.outlineBtnText} />
-            Price list
+            {S.priceList}
           </Link>
         </div>
       </header>
+
+      {shop.activeBanner && (
+        <div
+          className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold"
+          style={{ background: accent, color: accentText }}
+        >
+          <GiftIcon size={14} stroke={accentText} strokeWidth={2.2} />
+          {shop.activeBanner}
+        </div>
+      )}
 
       <div className="flex flex-col gap-5 px-4 py-5">
         {sections.map(({ key }) => {
           switch (key) {
             case 'trust':
+              return <TrustStrip key={key} hasUsed={hasUsed} S={S} />;
+            case 'delivery':
               return (
-                <TrustStrip
+                <DeliveryCard
                   key={key}
-                  hasUsed={hasUsed}
-                  chip={{
-                    border: theme.preset === 'minimal' ? '#e2e8f0' : '#e2e8f0',
-                    bg: '#ffffff',
-                    text: '#334155',
-                  }}
+                  shop={shop}
+                  lang={lang}
+                  S={S}
+                  courier={[courierPre, courierMid, courierPost]}
                 />
               );
-            case 'delivery':
-              return <DeliveryCard key={key} shop={shop} />;
             case 'categories':
               return (
                 <nav key={key} className="flex flex-wrap gap-2">
                   <CategoryTab
-                    href={`/s/${shop.slug}`}
-                    label="সব"
+                    href={buildUrl(undefined, sort)}
+                    label={lang === 'bn' ? 'সব' : 'All'}
                     active={!category}
                     activeBg={palette.header === '#ffffff' ? '#0f172a' : palette.header}
                   />
                   {categories.map((c) => (
                     <CategoryTab
                       key={c}
-                      href={`/s/${shop.slug}?category=${encodeURIComponent(c)}`}
+                      href={buildUrl(c, sort)}
                       label={c}
                       active={category === c}
                       activeBg={palette.header === '#ffffff' ? '#0f172a' : palette.header}
@@ -150,23 +205,25 @@ export default async function ShopPage({ params, searchParams }: Props) {
             case 'products':
               return (
                 <section key={key} className="flex flex-col gap-3">
-                  <div className="flex items-baseline justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <h2 className="font-baloo text-lg font-bold">
-                      {category ? category : 'সব Product'}
+                      {category ? category : S.allProducts}
                     </h2>
-                    <span className="text-xs text-slate-500">
-                      {toBengaliDigits(visible.length)}টি item
+                    <span className="flex items-center gap-2.5">
+                      <span className="text-xs text-slate-500">
+                        {S.itemsCount(nIn(lang, visible.length))}
+                      </span>
+                      <SortSelect value={sort ?? 'newest'} options={sortOptions} />
                     </span>
                   </div>
                   {visible.length === 0 ? (
-                    <p className="py-12 text-center text-slate-500">
-                      কোনো product এখনো যোগ করা হয়নি।
-                    </p>
+                    <p className="py-12 text-center text-slate-500">{S.noProducts}</p>
                   ) : (
                     <ProductList
                       products={visible}
                       theme={theme}
                       priceColor={palette.priceColor}
+                      S={S}
                     />
                   )}
                 </section>
@@ -184,57 +241,65 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
 // ---------------------------------------------------------------------------
 
-function TrustStrip({
-  hasUsed,
-  chip,
-}: {
-  hasUsed: boolean;
-  chip: { border: string; bg: string; text: string };
-}) {
-  const style = {
-    border: `1px solid ${chip.border}`,
-    background: chip.bg,
-    color: chip.text,
-  };
+function TrustStrip({ hasUsed, S }: { hasUsed: boolean; S: StorefrontStrings }) {
+  const style = { border: '1px solid #e2e8f0', background: '#ffffff', color: '#334155' };
   return (
     <div className="flex flex-wrap gap-2">
       {hasUsed && (
         <span className="flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium" style={style}>
           <ShieldCheckIcon size={17} stroke="#16a34a" strokeWidth={2.2} />
-          Verified used units
+          {S.verifiedUnits}
         </span>
       )}
       <span className="flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium" style={style}>
         <TruckIcon size={17} stroke="#d97706" strokeWidth={2} />
-        সারাদেশে delivery
+        {S.nationwide}
       </span>
       {hasUsed && (
         <span className="flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium" style={style}>
           <QrIcon size={17} stroke="#2563eb" strokeWidth={2} />
-          QR warranty
+          {S.qrWarranty}
         </span>
       )}
     </div>
   );
 }
 
-function DeliveryCard({ shop }: { shop: PublicShopPage['shop'] }) {
+function DeliveryCard({
+  shop,
+  lang,
+  S,
+  courier,
+}: {
+  shop: PublicShopPage['shop'];
+  lang: Lang;
+  S: StorefrontStrings;
+  courier: [string, string, string];
+}) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="font-baloo text-base font-bold">ডেলিভারি তথ্য</p>
+      <p className="font-baloo text-base font-bold">{S.deliveryInfo}</p>
       <div className="mt-3 flex flex-col gap-2.5 text-[13px] leading-5 text-slate-700">
         <p className="flex items-center gap-2.5">
           <TruckIcon size={15} stroke="#2563eb" />
           <span>
-            ঢাকার ভিতরে{' '}
-            <strong className="font-semibold">{formatTaka(shop.courierFees.insideDhakaPoisha)}</strong> · ঢাকার বাইরে{' '}
-            <strong className="font-semibold">{formatTaka(shop.courierFees.outsideDhakaPoisha)}</strong>
+            {courier[0]}
+            <strong className="font-semibold">
+              {takaIn(lang, shop.courierFees.insideDhakaPoisha)}
+            </strong>
+            {courier[1]}
+            <strong className="font-semibold">
+              {takaIn(lang, shop.courierFees.outsideDhakaPoisha)}
+            </strong>
+            {courier[2]}
           </span>
         </p>
         {shop.pickupPoint && (
           <p className="flex items-center gap-2.5">
             <MapPinIcon size={15} stroke="#2563eb" />
-            <span>Pickup point: {shop.pickupPoint}</span>
+            <span>
+              {S.pickupPoint}: {shop.pickupPoint}
+            </span>
           </p>
         )}
         {shop.pickupDiscountRules && (
@@ -278,16 +343,18 @@ function ProductList({
   products,
   theme,
   priceColor,
+  S,
 }: {
   products: PublicProduct[];
   theme: ShopTheme;
   priceColor: string;
+  S: StorefrontStrings;
 }) {
   if (theme.cardStyle === 'list') {
     return (
       <div className="flex flex-col gap-2.5">
         {products.map((p) => (
-          <ListCard key={p.id} product={p} theme={theme} priceColor={priceColor} />
+          <ListCard key={p.id} product={p} theme={theme} priceColor={priceColor} S={S} />
         ))}
       </div>
     );
@@ -297,28 +364,28 @@ function ProductList({
   return (
     <div className={`grid gap-3 ${grid}`}>
       {products.map((p) => (
-        <GridCard key={p.id} product={p} theme={theme} priceColor={priceColor} />
+        <GridCard key={p.id} product={p} theme={theme} priceColor={priceColor} S={S} />
       ))}
     </div>
   );
 }
 
-function badgeFor(product: PublicProduct, theme: ShopTheme) {
+function badgeFor(product: PublicProduct, theme: ShopTheme, S: StorefrontStrings) {
   if (theme.cardOptions.stockStatus && !product.inStock) {
-    return { text: 'STOCK OUT', bg: '#dc2626' };
+    return { text: S.stockOutBadge, bg: '#dc2626' };
   }
   if (!theme.cardOptions.conditionBadge) return null;
   return product.condition === 'new'
-    ? { text: 'নতুন', bg: '#16a34a' }
-    : { text: 'USED', bg: '#b45309' };
+    ? { text: S.newBadge, bg: '#16a34a' }
+    : { text: S.usedBadge, bg: '#b45309' };
 }
 
-function warrantyLine(product: PublicProduct, theme: ShopTheme) {
-  if (theme.cardOptions.stockStatus && !product.inStock) return 'আবার আসছে';
+function warrantyLine(product: PublicProduct, theme: ShopTheme, S: StorefrontStrings) {
+  if (theme.cardOptions.stockStatus && !product.inStock) return S.restocking;
   if (!theme.cardOptions.warranty) return null;
   return product.warrantyMonths > 0
-    ? `Warranty ${toBengaliDigits(product.warrantyMonths)} মাস`
-    : 'Warranty নেই';
+    ? S.warrantyMonths(nIn(theme.lang, product.warrantyMonths))
+    : S.noWarranty;
 }
 
 function specsPreview(product: PublicProduct) {
@@ -328,18 +395,53 @@ function specsPreview(product: PublicProduct) {
     .join(' · ');
 }
 
-function GridCard({
+function Price({
   product,
   theme,
   priceColor,
+  dim,
+  size,
 }: {
   product: PublicProduct;
   theme: ShopTheme;
   priceColor: string;
+  dim: boolean;
+  size: 'grid' | 'list';
+}) {
+  const main = size === 'grid' ? 'text-[19px]' : 'text-lg';
+  if (product.salePricePoisha !== null && !dim) {
+    return (
+      <span className="flex items-baseline gap-1.5">
+        <span className="text-[12px] text-slate-400 line-through">
+          {takaIn(theme.lang, product.pricePoisha)}
+        </span>
+        <span className={`font-baloo ${main} font-bold text-red-700`}>
+          {takaIn(theme.lang, product.salePricePoisha)}
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span className={`font-baloo ${main} font-bold`} style={{ color: dim ? '#64748b' : priceColor }}>
+      {takaIn(theme.lang, product.pricePoisha)}
+    </span>
+  );
+}
+
+function GridCard({
+  product,
+  theme,
+  priceColor,
+  S,
+}: {
+  product: PublicProduct;
+  theme: ShopTheme;
+  priceColor: string;
+  S: StorefrontStrings;
 }) {
   const dim = theme.cardOptions.stockStatus && !product.inStock;
-  const badge = badgeFor(product, theme);
-  const warranty = warrantyLine(product, theme);
+  const badge = badgeFor(product, theme, S);
+  const warranty = warrantyLine(product, theme, S);
   return (
     <article
       className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${dim ? 'opacity-75' : ''}`}
@@ -359,15 +461,18 @@ function GridCard({
             {badge.text}
           </span>
         )}
+        {product.salePricePoisha !== null && !dim && (
+          <span className="absolute right-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+            -{nIn(theme.lang, product.discountPercent ?? 0)}%
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-0.5 p-3">
         <h3 className="font-grotesk text-[13px] font-semibold leading-[17px]">{product.name}</h3>
         {theme.cardOptions.specsPreview && product.specs.length > 0 && (
           <p className="text-[11px] text-slate-500">{specsPreview(product)}</p>
         )}
-        <p className="font-baloo text-[19px] font-bold" style={{ color: dim ? '#64748b' : priceColor }}>
-          {formatTaka(product.pricePoisha)}
-        </p>
+        <Price product={product} theme={theme} priceColor={priceColor} dim={dim} size="grid" />
         {warranty && (
           <p className="mt-auto flex items-center gap-1 pt-1 text-[11px] text-slate-500">
             <ShieldIcon size={11} stroke={dim ? '#94a3b8' : '#16a34a'} strokeWidth={2.4} />
@@ -383,14 +488,16 @@ function ListCard({
   product,
   theme,
   priceColor,
+  S,
 }: {
   product: PublicProduct;
   theme: ShopTheme;
   priceColor: string;
+  S: StorefrontStrings;
 }) {
   const dim = theme.cardOptions.stockStatus && !product.inStock;
-  const badge = badgeFor(product, theme);
-  const warranty = warrantyLine(product, theme);
+  const badge = badgeFor(product, theme, S);
+  const warranty = warrantyLine(product, theme, S);
   const sub = [
     theme.cardOptions.specsPreview && product.specs.length > 0 ? specsPreview(product) : null,
     warranty,
@@ -413,9 +520,7 @@ function ListCard({
         <h3 className="font-grotesk text-sm font-semibold leading-[18px]">{product.name}</h3>
         {sub && <p className="text-[11px] text-slate-500">{sub}</p>}
         <div className="mt-auto flex items-center justify-between">
-          <span className="font-baloo text-lg font-bold" style={{ color: dim ? '#64748b' : priceColor }}>
-            {formatTaka(product.pricePoisha)}
-          </span>
+          <Price product={product} theme={theme} priceColor={priceColor} dim={dim} size="list" />
           {badge && (
             <span
               className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"

@@ -26,6 +26,8 @@ export interface ListingOptions {
   feedback?: string;
   /** The previous post being revised (required when feedback is set). */
   previous?: string;
+  /** Active sale price (integer poisha) — the post leads with the offer. */
+  salePricePoisha?: number;
 }
 
 /** Separates the post from the first-comment block in the streamed output. */
@@ -45,11 +47,14 @@ export function buildListingPrompt(
     (h) => h.category.toLowerCase() === product.category.toLowerCase(),
   );
 
+  const onSale = typeof opts.salePricePoisha === 'number';
   const facts = [
     `Name: ${product.name}`,
     `Category: ${product.category}`,
     `Condition: ${product.condition === 'pre-owned' ? 'pre-owned (used)' : 'new'}`,
-    `দাম (লিখার ফরম্যাট): ${formatTakaBn(product.pricePoisha)}`,
+    onSale
+      ? `দাম (লিখার ফরম্যাট): ${formatTakaBn(opts.salePricePoisha!)} — ছাড়ের দাম (regular দাম ${formatTakaBn(product.pricePoisha)}); post-এ offer-টা highlight করবে এবং দুটো দামই দেখাবে`
+      : `দাম (লিখার ফরম্যাট): ${formatTakaBn(product.pricePoisha)}`,
     product.warrantyMonths
       ? `Warranty: ${product.warrantyMonths} মাস${product.warrantyNotes ? ` (${product.warrantyNotes})` : ''}`
       : 'Warranty: নেই',

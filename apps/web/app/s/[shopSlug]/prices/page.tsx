@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getShopPage } from '@/lib/public-api';
 import { formatTaka } from '@/lib/format';
+import { normalizeTheme } from '@/lib/theme';
+import { storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 
 interface Props {
   params: Promise<{ shopSlug: string }>;
@@ -23,6 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PriceListPage({ params }: Props) {
   const { shopSlug } = await params;
   const { shop, products } = await getShopPage(shopSlug);
+  const lang = normalizeTheme(shop.theme).lang;
+  const S = storefrontStrings(lang);
 
   const byCategory = new Map<string, typeof products>();
   for (const product of products) {
@@ -37,9 +41,9 @@ export default async function PriceListPage({ params }: Props) {
         <Link href={`/s/${shop.slug}`} className="text-sm text-blue-600 hover:underline">
           ← {shop.name.bn}
         </Link>
-        <h1 className="text-xl font-bold">📋 Price list</h1>
+        <h1 className="text-xl font-bold">📋 {S.priceList}</h1>
         <p className="text-sm text-gray-500">
-          Call/WhatsApp: <a href={`tel:${shop.contactPhone}`} className="font-medium text-blue-600">{shop.contactPhone}</a>
+          {S.call} <a href={`tel:${shop.contactPhone}`} className="font-medium text-blue-600">{shop.contactPhone}</a>
         </p>
       </header>
 
@@ -54,15 +58,26 @@ export default async function PriceListPage({ params }: Props) {
                 <span>
                   {product.name}
                   {product.condition === 'pre-owned' && (
-                    <span className="ml-1 text-xs text-amber-600">(used)</span>
+                    <span className="ml-1 text-xs text-amber-600">{S.usedTag}</span>
                   )}
                   {!product.inStock && (
-                    <span className="ml-1 text-xs text-red-500">(stock out)</span>
+                    <span className="ml-1 text-xs text-red-500">{S.stockOutTag}</span>
                   )}
                 </span>
-                <span className="whitespace-nowrap font-semibold">
-                  {formatTaka(product.pricePoisha)}
-                </span>
+                {product.salePricePoisha !== null ? (
+                  <span className="whitespace-nowrap">
+                    <span className="mr-1.5 text-xs text-gray-400 line-through">
+                      {takaIn(lang, product.pricePoisha)}
+                    </span>
+                    <span className="font-semibold text-red-700">
+                      {takaIn(lang, product.salePricePoisha)}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="whitespace-nowrap font-semibold">
+                    {takaIn(lang, product.pricePoisha)}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -70,7 +85,7 @@ export default async function PriceListPage({ params }: Props) {
       ))}
 
       <p className="mt-8 text-center text-xs text-gray-400">
-        দাম পরিবর্তনশীল — order এর আগে confirm করে নিন · Powered by F-commerce OS
+        {S.priceNote} · Powered by F-commerce OS
       </p>
     </main>
   );

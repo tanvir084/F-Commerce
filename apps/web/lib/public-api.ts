@@ -14,6 +14,7 @@ export interface PublicShopPage {
     courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
     pickupDiscountRules: string | null;
     theme: ShopTheme;
+    activeBanner: string | null;
   };
   products: Array<{
     id: string;
@@ -21,6 +22,8 @@ export interface PublicShopPage {
     category: string;
     condition: 'new' | 'pre-owned';
     pricePoisha: number;
+    salePricePoisha: number | null;
+    discountPercent: number | null;
     inStock: boolean;
     warrantyMonths: number;
     warrantyNotes?: string;
@@ -48,15 +51,22 @@ export interface PublicVerification {
   shop: { name: { bn: string; en: string }; slug: string; contactPhone: string };
 }
 
-async function fetchPublic<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { next: { revalidate: 60 } });
+async function fetchPublic<T>(path: string, noStore = false): Promise<T> {
+  const res = await fetch(
+    `${API_URL}${path}`,
+    noStore ? { cache: 'no-store' } : { next: { revalidate: 60 } },
+  );
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`Public API failed: ${res.status}`);
   return res.json() as Promise<T>;
 }
 
-export const getShopPage = (slug: string) =>
-  fetchPublic<PublicShopPage>(`/public/shops/${encodeURIComponent(slug)}`);
+/** noStore: the design editor's live preview must never see cached data. */
+export const getShopPage = (slug: string, opts?: { noStore?: boolean }) =>
+  fetchPublic<PublicShopPage>(
+    `/public/shops/${encodeURIComponent(slug)}`,
+    opts?.noStore ?? false,
+  );
 
 export const getVerification = (publicSlug: string) =>
   fetchPublic<PublicVerification>(

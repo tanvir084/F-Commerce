@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 import { api, ApiError } from '@/lib/api';
 import { ProductForm, ProductFormValues } from '@/components/ProductForm';
 import { ImagesPanel } from '@/components/ImagesPanel';
@@ -10,6 +11,7 @@ import { UnitsPanel } from '@/components/UnitsPanel';
 import type { ProductDetail } from '@/lib/types';
 
 export default function EditProductPage() {
+  const { t } = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [product, setProduct] = useState<ProductDetail | null>(null);
@@ -49,7 +51,7 @@ export default function EditProductPage() {
     );
   }
   if (!product) {
-    return <p className="py-12 text-center text-sm text-gray-500">Loading…</p>;
+    return <p className="py-12 text-center text-sm text-gray-500">{t('Loading…')}</p>;
   }
 
   return (
@@ -62,17 +64,17 @@ export default function EditProductPage() {
           <h1 className="text-2xl font-bold">{product.name}</h1>
         </div>
         <div className="flex items-center gap-3">
-          {saved && <span className="text-sm font-medium text-green-600">Saved ✓</span>}
+          {saved && <span className="text-sm font-medium text-green-600">{t('Saved ✓')}</span>}
           <button
             onClick={remove}
             className="rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
           >
-            Delete product
+            {t('Delete product')}
           </button>
         </div>
       </div>
 
-      <ProductForm initial={product} submitLabel="Save changes" onSubmit={save} />
+      <ProductForm initial={product} submitLabel={t('Save changes')} onSubmit={save} />
 
       <ImagesPanel
         product={product}

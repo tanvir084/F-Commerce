@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 import { api, setToken, ApiError } from '@/lib/api';
 import type { AuthResult } from '@/lib/types';
 
@@ -10,6 +11,7 @@ const field =
   'w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none';
 
 export default function SignupPage() {
+  const { t } = useT();
   const router = useRouter();
   const [form, setForm] = useState({
     email: '',
@@ -37,7 +39,7 @@ export default function SignupPage() {
       setToken(result.token);
       router.push('/dashboard/products');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not reach the API');
+      setError(err instanceof ApiError ? t(err.message) : t('Could not reach the API'));
     } finally {
       setBusy(false);
     }
@@ -49,12 +51,12 @@ export default function SignupPage() {
         onSubmit={submit}
         className="w-full max-w-sm space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
       >
-        <h1 className="text-2xl font-bold">Create your shop</h1>
+        <h1 className="text-2xl font-bold">{t('Create your shop')}</h1>
         {error && (
           <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
         )}
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Shop name (Bengali)</span>
+          <span className="mb-1 block text-sm font-medium">{t('Shop name (Bengali)')}</span>
           <input
             required
             value={form.shopNameBn}
@@ -64,7 +66,7 @@ export default function SignupPage() {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Shop name (English)</span>
+          <span className="mb-1 block text-sm font-medium">{t('Shop name (English)')}</span>
           <input
             required
             value={form.shopNameEn}
@@ -74,7 +76,7 @@ export default function SignupPage() {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Contact phone</span>
+          <span className="mb-1 block text-sm font-medium">{t('Contact phone')}</span>
           <input
             required
             value={form.contactPhone}
@@ -84,7 +86,7 @@ export default function SignupPage() {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Email</span>
+          <span className="mb-1 block text-sm font-medium">{t('Email')}</span>
           <input
             type="email"
             required
@@ -94,7 +96,7 @@ export default function SignupPage() {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Password (8+ characters)</span>
+          <span className="mb-1 block text-sm font-medium">{t('Password (8+ characters)')}</span>
           <input
             type="password"
             required
@@ -109,12 +111,12 @@ export default function SignupPage() {
           disabled={busy}
           className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {busy ? 'Creating…' : 'Sign up'}
+          {busy ? t('Creating…') : t('Sign up')}
         </button>
         <p className="text-center text-sm text-gray-600">
-          Already have a shop?{' '}
+          {t('Already have a shop?')}{' '}
           <Link href="/login" className="font-medium text-blue-600 hover:underline">
-            Log in
+            {t('Log in')}
           </Link>
         </p>
       </form>

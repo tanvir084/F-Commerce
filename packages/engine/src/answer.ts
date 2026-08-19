@@ -22,12 +22,22 @@ export function buildAnswerPrompt(
   chunks: RetrievedChunk[],
   question: string,
   styleRules?: string,
+  salePrices?: Record<string, number>,
 ): AnswerPrompt {
   const context = chunks
     .map((chunk, i) => {
       const lines = [`[${i + 1}] (${chunk.entityType}) ${chunk.text}`];
       // Pre-formatted Bengali price so the model never has to convert digits.
-      if (typeof chunk.meta.pricePoisha === 'number') {
+      const sale = salePrices?.[chunk.entityId];
+      if (typeof sale === 'number') {
+        lines.push(
+          `দাম (লিখার ফরম্যাট): ${formatTakaBn(sale)} — এখন ছাড় চলছে (regular দাম ${
+            typeof chunk.meta.pricePoisha === 'number'
+              ? formatTakaBn(chunk.meta.pricePoisha)
+              : 'উপরে দেখো'
+          }); ক্রেতাকে ছাড়ের দাম ${formatTakaBn(sale)} বলবে।`,
+        );
+      } else if (typeof chunk.meta.pricePoisha === 'number') {
         lines.push(`দাম (লিখার ফরম্যাট): ${formatTakaBn(chunk.meta.pricePoisha)}`);
       }
       return lines.join('\n');

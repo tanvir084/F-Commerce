@@ -30,6 +30,7 @@ export function normalizeTheme(raw: Partial<ShopTheme> | null | undefined): Shop
 
   return {
     preset: raw.preset ?? DEFAULT_THEME.preset,
+    lang: raw.lang === 'en' ? 'en' : 'bn',
     accent: raw.accent ?? null,
     cardStyle: raw.cardStyle ?? DEFAULT_THEME.cardStyle,
     cardOptions: { ...DEFAULT_THEME.cardOptions, ...(raw.cardOptions ?? {}) },

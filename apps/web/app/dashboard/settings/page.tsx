@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { useT } from '@/lib/i18n';
+import { api, ApiError, revalidateStorefront } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha } from '@/lib/format';
 
 interface ShopSettings {
@@ -20,6 +21,7 @@ const field =
 const label = 'mb-1 block text-sm font-medium';
 
 export default function SettingsPage() {
+  const { t } = useT();
   const [shop, setShop] = useState<ShopSettings | null>(null);
   const [insideFee, setInsideFee] = useState('');
   const [outsideFee, setOutsideFee] = useState('');
@@ -34,7 +36,7 @@ export default function SettingsPage() {
         setInsideFee(poishaToTakaInput(s.courierFees.insideDhakaPoisha));
         setOutsideFee(poishaToTakaInput(s.courierFees.outsideDhakaPoisha));
       })
-      .catch(() => setError('Could not load shop settings'));
+      .catch(() => setError(t('Could not load shop settings')));
   }, []);
 
   if (error && !shop) {
@@ -65,10 +67,11 @@ export default function SettingsPage() {
         },
       });
       setShop(updated);
+      await revalidateStorefront(updated.slug);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save');
+      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
     } finally {
       setBusy(false);
     }
@@ -78,7 +81,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-2 text-2xl font-bold">Shop settings</h1>
+      <h1 className="mb-2 text-2xl font-bold">{t('Shop settings')}</h1>
       <p className="mb-6 text-sm text-gray-600">
         Public storefront:{' '}
         <a href={storefrontUrl} target="_blank" rel="noreferrer" className="font-medium text-blue-600 hover:underline">
@@ -182,9 +185,9 @@ export default function SettingsPage() {
             disabled={busy}
             className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {busy ? 'Saving…' : 'Save settings'}
+            {busy ? t('Saving…') : t('Save settings')}
           </button>
-          {saved && <span className="text-sm font-medium text-green-600">Saved ✓</span>}
+          {saved && <span className="text-sm font-medium text-green-600">{t('Saved ✓')}</span>}
         </div>
       </form>
     </div>

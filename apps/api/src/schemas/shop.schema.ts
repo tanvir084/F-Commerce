@@ -32,8 +32,13 @@ export const THEME_ACCENTS = [
   '#facc15',
 ] as const;
 
+export const THEME_LANGS = ['bn', 'en'] as const;
+export type ThemeLang = (typeof THEME_LANGS)[number];
+
 export interface ShopTheme {
   preset: ThemePreset;
+  /** Storefront display language — a brand choice, applied for every buyer. */
+  lang: ThemeLang;
   accent: string | null;
   cardStyle: ThemeCardStyle;
   cardOptions: {
@@ -47,6 +52,7 @@ export interface ShopTheme {
 
 export const DEFAULT_THEME: ShopTheme = {
   preset: 'navy',
+  lang: 'bn',
   accent: null,
   cardStyle: 'grid',
   cardOptions: {

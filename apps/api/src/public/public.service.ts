@@ -3,8 +3,10 @@ import { ShopDocument } from '../schemas';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
+import { DiscountRepository } from '../database/repositories/discount.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import { normalizeTheme } from '../shop/theme.util';
+import { computeSale } from '../discounts/pricing.util';
 
 /**
  * Buyer-facing reads. No auth: everything returned here is meant to be public.
@@ -16,6 +18,7 @@ export class PublicService {
     private readonly shops: ShopRepository,
     private readonly products: ProductRepository,
     private readonly usedUnits: UsedUnitRepository,
+    private readonly discounts: DiscountRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
@@ -24,22 +27,33 @@ export class PublicService {
     const shop = await this.shops.findBySlug(slug);
     if (!shop) throw new NotFoundException('Shop not found');
 
-    const products = await this.products.findAll(shop._id);
+    const [products, campaigns] = await Promise.all([
+      this.products.findAll(shop._id),
+      this.discounts.findActive(shop._id),
+    ]);
+    const banner =
+      campaigns.map((c) => c.bannerText).find((t) => !!t?.trim()) ?? null;
+
     return {
-      shop: this.shopView(shop),
-      products: products.map((p) => ({
-        id: p._id.toString(),
-        name: p.name,
-        category: p.category,
-        condition: p.condition,
-        pricePoisha: p.pricePoisha,
-        inStock: p.stock > 0,
-        warrantyMonths: p.warrantyMonths,
-        warrantyNotes: p.warrantyNotes,
-        pickupDiscountPoisha: p.pickupDiscountPoisha,
-        specs: p.specs.map((s) => ({ label: s.label, value: s.value })),
-        images: p.images.map((key) => this.storage.publicUrl(key)),
-      })),
+      shop: { ...this.shopView(shop), activeBanner: banner },
+      products: products.map((p) => {
+        const sale = computeSale(p, campaigns);
+        return {
+          id: p._id.toString(),
+          name: p.name,
+          category: p.category,
+          condition: p.condition,
+          pricePoisha: p.pricePoisha,
+          salePricePoisha: sale?.salePricePoisha ?? null,
+          discountPercent: sale?.discountPercent ?? null,
+          inStock: p.stock > 0,
+          warrantyMonths: p.warrantyMonths,
+          warrantyNotes: p.warrantyNotes,
+          pickupDiscountPoisha: p.pickupDiscountPoisha,
+          specs: p.specs.map((s) => ({ label: s.label, value: s.value })),
+          images: p.images.map((key) => this.storage.publicUrl(key)),
+        };
+      }),
     };
   }
 

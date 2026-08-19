@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useT } from '@/lib/i18n';
 import { api, ApiError } from '@/lib/api';
 
 interface HookStyle {
@@ -24,6 +25,7 @@ const label = 'mb-1 block text-sm font-medium';
 const hint = 'mt-1 block text-xs text-gray-500';
 
 export default function StyleProfilePage() {
+  const { t } = useT();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [forbidden, setForbidden] = useState('');
   const [english, setEnglish] = useState('');
@@ -38,7 +40,7 @@ export default function StyleProfilePage() {
         setForbidden(p.forbiddenWords.join(', '));
         setEnglish(p.englishTerms.join(', '));
       })
-      .catch(() => setError('Could not load the style profile'));
+      .catch(() => setError(t('Could not load the style profile')));
   }, []);
 
   if (!profile) {
@@ -86,7 +88,7 @@ export default function StyleProfilePage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save');
+      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
     } finally {
       setBusy(false);
     }
@@ -94,7 +96,7 @@ export default function StyleProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-2 text-2xl font-bold">Post style</h1>
+      <h1 className="mb-2 text-2xl font-bold">{t('Post style')}</h1>
       <p className="mb-6 text-sm text-gray-600">
         Copy rules applied to every generated listing — the goal: posts
         indistinguishable from ones you write yourself.
@@ -228,9 +230,9 @@ export default function StyleProfilePage() {
             disabled={busy}
             className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {busy ? 'Saving…' : 'Save style'}
+            {busy ? t('Saving…') : t('Save style')}
           </button>
-          {saved && <span className="text-sm font-medium text-green-600">Saved ✓</span>}
+          {saved && <span className="text-sm font-medium text-green-600">{t('Saved ✓')}</span>}
         </div>
       </form>
     </div>

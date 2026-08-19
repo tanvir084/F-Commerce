@@ -1,0 +1,219 @@
+'use client';
+
+/**
+ * Lightweight i18n (Phase 2): English UI strings ARE the keys; the dictionary
+ * carries their Bengali renderings. Unknown strings fall back to the English
+ * key, so nothing ever breaks when a translation is missing. Technical terms
+ * (product, stock, warranty, COD…) stay in English inside Bengali strings —
+ * the CLAUDE.md no-broken-conjuncts convention.
+ */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+
+export type Lang = 'en' | 'bn';
+
+const LANG_KEY = 'fc_lang';
+
+const BN: Record<string, string> = {
+  // ---- sidebar / chrome ----------------------------------------------------
+  'Seller dashboard': 'বিক্রেতার dashboard',
+  Products: 'পণ্য',
+  Orders: 'অর্ডার',
+  'Sales report': 'বিক্রির রিপোর্ট',
+  Discounts: 'ডিসকাউন্ট',
+  Policies: 'নীতিমালা',
+  'Inbox assistant': 'ইনবক্স assistant',
+  'Listing generator': 'পোস্ট generator',
+  'Post style': 'পোস্ট স্টাইল',
+  'Storefront design': 'দোকানের ডিজাইন',
+  Evals: 'Evals',
+  'Shop settings': 'দোকান সেটিংস',
+  'Log out': 'লগ আউট',
+  'Open storefront': 'Storefront খুলুন',
+  'View storefront': 'Storefront দেখুন',
+
+  // ---- common --------------------------------------------------------------
+  'Loading…': 'লোড হচ্ছে…',
+  'Saving…': 'সেভ হচ্ছে…',
+  'Saved ✓': 'সেভ হয়েছে ✓',
+  'Copied ✓': 'কপি হয়েছে ✓',
+  Edit: 'এডিট',
+  Delete: 'মুছুন',
+  Close: 'বন্ধ',
+  Cancel: 'বাতিল',
+  Active: 'চালু',
+  'Save settings': 'সেটিংস সেভ করুন',
+  'Save changes': 'পরিবর্তন সেভ করুন',
+  'Save style': 'স্টাইল সেভ করুন',
+
+  // ---- products ------------------------------------------------------------
+  '+ Add product': '+ নতুন product',
+  'Add product': 'নতুন product',
+  'Search by name…': 'নাম দিয়ে খুঁজুন…',
+  'All conditions': 'সব condition',
+  New: 'নতুন',
+  'Pre-owned': 'Used',
+  Category: 'ক্যাটাগরি',
+  Condition: 'Condition',
+  Price: 'দাম',
+  Stock: 'স্টক',
+  'No products yet': 'এখনো কোনো product নেই',
+  'All categories': 'সব category',
+  'Newest first': 'নতুন আগে',
+  'Oldest first': 'পুরনো আগে',
+  'Price: low to high': 'দাম: কম → বেশি',
+  'Price: high to low': 'দাম: বেশি → কম',
+  'Name (A–Z)': 'নাম (A–Z)',
+  'Low stock first': 'কম stock আগে',
+  'Highest COD first': 'বেশি COD আগে',
+  'Search buyer name or phone…': 'ক্রেতার নাম বা ফোন খুঁজুন…',
+  Running: 'চলছে',
+  Scheduled: 'আসছে',
+  Off: 'বন্ধ',
+  'No products match': 'কোনো product মিলল না',
+  'Try a different search or clear the filter.':
+    'অন্যভাবে খুঁজুন অথবা filter মুছে দিন।',
+  'Create product': 'Product তৈরি করুন',
+  'Delete product': 'Product মুছুন',
+  'Product saved': 'Product সেভ হয়েছে',
+
+  // ---- auth ----------------------------------------------------------------
+  'Log in': 'লগ ইন',
+  'Sign up': 'সাইন আপ',
+  'Create your shop': 'আপনার দোকান খুলুন',
+  Email: 'Email',
+  Password: 'Password',
+  'Password (8+ characters)': 'Password (৮+ অক্ষর)',
+  'Shop name (Bengali)': 'দোকানের নাম (বাংলা)',
+  'Shop name (English)': 'দোকানের নাম (English)',
+  'Contact phone': 'ফোন নম্বর',
+  'Logging in…': 'লগ ইন হচ্ছে…',
+  'Creating…': 'তৈরি হচ্ছে…',
+  'New here?': 'নতুন?',
+  'Already have a shop?': 'আগে থেকে দোকান আছে?',
+
+  // ---- orders --------------------------------------------------------------
+  '+ New order': '+ নতুন order',
+  'Buyer name': 'ক্রেতার নাম',
+  Phone: 'ফোন',
+  Address: 'ঠিকানা',
+  Items: 'Items',
+  'Pick a product…': 'Product বাছাই করুন…',
+  '+ Add item': '+ আরো item',
+  'Courier charge (৳)': 'Courier charge (৳)',
+  'Advance paid (৳)': 'Advance (৳)',
+  Subtotal: 'মোট',
+  'COD due': 'COD বাকি',
+  'Create order': 'Order তৈরি করুন',
+  All: 'সব',
+
+  // ---- discounts -----------------------------------------------------------
+  '+ New campaign': '+ নতুন campaign',
+  'Campaign name': 'Campaign-এর নাম',
+  'Discount type': 'ছাড়ের ধরন',
+  'Update campaign': 'Campaign আপডেট করুন',
+  'Create campaign': 'Campaign তৈরি করুন',
+  'Storefront banner (optional)': 'Storefront banner (ঐচ্ছিক)',
+
+  // ---- assistant / generator ----------------------------------------------
+  'Get answer': 'উত্তর নিন',
+  '■ Stop': '■ থামুন',
+  '📋 Copy': '📋 কপি',
+  '📋 Copy post': '📋 পোস্ট কপি',
+  '📋 Copy comment': '📋 কমেন্ট কপি',
+  Generate: 'তৈরি করুন',
+  'Generate post': 'পোস্ট তৈরি করুন',
+  '↻ Regenerate': '↻ আবার লিখুন',
+  Sources: 'Sources',
+  Answer: 'উত্তর',
+
+  // ---- design / theme ------------------------------------------------------
+  'Publish design': 'ডিজাইন publish করুন',
+  'Publishing…': 'Publish হচ্ছে…',
+
+  // ---- success / error messages (client + known API messages) --------------
+  'Could not reach the API': 'Server-এর সাথে যোগাযোগ করা যাচ্ছে না',
+  'Could not save': 'সেভ করা যায়নি',
+  'Could not load products — is the API running?':
+    'Product লোড করা যায়নি — API চালু আছে তো?',
+  'Could not load your shop': 'আপনার দোকান লোড করা যায়নি',
+  'Could not load shop settings': 'দোকান সেটিংস লোড করা যায়নি',
+  'Could not load campaigns': 'Campaign লোড করা যায়নি',
+  'Could not load orders': 'Order লোড করা যায়নি',
+  'Could not load the report': 'রিপোর্ট লোড করা যায়নি',
+  'Could not load the product': 'Product লোড করা যায়নি',
+  'Could not load the style profile': 'Style profile লোড করা যায়নি',
+  'Could not save the campaign': 'Campaign সেভ করা যায়নি',
+  'Could not save the unit': 'Unit সেভ করা যায়নি',
+  'Could not delete the unit': 'Unit মোছা যায়নি',
+  'Could not create the order': 'Order তৈরি করা যায়নি',
+  'Could not update the order': 'Order আপডেট করা যায়নি',
+  'Could not start the run': 'Run শুরু করা যায়নি',
+  'Upload failed': 'Upload হয়নি',
+  'Delete failed': 'মোছা যায়নি',
+  // Known API messages:
+  'Email already registered': 'এই email দিয়ে আগেই account খোলা হয়েছে',
+  'Invalid email or password': 'Email অথবা password ভুল',
+  'Product not found': 'Product পাওয়া যায়নি',
+  'Used unit not found': 'Unit পাওয়া যায়নি',
+  'Campaign not found': 'Campaign পাওয়া যায়নি',
+  'Order not found': 'Order পাওয়া যায়নি',
+  'Only JPEG, PNG or WebP images are allowed':
+    'শুধু JPEG, PNG বা WebP ছবি দেওয়া যাবে',
+  'Image exceeds the 5 MB limit': 'ছবিটি ৫ MB-এর বেশি',
+  'Advance cannot exceed the order total':
+    'Advance মোট দামের চেয়ে বেশি হতে পারবে না',
+  'Percent discount cannot exceed 90%': 'Percent ছাড় ৯০%-এর বেশি হবে না',
+  'endsAt must be after startsAt': 'শেষের তারিখ শুরুর পরে হতে হবে',
+  'An eval run is already in progress': 'একটি eval run আগে থেকেই চলছে',
+  'Assistant is not configured — set LLM_PROVIDER (and pull the model).':
+    'Assistant চালু নেই — LLM_PROVIDER সেট করুন (এবং model pull করুন)।',
+  'Generator is not configured — set LLM_PROVIDER (and pull the model).':
+    'Generator চালু নেই — LLM_PROVIDER সেট করুন (এবং model pull করুন)।',
+};
+
+interface I18nContextValue {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  t: (english: string) => string;
+}
+
+const I18nContext = createContext<I18nContextValue>({
+  lang: 'en',
+  setLang: () => {},
+  t: (s) => s,
+});
+
+export function I18nProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<Lang>('en');
+
+  useEffect(() => {
+    const stored = localStorage.getItem(LANG_KEY);
+    if (stored === 'bn' || stored === 'en') setLangState(stored);
+  }, []);
+
+  const setLang = useCallback((next: Lang) => {
+    localStorage.setItem(LANG_KEY, next);
+    setLangState(next);
+  }, []);
+
+  const t = useCallback(
+    (english: string) => (lang === 'bn' ? (BN[english] ?? english) : english),
+    [lang],
+  );
+
+  return (
+    <I18nContext.Provider value={{ lang, setLang, t }}>
+      {children}
+    </I18nContext.Provider>
+  );
+}
+
+export function useT() {
+  return useContext(I18nContext);
+}

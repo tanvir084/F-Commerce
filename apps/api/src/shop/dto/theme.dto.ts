@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import {
   THEME_ACCENTS,
+  THEME_LANGS,
   THEME_CARD_STYLES,
   THEME_PRESETS,
   THEME_SECTION_KEYS,
@@ -43,6 +44,10 @@ class ThemeSectionDto {
 export class ThemeDto {
   @IsIn(THEME_PRESETS)
   preset: ThemePreset;
+
+  @IsOptional()
+  @IsIn(THEME_LANGS)
+  lang?: (typeof THEME_LANGS)[number];
 
   /** null = use the preset's default accent. */
   @IsOptional()

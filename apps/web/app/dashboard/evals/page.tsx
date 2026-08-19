@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useT } from '@/lib/i18n';
 import { api, ApiError } from '@/lib/api';
 
 interface DatasetInfo {
@@ -43,6 +44,7 @@ interface RunDetail extends RunSummary {
 }
 
 export default function EvalsPage() {
+  const { t } = useT();
   const [dataset, setDataset] = useState<DatasetInfo | null>(null);
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [selected, setSelected] = useState<RunDetail | null>(null);
@@ -86,7 +88,7 @@ export default function EvalsPage() {
       });
       await refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not start the run');
+      setError(err instanceof ApiError ? t(err.message) : t('Could not start the run'));
     } finally {
       setStarting(false);
     }
@@ -98,7 +100,7 @@ export default function EvalsPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="mb-2 text-2xl font-bold">Evals</h1>
+      <h1 className="mb-2 text-2xl font-bold">{t('Evals')}</h1>
       <p className="mb-1 text-sm text-gray-600">
         Runs every dataset question through the assistant and scores price,
         warranty, availability and groundedness — accuracy measured, not assumed.

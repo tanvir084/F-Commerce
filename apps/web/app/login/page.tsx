@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 import { api, setToken, ApiError } from '@/lib/api';
 import type { AuthResult } from '@/lib/types';
 
 export default function LoginPage() {
+  const { t } = useT();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,7 +27,7 @@ export default function LoginPage() {
       setToken(result.token);
       router.push('/dashboard/products');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not reach the API');
+      setError(err instanceof ApiError ? t(err.message) : t('Could not reach the API'));
     } finally {
       setBusy(false);
     }
@@ -37,12 +39,12 @@ export default function LoginPage() {
         onSubmit={submit}
         className="w-full max-w-sm space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
       >
-        <h1 className="text-2xl font-bold">Log in</h1>
+        <h1 className="text-2xl font-bold">{t('Log in')}</h1>
         {error && (
           <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
         )}
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Email</span>
+          <span className="mb-1 block text-sm font-medium">{t('Email')}</span>
           <input
             type="email"
             required
@@ -52,7 +54,7 @@ export default function LoginPage() {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Password</span>
+          <span className="mb-1 block text-sm font-medium">{t('Password')}</span>
           <input
             type="password"
             required
@@ -66,12 +68,12 @@ export default function LoginPage() {
           disabled={busy}
           className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {busy ? 'Logging in…' : 'Log in'}
+          {busy ? t('Logging in…') : t('Log in')}
         </button>
         <p className="text-center text-sm text-gray-600">
-          New here?{' '}
+          {t('New here?')}{' '}
           <Link href="/signup" className="font-medium text-blue-600 hover:underline">
-            Create your shop
+            {t('Create your shop')}
           </Link>
         </p>
       </form>

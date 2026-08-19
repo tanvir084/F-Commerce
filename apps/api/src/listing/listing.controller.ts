@@ -18,6 +18,8 @@ import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { StyleProfileRepository } from '../database/repositories/style-profile.repository';
+import { DiscountRepository } from '../database/repositories/discount.repository';
+import { computeSale } from '../discounts/pricing.util';
 import { ENGINE } from '../engine/engine.constants';
 import { UpdateStyleProfileDto } from './dto/update-style-profile.dto';
 
@@ -46,6 +48,7 @@ export class ListingController {
     @Optional() @Inject(ENGINE) private readonly engine: Engine | null,
     private readonly products: ProductRepository,
     private readonly styleProfiles: StyleProfileRepository,
+    private readonly discounts: DiscountRepository,
   ) {}
 
   // ---- style profile ------------------------------------------------------
@@ -117,10 +120,16 @@ export class ListingController {
       res.write(`data: ${JSON.stringify(payload)}\n\n`);
 
     try {
+      const campaigns = await this.discounts.findActive(user.shopId);
+      const sale = computeSale(product, campaigns);
       const stream = this.engine.generateListing(
         product.toObject() as unknown as ProductLike,
         style,
-        { feedback: dto.feedback, previous: dto.previous },
+        {
+          feedback: dto.feedback,
+          previous: dto.previous,
+          salePricePoisha: sale?.salePricePoisha,
+        },
       );
       for await (const delta of stream) send({ delta });
       send({ done: true });

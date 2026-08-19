@@ -4,8 +4,11 @@ export type ThemePreset = 'navy' | 'emerald' | 'violet' | 'minimal';
 export type ThemeCardStyle = 'grid' | 'list' | 'large';
 export type ThemeSectionKey = 'trust' | 'delivery' | 'categories' | 'products';
 
+export type ThemeLang = 'bn' | 'en';
+
 export interface ShopTheme {
   preset: ThemePreset;
+  lang: ThemeLang;
   accent: string | null;
   cardStyle: ThemeCardStyle;
   cardOptions: {
@@ -21,6 +24,7 @@ export const THEME_ACCENTS = ['#f59e0b', '#34d399', '#60a5fa', '#f472b6', '#facc
 
 export const DEFAULT_THEME: ShopTheme = {
   preset: 'navy',
+  lang: 'bn',
   accent: null,
   cardStyle: 'grid',
   cardOptions: {
@@ -141,6 +145,7 @@ export function normalizeTheme(raw: Partial<ShopTheme> | null | undefined): Shop
   }
   return {
     preset: raw.preset ?? 'navy',
+    lang: raw.lang === 'en' ? 'en' : 'bn',
     accent: raw.accent ?? null,
     cardStyle: raw.cardStyle ?? 'grid',
     cardOptions: { ...DEFAULT_THEME.cardOptions, ...(raw.cardOptions ?? {}) },

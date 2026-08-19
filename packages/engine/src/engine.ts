@@ -250,7 +250,12 @@ export class Engine {
       k: input.k ?? 5,
     });
 
-    const prompt = buildAnswerPrompt(chunks, input.question, input.styleRules);
+    const prompt = buildAnswerPrompt(
+      chunks,
+      input.question,
+      input.styleRules,
+      input.salePrices,
+    );
     return {
       stream: this.llm.stream(prompt),
       sources: selectSources(chunks),

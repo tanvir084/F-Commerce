@@ -157,10 +157,11 @@
 
 Designs approved on the design canvas. Order fixed by dependencies (i18n last so new screens get translated).
 
-- [ ] Storefront theme editor: per-shop `{preset, accent, cardStyle, cardOptions, sections[]}`; dashboard editor with preview; storefront renders from theme
-- [ ] Discounts: %/৳ campaigns with scope + schedule; sale prices on storefront (banner, badge, strikethrough), in assistant answers, and in generated posts
-- [ ] Minimal orders + sales report: order tracking (buyer, items, COD, status) feeding stat tiles, weekly revenue chart (new/used split), best sellers, unanswered-questions list
-- [ ] i18n: বাংলা/English switch for dashboard UI and all success/error messages (absorbs "Bengali dashboard UI" backlog item)
+- [x] Storefront theme editor: per-shop `{preset, accent, cardStyle, cardOptions, sections[]}`; dashboard editor with preview; storefront renders from theme
+- [x] Discounts: %/৳ campaigns with scope + schedule; sale prices on storefront (banner, badge, strikethrough), in assistant answers, and in generated posts
+- [x] Minimal orders + sales report: order tracking (buyer, items, COD, status) feeding stat tiles, weekly revenue chart (new/used split), best sellers, unanswered-questions list
+- [x] i18n: বাংলা/English switch for dashboard UI and all success/error messages (absorbs "Bengali dashboard UI" backlog item)
+  - v1: sidebar + all pages' headers/buttons/empty states + every client and known-API error/success message via the en→bn dictionary in `apps/web/lib/i18n.tsx`; unknown strings fall back to English; storefront stays Bengali-first by design
 
 ---
 

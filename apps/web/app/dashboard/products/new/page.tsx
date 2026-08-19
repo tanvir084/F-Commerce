@@ -2,11 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import { ProductForm, ProductFormValues } from '@/components/ProductForm';
 import type { Product } from '@/lib/types';
 
 export default function NewProductPage() {
+  const { t } = useT();
   const router = useRouter();
 
   async function create(values: ProductFormValues) {
@@ -22,11 +24,11 @@ export default function NewProductPage() {
     <div className="mx-auto max-w-3xl">
       <div className="mb-6">
         <Link href="/dashboard/products" className="text-sm text-gray-500 hover:underline">
-          ← Products
+          ← {t('Products')}
         </Link>
-        <h1 className="text-2xl font-bold">Add product</h1>
+        <h1 className="text-2xl font-bold">{t('Add product')}</h1>
       </div>
-      <ProductForm submitLabel="Create product" onSubmit={create} />
+      <ProductForm submitLabel={t('Create product')} onSubmit={create} />
     </div>
   );
 }

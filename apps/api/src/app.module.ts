@@ -11,6 +11,9 @@ import { PoliciesModule } from './policies/policies.module';
 import { AssistantModule } from './assistant/assistant.module';
 import { EvalsModule } from './evals/evals.module';
 import { ListingModule } from './listing/listing.module';
+import { DiscountsModule } from './discounts/discounts.module';
+import { OrdersModule } from './orders/orders.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -34,6 +37,9 @@ import { ListingModule } from './listing/listing.module';
     AssistantModule,
     EvalsModule,
     ListingModule,
+    DiscountsModule,
+    OrdersModule,
+    AnalyticsModule,
   ],
   controllers: [HealthController],
 })

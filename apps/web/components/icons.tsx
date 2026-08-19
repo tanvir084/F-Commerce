@@ -146,6 +146,29 @@ export const SettingsIcon = (p: IconProps) => (
   </svg>
 );
 
+export const BagIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+    <line x1="3" y1="6" x2="21" y2="6" />
+    <path d="M16 10a4 4 0 0 1-8 0" />
+  </svg>
+);
+
+export const TrendIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+    <polyline points="17 6 23 6 23 12" />
+  </svg>
+);
+
+export const PercentIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <line x1="19" y1="5" x2="5" y2="19" />
+    <circle cx="6.5" cy="6.5" r="2.5" />
+    <circle cx="17.5" cy="17.5" r="2.5" />
+  </svg>
+);
+
 export const PaletteIcon = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M12 22a10 10 0 1 1 10-10c0 2.2-1.8 3-3.5 3H16a2 2 0 0 0-1.4 3.4c.4.4.6.9.6 1.4a2.2 2.2 0 0 1-2.2 2.2z" />

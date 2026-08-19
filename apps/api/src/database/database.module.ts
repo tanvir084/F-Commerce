@@ -15,6 +15,12 @@ import {
   EvalRunSchema,
   StyleProfile,
   StyleProfileSchema,
+  DiscountCampaign,
+  DiscountCampaignSchema,
+  Order,
+  OrderSchema,
+  UnansweredQuestion,
+  UnansweredQuestionSchema,
 } from '../schemas';
 import { ShopRepository } from './repositories/shop.repository';
 import { ProductRepository } from './repositories/product.repository';
@@ -23,6 +29,9 @@ import { PolicyRepository } from './repositories/policy.repository';
 import { UserRepository } from './repositories/user.repository';
 import { EvalRunRepository } from './repositories/eval-run.repository';
 import { StyleProfileRepository } from './repositories/style-profile.repository';
+import { DiscountRepository } from './repositories/discount.repository';
+import { OrderRepository } from './repositories/order.repository';
+import { UnansweredRepository } from './repositories/unanswered.repository';
 
 const repositories = [
   ShopRepository,
@@ -32,6 +41,9 @@ const repositories = [
   UserRepository,
   EvalRunRepository,
   StyleProfileRepository,
+  DiscountRepository,
+  OrderRepository,
+  UnansweredRepository,
 ];
 
 /**
@@ -48,6 +60,9 @@ const repositories = [
       { name: User.name, schema: UserSchema },
       { name: EvalRun.name, schema: EvalRunSchema },
       { name: StyleProfile.name, schema: StyleProfileSchema },
+      { name: DiscountCampaign.name, schema: DiscountCampaignSchema },
+      { name: Order.name, schema: OrderSchema },
+      { name: UnansweredQuestion.name, schema: UnansweredQuestionSchema },
     ]),
   ],
   providers: repositories,

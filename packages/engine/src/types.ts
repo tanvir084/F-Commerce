@@ -68,6 +68,11 @@ export interface AnswerInput {
   styleRules?: string;
   /** Top-k chunks to retrieve, default 5. */
   k?: number;
+  /**
+   * Active sale prices by product entityId (integer poisha). Computed by the
+   * caller at answer time so campaigns start/expire without re-embedding.
+   */
+  salePrices?: Record<string, number>;
 }
 
 export interface AnswerStream {

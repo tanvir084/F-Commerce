@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { useT } from '@/lib/i18n';
+import { api, ApiError, revalidateStorefront } from '@/lib/api';
 import {
   DEFAULT_THEME,
   normalizeTheme,
@@ -20,9 +21,10 @@ interface ShopMe {
 const cardTitle = 'font-grotesk text-[11px] uppercase tracking-[0.12em] text-slate-400';
 
 export default function StorefrontDesignPage() {
+  const { t } = useT();
   const [slug, setSlug] = useState<string | null>(null);
   const [theme, setTheme] = useState<ShopTheme>(DEFAULT_THEME);
-  const [previewKey, setPreviewKey] = useState(0);
+  const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,19 +35,31 @@ export default function StorefrontDesignPage() {
         setSlug(s.slug);
         setTheme(normalizeTheme(s.theme));
       })
-      .catch(() => setError('Could not load your shop'));
+      .catch(() => setError(t('Could not load your shop')));
   }, []);
+
+  // Truly live preview: every (unsaved) change re-renders the storefront in
+  // the phone frame with the draft theme, bypassing the public cache.
+  useEffect(() => {
+    if (!slug) return;
+    const timer = setTimeout(() => {
+      setPreviewSrc(
+        `/s/${slug}?preview=1&theme=${encodeURIComponent(JSON.stringify(theme))}`,
+      );
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [slug, theme]);
 
   async function save() {
     setError(null);
     setBusy(true);
     try {
       await api('/shops/me', { method: 'PATCH', body: { theme } });
+      if (slug) await revalidateStorefront(slug); // buyers see it immediately
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
-      setPreviewKey((k) => k + 1); // reload the live preview
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save');
+      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
     } finally {
       setBusy(false);
     }
@@ -81,19 +95,19 @@ export default function StorefrontDesignPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-5 flex items-end justify-between">
         <div>
-          <h1 className="font-grotesk text-2xl font-bold">Storefront design</h1>
+          <h1 className="font-grotesk text-2xl font-bold">{t('Storefront design')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
             আপনার দোকান আপনার মতো সাজান — theme, section order, card style
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {saved && <span className="text-sm font-semibold text-green-600">Saved ✓</span>}
+          {saved && <span className="text-sm font-semibold text-green-600">{t('Saved ✓')}</span>}
           <button
             onClick={save}
             disabled={busy}
             className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-50"
           >
-            {busy ? 'Publishing…' : 'Publish design'}
+            {busy ? t('Publishing…') : t('Publish design')}
           </button>
         </div>
       </div>
@@ -165,6 +179,25 @@ export default function StorefrontDesignPage() {
                 ))}
               </span>
             </div>
+            <div className="mt-3 flex items-center gap-2">
+              <span className="w-24 text-xs text-slate-500">Storefront ভাষা</span>
+              <div className="flex overflow-hidden rounded-lg border border-slate-200 text-xs font-semibold">
+                {(['bn', 'en'] as const).map((lng) => (
+                  <button
+                    key={lng}
+                    onClick={() => setTheme((t) => ({ ...t, lang: lng }))}
+                    className={`px-4 py-1.5 ${
+                      theme.lang === lng ? 'bg-slate-900 text-white' : 'bg-white text-slate-500'
+                    }`}
+                  >
+                    {lng === 'bn' ? 'বাংলা' : 'English'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-400">
+              Publish দিলে buyer-রা storefront ও price list এই ভাষায় দেখবে।
+            </p>
           </section>
 
           {/* Card style */}
@@ -270,13 +303,13 @@ export default function StorefrontDesignPage() {
         {/* Live preview */}
         <div className="flex flex-1 flex-col items-center gap-2.5">
           <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
-            Live preview · /s/{slug ?? '…'} — Publish দিলে update হবে
+            Live preview · /s/{slug ?? '…'} — যা দেখছেন, Publish দিলে ক্রেতারাও তাই দেখবে
           </p>
-          {slug && (
+          {previewSrc && (
             <div className="w-[340px] overflow-hidden rounded-[28px] border-8 border-slate-900 shadow-2xl">
               <iframe
-                key={previewKey}
-                src={`/s/${slug}?preview=${previewKey}`}
+                key={previewSrc}
+                src={previewSrc}
                 className="h-[640px] w-full bg-white"
                 title="Storefront preview"
               />
