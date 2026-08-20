@@ -19,6 +19,7 @@ export interface PublicShopPage {
     promo?: { text: string | null; image: string | null } | null;
     bannerImage?: string | null;
     notice?: { text: string; tone: 'info' | 'success' | 'warning' } | null;
+    otpLoginEnabled?: boolean;
   };
   products: Array<{
     id: string;

@@ -12,6 +12,7 @@ import { SortSelect } from '@/components/SortSelect';
 import {
   AlertIcon,
   GiftIcon,
+  UserIcon,
   ListIcon,
   MapPinIcon,
   PhoneIcon,
@@ -204,6 +205,18 @@ export default async function ShopPage({ params, searchParams }: Props) {
                 <ListIcon size={15} stroke={palette.outlineBtnText} />
                 {S.priceList}
               </Link>
+              <Link
+                href={`/s/${shop.slug}/orders`}
+                aria-label={S.myOrders}
+                title={S.myOrders}
+                className="flex items-center justify-center rounded-xl px-3 py-2.5"
+                style={{
+                  border: `1px solid ${palette.outlineBtnBorder}`,
+                  color: palette.outlineBtnText,
+                }}
+              >
+                <UserIcon size={16} stroke={palette.outlineBtnText} />
+              </Link>
             </div>
           </>
         )}
@@ -226,6 +239,14 @@ export default async function ShopPage({ params, searchParams }: Props) {
           >
             <ListIcon size={15} stroke="#334155" />
             {S.priceList}
+          </Link>
+          <Link
+            href={`/s/${shop.slug}/orders`}
+            aria-label={S.myOrders}
+            title={S.myOrders}
+            className="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-700"
+          >
+            <UserIcon size={16} stroke="#334155" />
           </Link>
         </div>
       )}

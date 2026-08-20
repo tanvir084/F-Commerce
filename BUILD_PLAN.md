@@ -220,7 +220,7 @@ stays OPTIONAL (guest checkout is never removed).
     (payment gateway comes later)
   - Platform admin area: every shop's plan, AI usage, payment approvals,
     per-shop OTP switch
-- [ ] **B2. Customer accounts (separate from sellers)**
+- [x] **B2. Customer accounts (separate from sellers)**
   - Own collection, unique per shop (`{shopId, phone}`) — the same person can
     be a customer of two shops with no collision and no data leak between them
   - Guest checkout stays the default; password login now, OTP later, enabled

@@ -26,6 +26,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { ORDER_STATUSES, OrderStatus } from '../schemas';
 import { OrdersService } from './orders.service';
 import { BlocklistService } from './blocklist.service';
+import { CustomerRepository } from '../database/repositories/customer.repository';
 import { CreateOrderDto, UpdateOrderDto } from './dto/order.dto';
 
 class ListOrdersQuery {
@@ -118,6 +119,28 @@ export class OrdersController {
     @Body() dto: UpdateOrderDto,
   ) {
     return this.orders.update(user.shopId, id, dto);
+  }
+}
+
+/** The shop's own customer list — never leaves this shop. */
+@Controller('customers')
+@UseGuards(JwtAuthGuard)
+export class ShopCustomersController {
+  constructor(private readonly customers: CustomerRepository) {}
+
+  @Get()
+  async list(@CurrentUser() user: AuthenticatedUser) {
+    const rows = await this.customers.findAll(user.shopId);
+    return rows.map((c) => ({
+      id: c._id.toString(),
+      name: c.name,
+      phone: c.phone,
+      email: c.email ?? null,
+      address: c.address ?? null,
+      hasAccount: !!c.passwordHash,
+      lastLoginAt: c.lastLoginAt ?? null,
+      createdAt: (c as unknown as { createdAt: Date }).createdAt,
+    }));
   }
 }
 

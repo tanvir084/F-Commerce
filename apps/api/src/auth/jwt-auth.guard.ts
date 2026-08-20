@@ -29,6 +29,12 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload = this.jwt.verify<AuthTokenPayload>(header.slice(7));
+      // Customer tokens are signed with the same secret and also carry a
+      // shopId — without this check a buyer's token would open the whole
+      // seller dashboard. Legacy tokens have no `typ` and stay valid.
+      if (payload.typ !== undefined && payload.typ !== 'seller') {
+        throw new UnauthorizedException('Not a seller token');
+      }
       request.user = {
         userId: payload.sub,
         shopId: payload.shopId,

@@ -7,7 +7,11 @@ import { CourierModule } from '../courier/courier.module';
 import { BillingModule } from '../billing/billing.module';
 import { OrdersService } from './orders.service';
 import { BlocklistService } from './blocklist.service';
-import { BlocklistController, OrdersController } from './orders.controller';
+import {
+  BlocklistController,
+  OrdersController,
+  ShopCustomersController,
+} from './orders.controller';
 
 @Module({
   imports: [
@@ -18,7 +22,7 @@ import { BlocklistController, OrdersController } from './orders.controller';
     CourierModule,
     BillingModule,
   ],
-  controllers: [OrdersController, BlocklistController],
+  controllers: [OrdersController, BlocklistController, ShopCustomersController],
   providers: [OrdersService, BlocklistService],
   exports: [OrdersService, BlocklistService],
 })

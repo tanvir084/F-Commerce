@@ -72,6 +72,21 @@ export interface StorefrontStrings {
   notEnoughStock: string;
   blockedNotice: string;
   orderMaybePlaced: string;
+  // Buyer accounts
+  logIn: string;
+  logOut: string;
+  createAccount: string;
+  otpLogin: string;
+  otpCode: string;
+  sendCode: string;
+  verifyCode: string;
+  passwordLabel: string;
+  accountNote: string;
+  myOrders: string;
+  noOrdersYet: string;
+  orderStatus: (status: string) => string;
+  trackParcel: string;
+  savedForNextTime: string;
 }
 
 const BN: StorefrontStrings = {
@@ -132,6 +147,28 @@ const BN: StorefrontStrings = {
   notEnoughStock: 'এতগুলো stock এ নেই — পরিমাণ কমিয়ে দেখুন',
   blockedNotice: 'Online order নেওয়া যায়নি — অনুগ্রহ করে দোকানে call করুন',
   orderMaybePlaced: 'Order পৌঁছেছে কিনা নিশ্চিত নয় — দোকানে call করে দেখে নিন',
+  logIn: 'লগ ইন',
+  logOut: 'লগ আউট',
+  createAccount: 'Account খুলুন',
+  otpLogin: 'OTP',
+  otpCode: 'SMS-এর code',
+  sendCode: 'Code পাঠান',
+  verifyCode: 'Code মিলিয়ে দেখুন',
+  passwordLabel: 'Password',
+  accountNote: 'Account ছাড়াও order করা যায় — এটি শুধু order দেখার সুবিধার জন্য।',
+  myOrders: 'আমার order',
+  noOrdersYet: 'এখনো কোনো order নেই।',
+  orderStatus: (s) =>
+    ({
+      requested: 'অপেক্ষমাণ',
+      pending: 'confirm হয়েছে',
+      shipped: 'পাঠানো হয়েছে',
+      delivered: 'পৌঁছে গেছে',
+      returned: 'ফেরত',
+      cancelled: 'বাতিল',
+    })[s] ?? s,
+  trackParcel: 'Parcel track করুন',
+  savedForNextTime: 'পরের বার দ্রুত order করতে চান?',
 };
 
 const EN: StorefrontStrings = {
@@ -194,6 +231,28 @@ const EN: StorefrontStrings = {
   notEnoughStock: 'Not that many in stock — try a lower quantity',
   blockedNotice: 'This order could not be placed online — please call the shop',
   orderMaybePlaced: 'We could not confirm your order — please call the shop to check',
+  logIn: 'Log in',
+  logOut: 'Log out',
+  createAccount: 'Create account',
+  otpLogin: 'OTP',
+  otpCode: 'Code from SMS',
+  sendCode: 'Send code',
+  verifyCode: 'Verify code',
+  passwordLabel: 'Password',
+  accountNote: 'You can order without an account — this just keeps your orders in one place.',
+  myOrders: 'My orders',
+  noOrdersYet: 'No orders yet.',
+  orderStatus: (s) =>
+    ({
+      requested: 'Awaiting confirmation',
+      pending: 'Confirmed',
+      shipped: 'Shipped',
+      delivered: 'Delivered',
+      returned: 'Returned',
+      cancelled: 'Cancelled',
+    })[s] ?? s,
+  trackParcel: 'Track parcel',
+  savedForNextTime: 'Want faster checkout next time?',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

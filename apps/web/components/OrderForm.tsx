@@ -1,9 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import type { ThemeLang } from '@/lib/theme';
 import { MapPinIcon, MinusIcon, PlusIcon } from '@/components/icons';
+import {
+  CustomerProfile,
+  customerApi,
+  getCustomerToken,
+} from '@/lib/customer-api';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 const MAX_QTY = 20;
@@ -52,6 +58,20 @@ export function OrderForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<OrderResult | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+
+  // A logged-in buyer should never retype what the shop already knows.
+  useEffect(() => {
+    if (!getCustomerToken(shopSlug)) return;
+    customerApi<CustomerProfile>(shopSlug, '/me')
+      .then((me) => {
+        setSignedIn(true);
+        setName((v) => v || me.name);
+        setPhone((v) => v || me.phone);
+        setAddress((v) => v || me.address || '');
+      })
+      .catch(() => setSignedIn(false));
+  }, [shopSlug]);
 
   const totals = useMemo(() => {
     const pickupOff = channel === 'pickup' ? pickupDiscountPoisha * qty : 0;
@@ -141,6 +161,23 @@ export function OrderForm({
         >
           {S.callShop} · {shopPhone}
         </a>
+
+        {!signedIn && (
+          <p className="mt-4 border-t border-green-200 pt-3 text-[13px] text-green-900">
+            {S.savedForNextTime}{' '}
+            <Link href={`/s/${shopSlug}/account`} className="font-bold underline">
+              {S.createAccount}
+            </Link>
+          </p>
+        )}
+        {signedIn && (
+          <Link
+            href={`/s/${shopSlug}/orders`}
+            className="mt-4 block text-[13px] font-semibold text-green-800 underline"
+          >
+            {S.myOrders}
+          </Link>
+        )}
       </section>
     );
   }

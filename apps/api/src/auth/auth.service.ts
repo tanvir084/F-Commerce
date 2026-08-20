@@ -21,6 +21,8 @@ export interface AuthTokenPayload {
   sub: string;
   shopId: string;
   role?: UserRole;
+  /** Distinguishes seller tokens from customer tokens (same secret). */
+  typ?: 'seller';
 }
 
 @Injectable()
@@ -106,6 +108,7 @@ export class AuthService {
       sub: user._id.toString(),
       shopId: shop._id.toString(),
       role: user.role ?? 'owner',
+      typ: 'seller',
     };
     return {
       token: this.jwt.sign(payload),

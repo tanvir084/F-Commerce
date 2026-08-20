@@ -13,6 +13,7 @@ import { DiscountRepository } from '../database/repositories/discount.repository
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import { OrdersService } from '../orders/orders.service';
 import { BlocklistService } from '../orders/blocklist.service';
+import { CustomersService } from '../customers/customers.service';
 import { normalizeTheme } from '../shop/theme.util';
 import { computeSale } from '../discounts/pricing.util';
 import { PublicOrderDto } from './dto/public-order.dto';
@@ -31,6 +32,7 @@ export class PublicService {
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     private readonly orders: OrdersService,
     private readonly blocklist: BlocklistService,
+    private readonly customers: CustomersService,
   ) {}
 
   /** Storefront + price list data for /s/[slug]. */
@@ -112,6 +114,14 @@ export class PublicService {
         insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
         outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
       },
+    });
+
+    // Remember the buyer (name/phone/address) against this shop so a later
+    // sign-up claims the same record instead of creating a duplicate.
+    await this.customers.rememberGuest(shop._id.toString(), {
+      name: dto.buyerName,
+      phone: dto.buyerPhone,
+      address: dto.address,
     });
 
     // Confirmation payload for the buyer — no internal fields.
@@ -199,6 +209,7 @@ export class PublicService {
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
       bannerImage: shop.bannerImage ? this.storage.publicUrl(shop.bannerImage) : null,
       notice: shop.notice?.active ? { text: shop.notice.text, tone: shop.notice.tone } : null,
+      otpLoginEnabled: shop.otpLoginEnabled ?? false,
       theme: normalizeTheme(shop.theme),
     };
   }

@@ -38,6 +38,7 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
     ['LLM_PROVIDER', ['ollama', 'anthropic']],
     ['STORAGE_DRIVER', ['local', 's3']],
     ['FRAUD_PROVIDER', ['none']],
+    ['SMS_PROVIDER', ['log']],
   ];
   for (const [key, allowed] of enums) {
     const raw = get(key);

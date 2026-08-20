@@ -10,3 +10,4 @@ export * from './order.schema';
 export * from './unanswered-question.schema';
 export * from './blocked-buyer.schema';
 export * from './subscription-payment.schema';
+export * from './customer.schema';
