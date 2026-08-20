@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { api, ApiError, revalidateStorefront } from '@/lib/api';
-import { formatTaka, poishaToTakaInput, takaInputToPoisha } from '@/lib/format';
+import { PlusIcon, XIcon } from '@/components/icons';
+import {
+  formatDate,
+  formatTaka,
+  poishaToTakaInput,
+  takaInputToPoisha,
+  toInt,
+} from '@/lib/format';
 import type { Product } from '@/lib/types';
 
 interface Campaign {
@@ -17,6 +24,7 @@ interface Campaign {
   endsAt: string;
   active: boolean;
   bannerText: string | null;
+  bannerImage: string | null;
   running: boolean;
 }
 
@@ -38,7 +46,8 @@ const emptyForm = {
 
 export default function DiscountsPage() {
   const { t } = useT();
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  // null = loading, [] = none yet (see the orders page for the same pattern).
+  const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -90,7 +99,7 @@ export default function DiscountsPage() {
       value:
         form.type === 'flat'
           ? takaInputToPoisha(form.value || '0')
-          : parseInt(form.value, 10),
+          : toInt(form.value, 0),
       categories: form.categories,
       productIds: form.productIds,
       startsAt: form.startsAt,
@@ -116,11 +125,39 @@ export default function DiscountsPage() {
     }
   }
 
+  async function uploadPromo(id: string, file: File) {
+    setError(null);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      await api(`/discounts/${id}/banner`, { method: 'POST', formData });
+      await refresh();
+      if (slug) await revalidateStorefront(slug);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Upload failed'));
+    }
+  }
+
+  async function removePromo(id: string) {
+    setError(null);
+    try {
+      await api(`/discounts/${id}/banner`, { method: 'DELETE' });
+      await refresh();
+      if (slug) await revalidateStorefront(slug);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Delete failed'));
+    }
+  }
+
   async function remove(c: Campaign) {
-    if (!confirm(`Delete campaign "${c.name}"?`)) return;
-    await api(`/discounts/${c.id}`, { method: 'DELETE' });
-    if (slug) revalidateStorefront(slug);
-    refresh();
+    if (!confirm(`${t('Delete this campaign?')} — ${c.name}`)) return;
+    try {
+      await api(`/discounts/${c.id}`, { method: 'DELETE' });
+      if (slug) revalidateStorefront(slug);
+      refresh();
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not save the campaign'));
+    }
   }
 
   function toggleScope(kind: 'categories' | 'productIds', id: string) {
@@ -132,7 +169,7 @@ export default function DiscountsPage() {
     }));
   }
 
-  const shownCampaigns = campaigns.filter((c) => {
+  const shownCampaigns = (campaigns ?? []).filter((c) => {
     switch (statusFilter) {
       case 'running':
         return c.running;
@@ -372,30 +409,71 @@ export default function DiscountsPage() {
       </div>
 
       <div className="flex flex-col gap-2.5">
-        {shownCampaigns.length === 0 && !showForm && (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-            কোনো campaign নেই — “New campaign” দিয়ে প্রথম offer বানান।
+        {campaigns === null ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            {t('Loading…')}
           </div>
+        ) : (
+          shownCampaigns.length === 0 &&
+          !showForm && (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+              {t('No campaigns yet — create your first offer.')}
+            </div>
+          )
         )}
         {shownCampaigns.map((c) => (
           <div
             key={c.id}
             className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
           >
-            <div className="min-w-0">
+            {/* Promo artwork — a picture pulls far more attention than a
+                one-line banner on the storefront. */}
+            {c.bannerImage ? (
+              <div className="relative flex-none">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={c.bannerImage}
+                  alt={c.name}
+                  className="h-14 w-24 rounded-lg object-cover"
+                />
+                <button
+                  onClick={() => removePromo(c.id)}
+                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white"
+                  aria-label={t('Remove')}
+                >
+                  <XIcon size={11} strokeWidth={3} stroke="#ffffff" />
+                </button>
+              </div>
+            ) : (
+              <label className="flex h-14 w-24 flex-none cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-slate-300 text-[10px] font-medium text-slate-400 hover:border-blue-400 hover:text-blue-500">
+                <PlusIcon size={14} />
+                {t('Promo image')}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void uploadPromo(c.id, f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            )}
+            <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 font-semibold">
                 {c.name}
                 {c.running ? (
                   <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-700">
-                    Running
+                    {t('Running')}
                   </span>
                 ) : c.active ? (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
-                    Scheduled/ended
+                    {t('Scheduled')}
                   </span>
                 ) : (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-400">
-                    Off
+                    {t('Off')}
                   </span>
                 )}
               </p>
@@ -403,8 +481,8 @@ export default function DiscountsPage() {
                 {c.type === 'percent' ? `${c.value}% off` : `${formatTaka(c.value)} off`} ·{' '}
                 {c.categories.length || c.productIds.length
                   ? [...c.categories, ...(c.productIds.length ? [`${c.productIds.length} product`] : [])].join(', ')
-                  : 'সব product'}{' '}
-                · {c.startsAt.slice(0, 10)} → {c.endsAt.slice(0, 10)}
+                  : t('All products')}{' '}
+                · {formatDate(c.startsAt)} → {formatDate(c.endsAt)}
               </p>
             </div>
             <div className="flex flex-none gap-3 text-sm font-medium">

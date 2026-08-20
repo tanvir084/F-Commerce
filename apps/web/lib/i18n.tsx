@@ -22,6 +22,12 @@ const LANG_KEY = 'fc_lang';
 const BN: Record<string, string> = {
   // ---- sidebar / chrome ----------------------------------------------------
   'Seller dashboard': 'বিক্রেতার dashboard',
+  Catalogue: 'ক্যাটালগ',
+  Selling: 'বিক্রি',
+  Storefront: 'দোকান',
+  'AI tools': 'AI টুল',
+  Shop: 'দোকান সেটিংস',
+  new: 'নতুন',
   Products: 'পণ্য',
   Orders: 'অর্ডার',
   'Sales report': 'বিক্রির রিপোর্ট',
@@ -42,6 +48,7 @@ const BN: Record<string, string> = {
   'Saving…': 'সেভ হচ্ছে…',
   'Saved ✓': 'সেভ হয়েছে ✓',
   'Copied ✓': 'কপি হয়েছে ✓',
+  Copied: 'কপি হয়েছে',
   Edit: 'এডিট',
   Delete: 'মুছুন',
   Close: 'বন্ধ',
@@ -163,6 +170,77 @@ const BN: Record<string, string> = {
   'Pathao rejected the credentials — check them': 'Pathao credential গুলো নেয়নি — আবার দেখুন',
   'Pick the recipient city and zone for Pathao': 'Pathao-র জন্য ক্রেতার city ও zone বাছুন',
   'Warranty void conditions': 'যেসব ক্ষেত্রে warranty প্রযোজ্য নয়',
+  Blocked: 'Blocked',
+  Block: 'Block',
+  Unblock: 'Unblock',
+  'Block this buyer from placing new online orders?':
+    'এই ক্রেতাকে নতুন online order দেওয়া থেকে block করবেন?',
+  'Could not update the blocklist': 'Blocklist আপডেট করা যায়নি',
+  'Blocked buyers': 'Blocked ক্রেতা',
+  'No blocked buyers': 'কেউ block করা নেই',
+  'Blocked buyers cannot place new orders from your storefront. Their old orders stay untouched.':
+    'Block করা ক্রেতা storefront থেকে নতুন order দিতে পারবে না। পুরনো order ঠিক থাকবে।',
+  'Enter a valid BD mobile number (01XXXXXXXXX)': 'সঠিক mobile নম্বর দিন (01XXXXXXXXX)',
+  'Could not place this order online — please call the shop':
+    'Online order নেওয়া যায়নি — দোকানে call করুন',
+  'Too many order requests — try again in a minute':
+    'অনেকবার চেষ্টা হয়েছে — এক মিনিট পরে আবার চেষ্টা করুন',
+  'Reason (optional)': 'কারণ (ঐচ্ছিক)',
+  'Delete this campaign?': 'এই campaign মুছে ফেলবেন?',
+  'All products': 'সব product',
+  'Shop banner': 'দোকানের banner',
+  'Show shop name on the banner': 'Banner-এর উপর দোকানের নাম দেখান',
+  'A cover image is far more eye-catching than a plain header.':
+    'সাধারণ header-এর চেয়ে banner ছবি অনেক বেশি চোখে পড়ে।',
+  'Upload banner (JPEG/PNG, max 5 MB)': 'Banner upload করুন (JPEG/PNG, সর্বোচ্চ ৫ MB)',
+  'Uploading…': 'Upload হচ্ছে…',
+  Remove: 'সরান',
+  'Storefront notice': 'দোকানের নোটিশ',
+  Showing: 'দেখাচ্ছে',
+  Hidden: 'লুকানো',
+  Info: 'তথ্য',
+  'Good news': 'সুখবর',
+  Attention: 'জরুরি',
+  'e.g. ঈদের ছুটিতে delivery ২ দিন দেরি হতে পারে':
+    'যেমন: ঈদের ছুটিতে delivery ২ দিন দেরি হতে পারে',
+  'Promo image': 'Promo ছবি',
+  'Add a promo image': 'Promo ছবি যোগ করুন',
+  'Could not load policies — is the API running?':
+    'Policy লোড করা যায়নি — API চালু আছে তো?',
+  'Delete this policy?': 'এই policy মুছে ফেলবেন?',
+  'Delivery terms, advance payment rules, service scope — the inbox assistant answers buyer questions from these entries.':
+    'Delivery-র নিয়ম, advance payment, service-এর সীমা — inbox assistant এই তথ্য থেকেই ক্রেতার প্রশ্নের উত্তর দেয়।',
+  'Based on orders from the last 90 days': 'শেষ ৯০ দিনের order থেকে হিসাব',
+  'Sales today': 'আজকের বিক্রি',
+  'This month': 'এ মাসে',
+  'more than last month': 'গত মাস থেকে বেশি',
+  'less than last month': 'গত মাস থেকে কম',
+  'Orders (this month)': 'Order (এ মাসে)',
+  'COD pending': 'COD বাকি',
+  'on the way': 'পথে',
+  'Weekly sales': 'সাপ্তাহিক বিক্রি',
+  'No orders yet — the chart appears once you add your first order.':
+    'এখনো কোনো order নেই — প্রথম order যোগ করলে chart এখানে আসবে।',
+  'Best sellers (90 days)': 'Best sellers (৯০ দিন)',
+  'No sales yet.': 'এখনো বিক্রি নেই।',
+  'What buyers asked for — but you did not stock':
+    'ক্রেতারা যা খুঁজেছে — কিন্তু ছিল না',
+  'Unanswered assistant questions (30 days) — a sourcing signal':
+    'Assistant-এ উত্তরহীন প্রশ্ন (৩০ দিন) — sourcing-এর signal',
+  'Every question was answered': 'সব প্রশ্নের উত্তর দেওয়া গেছে',
+  storefront: 'storefront',
+  'No orders yet': 'এখনো কোনো order নেই',
+  'No orders match this filter': 'এই filter-এ কোনো order নেই',
+  'No campaigns yet — create your first offer.':
+    'এখনো কোনো campaign নেই — প্রথম offer বানান।',
+  'Could not load the run': 'Run লোড করা যায়নি',
+  'Too many requests — please wait a moment': 'অনেকগুলো request — একটু পরে চেষ্টা করুন',
+  'Something went wrong — please try again': 'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন',
+  custom: 'custom',
+  'blank = product default': 'ফাঁকা রাখলে product-এর default',
+  'Attach an image file': 'একটি ছবি দিন',
+  'Invalid _id': 'ভুল id',
+  'That record already exists': 'এই record আগে থেকেই আছে',
   'One rule per line — shown on every QR verification page. Clear all lines to hide the block.':
     'প্রতি লাইনে একটি নিয়ম — প্রতিটি QR verification পেজে দেখাবে। সব লাইন মুছলে block-টি দেখাবে না।',
 
@@ -176,13 +254,13 @@ const BN: Record<string, string> = {
 
   // ---- assistant / generator ----------------------------------------------
   'Get answer': 'উত্তর নিন',
-  '■ Stop': '■ থামুন',
-  '📋 Copy': '📋 কপি',
-  '📋 Copy post': '📋 পোস্ট কপি',
-  '📋 Copy comment': '📋 কমেন্ট কপি',
+  Stop: 'থামুন',
+  Copy: 'কপি',
+  'Copy post': 'পোস্ট কপি',
+  'Copy comment': 'কমেন্ট কপি',
   Generate: 'তৈরি করুন',
   'Generate post': 'পোস্ট তৈরি করুন',
-  '↻ Regenerate': '↻ আবার লিখুন',
+  Regenerate: 'আবার লিখুন',
   Sources: 'Sources',
   Answer: 'উত্তর',
 

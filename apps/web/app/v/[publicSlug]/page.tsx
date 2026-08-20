@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getVerification } from '@/lib/public-api';
 import { toBengaliDigits } from '@/lib/format';
-import { PhoneIcon, ShieldCheckIcon } from '@/components/icons';
+import { PhoneIcon, ShieldCheckIcon, XIcon } from '@/components/icons';
 
 interface Props {
   params: Promise<{ publicSlug: string }>;
@@ -21,7 +21,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const dateFmt = new Intl.DateTimeFormat('bn-BD', { dateStyle: 'long' });
 
 function formatDate(iso: string | null): string {
-  return iso ? dateFmt.format(new Date(iso)) : '—';
+  if (!iso) return '—';
+  const date = new Date(iso);
+  // Intl throws RangeError on an invalid date — this page is printed on a
+  // QR sticker, it must render whatever the data looks like.
+  return Number.isNaN(date.getTime()) ? '—' : dateFmt.format(date);
 }
 
 const GRADE_MEANINGS: Record<string, string> = {
@@ -47,14 +51,18 @@ export default async function VerificationPage({ params }: Props) {
     unit.healthPercent >= 90 ? '#22c55e' : unit.healthPercent >= 70 ? '#f59e0b' : '#ef4444';
   const ringDash = (RING_CIRCUMFERENCE * unit.healthPercent) / 100;
 
+  const warrantyEndDate = unit.warrantyEnd ? new Date(unit.warrantyEnd) : null;
   const warrantyActive =
-    unit.warrantyEnd !== null && new Date(unit.warrantyEnd) >= new Date();
+    warrantyEndDate !== null &&
+    !Number.isNaN(warrantyEndDate.getTime()) &&
+    warrantyEndDate >= new Date();
   // Progress of the warranty period, for the timeline dot.
   let progress = 0;
   if (unit.warrantyStart && unit.warrantyEnd) {
     const start = new Date(unit.warrantyStart).getTime();
     const end = new Date(unit.warrantyEnd).getTime();
-    progress = Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100));
+    const ratio = ((Date.now() - start) / (end - start)) * 100;
+    progress = Number.isFinite(ratio) ? Math.min(100, Math.max(0, ratio)) : 0;
   }
 
   return (
@@ -242,7 +250,7 @@ export default async function VerificationPage({ params }: Props) {
                 <ul className="mt-1.5 flex flex-col gap-1.5 rounded-xl border border-red-100 bg-red-50/60 px-3.5 py-3">
                   {exclusions.map((rule, i) => (
                     <li key={i} className="flex gap-2 text-[12px] leading-[18px] text-slate-700">
-                      <span className="mt-px flex-none text-red-500">✕</span>
+                      <XIcon size={13} strokeWidth={2.6} stroke="#ef4444" className="mt-0.5 flex-none" />
                       {rule}
                     </li>
                   ))}

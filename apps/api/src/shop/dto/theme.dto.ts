@@ -42,6 +42,10 @@ class ThemeSectionDto {
 
 /** Full theme replacement — the editor always sends the complete object. */
 export class ThemeDto {
+  @IsOptional()
+  @IsBoolean()
+  showNameOnBanner?: boolean;
+
   @IsIn(THEME_PRESETS)
   preset: ThemePreset;
 

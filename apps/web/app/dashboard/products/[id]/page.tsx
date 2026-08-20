@@ -41,7 +41,12 @@ export default function EditProductPage() {
     if (!confirm(`Delete "${product?.name}"? It will disappear from the catalogue.`)) {
       return;
     }
-    await api(`/products/${id}`, { method: 'DELETE' });
+    try {
+      await api(`/products/${id}`, { method: 'DELETE' });
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
+      return;
+    }
     router.push('/dashboard/products');
   }
 

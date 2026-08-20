@@ -5,6 +5,14 @@ import { useT } from '@/lib/i18n';
 import { api, ApiError, revalidateStorefront } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha } from '@/lib/format';
 
+interface BlockedBuyer {
+  id: string;
+  phone: string;
+  buyerName: string | null;
+  reason: string | null;
+  createdAt: string;
+}
+
 interface ShopSettings {
   id: string;
   name: { bn: string; en: string };
@@ -39,6 +47,16 @@ export default function SettingsPage() {
   const [pt, setPt] = useState({ clientId: '', clientSecret: '', username: '', password: '', storeId: '' });
   const [ptStatus, setPtStatus] = useState<string | null>(null);
   const [ptBusy, setPtBusy] = useState(false);
+  const [blocked, setBlocked] = useState<BlockedBuyer[]>([]);
+  const [blockPhone, setBlockPhone] = useState('');
+  const [blockReason, setBlockReason] = useState('');
+  const [blockError, setBlockError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<BlockedBuyer[]>('/blocklist')
+      .then(setBlocked)
+      .catch(() => setBlocked([]));
+  }, []);
 
   useEffect(() => {
     api<ShopSettings>('/shops/me')
@@ -155,6 +173,35 @@ export default function SettingsPage() {
       setPtStatus(err instanceof ApiError ? t(err.message) : t('Could not save'));
     } finally {
       setPtBusy(false);
+    }
+  }
+
+  async function addBlock() {
+    setBlockError(null);
+    try {
+      await api('/blocklist', {
+        method: 'POST',
+        body: { phone: blockPhone.trim(), reason: blockReason.trim() || undefined },
+      });
+      setBlockPhone('');
+      setBlockReason('');
+      setBlocked(await api<BlockedBuyer[]>('/blocklist'));
+    } catch (err) {
+      setBlockError(
+        err instanceof ApiError ? t(err.message) : t('Could not update the blocklist'),
+      );
+    }
+  }
+
+  async function removeBlock(id: string) {
+    setBlockError(null);
+    try {
+      await api(`/blocklist/${id}`, { method: 'DELETE' });
+      setBlocked((rows) => rows.filter((r) => r.id !== id));
+    } catch (err) {
+      setBlockError(
+        err instanceof ApiError ? t(err.message) : t('Could not update the blocklist'),
+      );
     }
   }
 
@@ -410,6 +457,64 @@ export default function SettingsPage() {
             {t('Test connection')}
           </button>
         </div>
+      </section>
+
+      {/* Blocked buyers */}
+      <section className="mt-6 rounded-xl border border-gray-200 bg-white p-6">
+        <h2 className="font-semibold">{t('Blocked buyers')}</h2>
+        <p className="mb-4 text-sm text-gray-500">
+          {t(
+            'Blocked buyers cannot place new orders from your storefront. Their old orders stay untouched.',
+          )}
+        </p>
+
+        {blockError && (
+          <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            {blockError}
+          </p>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <input
+            value={blockPhone}
+            onChange={(e) => setBlockPhone(e.target.value)}
+            placeholder="01XXXXXXXXX"
+            className={`${field} w-44`}
+          />
+          <input
+            value={blockReason}
+            onChange={(e) => setBlockReason(e.target.value)}
+            placeholder={t('Reason (optional)')}
+            className={`${field} w-64`}
+          />
+          <button
+            onClick={addBlock}
+            disabled={!blockPhone.trim()}
+            className="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+          >
+            {t('Block')}
+          </button>
+        </div>
+
+        {blocked.length === 0 ? (
+          <p className="mt-4 text-sm text-gray-400">{t('No blocked buyers')}</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-gray-100">
+            {blocked.map((b) => (
+              <li key={b.id} className="flex items-center gap-3 py-2.5 text-sm">
+                <span className="font-mono font-semibold">{b.phone}</span>
+                {b.buyerName && <span className="text-gray-600">{b.buyerName}</span>}
+                {b.reason && <span className="text-gray-400">· {b.reason}</span>}
+                <button
+                  onClick={() => removeBlock(b.id)}
+                  className="ml-auto font-medium text-blue-600 hover:underline"
+                >
+                  {t('Unblock')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { api, ApiError } from '@/lib/api';
+import { CheckIcon, XIcon } from '@/components/icons';
 
 interface DatasetInfo {
   file: string;
@@ -95,7 +96,11 @@ export default function EvalsPage() {
   }
 
   async function openRun(id: string) {
-    setSelected(await api<RunDetail>(`/evals/runs/${id}`));
+    try {
+      setSelected(await api<RunDetail>(`/evals/runs/${id}`));
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not load the run'));
+    }
   }
 
   return (
@@ -166,12 +171,12 @@ export default function EvalsPage() {
                 <td className="px-4 py-3">
                   {run.status === 'running' ? (
                     <span className="text-blue-600">
-                      {run.progress.done}/{run.progress.total}…
+                      {run.progress?.done ?? 0}/{run.progress?.total ?? 0}…
                     </span>
                   ) : run.status === 'failed' ? (
                     <span className="text-red-600">failed</span>
                   ) : (
-                    `${run.progress.total} cases`
+                    `${run.progress?.total ?? 0} cases`
                   )}
                 </td>
                 <td className="px-4 py-3">
@@ -211,7 +216,7 @@ export default function EvalsPage() {
             </p>
           )}
           <div className="space-y-2">
-            {selected.cases.map((c) => (
+            {(selected.cases ?? []).map((c) => (
               <CaseRow key={c.id} result={c} />
             ))}
           </div>
@@ -253,7 +258,14 @@ function CaseRow({ result }: { result: CaseResult }) {
         className="flex w-full items-center justify-between gap-3 p-3 text-left"
       >
         <span className="text-sm">
-          {result.passed ? '✅' : '❌'} {result.question}
+          <span className="mr-1 inline-flex align-[-2px]">
+            {result.passed ? (
+              <CheckIcon size={14} strokeWidth={3} stroke="#16a34a" />
+            ) : (
+              <XIcon size={14} strokeWidth={3} stroke="#dc2626" />
+            )}
+          </span>
+          {result.question}
         </span>
         <span className="flex flex-none gap-1">
           {Object.entries(result.checks)

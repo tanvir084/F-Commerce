@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import type { ThemeLang } from '@/lib/theme';
+import { MapPinIcon, MinusIcon, PlusIcon } from '@/components/icons';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 const MAX_QTY = 20;
@@ -90,6 +91,7 @@ export function OrderForm({
       );
       const body = await res.json().catch(() => null);
       if (!res.ok) {
+        if (res.status === 403) return setError(S.blockedNotice);
         const msg: string = Array.isArray(body?.message)
           ? body.message.join(' ')
           : (body?.message ?? '');
@@ -101,7 +103,13 @@ export function OrderForm({
         else setError(S.orderFailed);
         return;
       }
-      setDone({ orderId: body.orderId, codDuePoisha: body.codDuePoisha });
+      if (!body?.orderId) {
+        // The order may well have been created; never crash the page on the
+        // way to the confirmation screen.
+        setError(S.orderMaybePlaced);
+        return;
+      }
+      setDone({ orderId: body.orderId, codDuePoisha: body.codDuePoisha ?? 0 });
     } catch {
       setError(S.orderFailed);
     } finally {
@@ -118,7 +126,7 @@ export function OrderForm({
           <p className="flex justify-between">
             <span className="text-slate-500">{S.orderIdLabel}</span>
             <span className="font-mono font-semibold">
-              #{done.orderId.slice(-6).toUpperCase()}
+              #{(done.orderId ?? '').slice(-6).toUpperCase() || '—'}
             </span>
           </p>
           <p className="mt-1.5 flex justify-between">
@@ -149,19 +157,19 @@ export function OrderForm({
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
-              className="h-7 w-7 rounded-lg text-lg font-bold text-slate-600 hover:bg-slate-100"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
               aria-label="Decrease quantity"
             >
-              −
+              <MinusIcon size={15} strokeWidth={2.5} />
             </button>
             <span className="w-8 text-center text-sm font-bold">{nIn(lang, qty)}</span>
             <button
               type="button"
               onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
-              className="h-7 w-7 rounded-lg text-lg font-bold text-slate-600 hover:bg-slate-100"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
               aria-label="Increase quantity"
             >
-              +
+              <PlusIcon size={15} strokeWidth={2.5} />
             </button>
           </div>
         </div>
@@ -247,8 +255,9 @@ export function OrderForm({
           </>
         ) : (
           pickupPoint && (
-            <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[13px] text-slate-600">
-              📍 {pickupPoint}
+            <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[13px] text-slate-600">
+              <MapPinIcon size={14} stroke="#64748b" />
+              {pickupPoint}
             </p>
           )
         )}

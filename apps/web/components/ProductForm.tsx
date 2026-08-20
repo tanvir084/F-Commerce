@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ApiError } from '@/lib/api';
-import { poishaToTakaInput, takaInputToPoisha } from '@/lib/format';
+import { poishaToTakaInput, takaInputToPoisha, toInt } from '@/lib/format';
 import type { Product, ProductCondition, Spec } from '@/lib/types';
 
 export interface ProductFormValues {
@@ -66,14 +66,17 @@ export function ProductForm({
         category: category.trim(),
         condition,
         pricePoisha: takaInputToPoisha(priceTaka),
-        stock: parseInt(stock, 10),
-        warrantyMonths: parseInt(warrantyMonths, 10) || 0,
+        stock: toInt(stock, 0),
+        warrantyMonths: toInt(warrantyMonths, 0),
         warrantyNotes: warrantyNotes.trim() || undefined,
         pickupDiscountPoisha: takaInputToPoisha(pickupDiscountTaka || '0'),
         specs: specs.filter((s) => s.label.trim() && s.value.trim()),
       });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reach the API');
+    } finally {
+      // Must run on success too: the edit page stays mounted, and leaving
+      // busy=true would disable the form until a full reload.
       setBusy(false);
     }
   }

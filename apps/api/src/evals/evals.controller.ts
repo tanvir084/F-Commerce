@@ -7,6 +7,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { EvalsService } from './evals.service';
@@ -20,6 +21,8 @@ class StartRunDto {
   limit?: number;
 }
 
+// A full eval run is heavy; a handful per hour is plenty.
+@Throttle({ default: { limit: 10, ttl: 60_000 } })
 @Controller('evals')
 @UseGuards(JwtAuthGuard)
 export class EvalsController {

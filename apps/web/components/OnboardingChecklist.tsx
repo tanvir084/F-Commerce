@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { CheckIcon } from '@/components/icons';
 
 interface ShopMe {
   slug: string;
@@ -60,7 +61,7 @@ export function OnboardingChecklist({ productCount }: { productCount: number }) 
       <div className="mb-5 flex items-start justify-between">
         <div>
           <h2 className="text-base font-bold">
-            {allDone ? '🎉 আপনার দোকান live!' : 'শুরু করুন — ৩টি ধাপ'}
+            {allDone ? 'আপনার দোকান live!' : 'শুরু করুন — ৩টি ধাপ'}
           </h2>
           <p className="mt-1 text-sm text-gray-600">
             {allDone
@@ -83,7 +84,14 @@ export function OnboardingChecklist({ productCount }: { productCount: number }) 
         {steps.map((step, i) => (
           <li key={i} className="flex items-center justify-between gap-3 text-sm">
             <span className={step.done ? 'text-gray-400 line-through' : ''}>
-              {step.done ? '✅' : `${i + 1}.`} {step.label}
+              <span className="mr-1.5 inline-flex align-[-2px]">
+                {step.done ? (
+                  <CheckIcon size={14} strokeWidth={3} stroke="#16a34a" />
+                ) : (
+                  <span className="text-slate-400">{i + 1}.</span>
+                )}
+              </span>
+              {step.label}
             </span>
             {step.external ? (
               <a

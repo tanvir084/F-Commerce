@@ -6,6 +6,12 @@ import Link from 'next/link';
 import { useT } from '@/lib/i18n';
 import { api, setToken, ApiError } from '@/lib/api';
 import type { AuthResult } from '@/lib/types';
+import {
+  ChatIcon,
+  PackageIcon,
+  PaletteIcon,
+  ShieldCheckIcon,
+} from '@/components/icons';
 
 const field =
   'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none';
@@ -52,18 +58,17 @@ export default function LoginPage() {
             <span className="text-amber-400">catalogue থেকে courier</span> পর্যন্ত
           </h2>
           <ul className="mt-6 flex flex-col gap-3 text-sm text-slate-300">
-            <li className="flex items-center gap-2.5">
-              <span>🏬</span> Storefront + buyer order page
-            </li>
-            <li className="flex items-center gap-2.5">
-              <span>✅</span> QR verification trust layer
-            </li>
-            <li className="flex items-center gap-2.5">
-              <span>🤖</span> AI inbox assistant ও post generator
-            </li>
-            <li className="flex items-center gap-2.5">
-              <span>📦</span> COD হিসাব, fraud check, courier booking
-            </li>
+            {[
+              { Icon: PaletteIcon, text: 'Storefront + buyer order page' },
+              { Icon: ShieldCheckIcon, text: 'QR verification trust layer' },
+              { Icon: ChatIcon, text: 'AI inbox assistant ও post generator' },
+              { Icon: PackageIcon, text: 'COD হিসাব, fraud check, courier booking' },
+            ].map(({ Icon, text }) => (
+              <li key={text} className="flex items-center gap-3">
+                <Icon size={16} stroke="#fbbf24" />
+                {text}
+              </li>
+            ))}
           </ul>
         </div>
         <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-600">

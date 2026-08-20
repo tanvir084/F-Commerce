@@ -10,6 +10,7 @@ import {
 } from '@/lib/storefront-i18n';
 import { SortSelect } from '@/components/SortSelect';
 import {
+  AlertIcon,
   GiftIcon,
   ListIcon,
   MapPinIcon,
@@ -19,6 +20,13 @@ import {
   ShieldIcon,
   TruckIcon,
 } from '@/components/icons';
+
+/** Notice colours by tone — readable on both light and dark presets. */
+const NOTICE_TONES: Record<'info' | 'success' | 'warning', React.CSSProperties> = {
+  info: { background: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' },
+  success: { background: '#f0fdf4', borderColor: '#bbf7d0', color: '#15803d' },
+  warning: { background: '#fffbeb', borderColor: '#fde68a', color: '#b45309' },
+};
 
 interface Props {
   params: Promise<{ shopSlug: string }>;
@@ -98,6 +106,10 @@ export default async function ShopPage({ params, searchParams }: Props) {
     { key: 'price-desc', label: S.sortPriceDesc, url: buildUrl(category, 'price-desc') },
   ];
 
+  const cover = shop.bannerImage ?? null;
+  const promo = shop.promo ?? (shop.activeBanner ? { text: shop.activeBanner, image: null } : null);
+  const notice = shop.notice ?? null;
+
   const sections = theme.sections.filter((s) => s.visible);
   const [courierPre, courierMid, courierPost] = S.courierLine('', '');
 
@@ -106,35 +118,100 @@ export default async function ShopPage({ params, searchParams }: Props) {
       className="mx-auto max-w-3xl sm:my-8 sm:overflow-hidden sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl"
       style={{ background: palette.pageBg }}
     >
-      {/* Identity band — always first */}
+      {/* Identity band — always first. A cover image leads when the seller
+          uploads one; the name sits on a scrim so it stays readable. */}
       <header
-        className="px-6 pb-7 pt-10"
-        style={{
-          background: palette.header,
-          color: palette.headerText,
-          borderBottom: theme.preset === 'minimal' ? '1px solid #e2e8f0' : 'none',
-        }}
+        className={cover ? 'relative' : 'px-6 pb-7 pt-10'}
+        style={
+          cover
+            ? undefined
+            : {
+                background: palette.header,
+                color: palette.headerText,
+                borderBottom: theme.preset === 'minimal' ? '1px solid #e2e8f0' : 'none',
+              }
+        }
       >
-        <div className="flex items-center gap-4">
-          <div
-            className="font-baloo flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-[26px] font-bold"
-            style={{ background: accent, color: accentText }}
-          >
-            {monogram(shop.name.bn)}
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <h1 className="font-baloo text-[28px] font-bold leading-9">{shop.name.bn}</h1>
-            <p
-              className="font-grotesk text-xs uppercase tracking-[0.14em]"
-              style={{ color: palette.headerSubText }}
-            >
-              {shop.name.en}
-              {shop.pickupPoint ? ` · ${shop.pickupPoint.split(',').pop()?.trim()}` : ''}
-            </p>
-          </div>
-        </div>
+        {cover ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={cover}
+              alt={shop.name.bn}
+              className="h-48 w-full object-cover sm:h-60"
+            />
+            {/* Most sellers put their name in the artwork itself, so the
+                overlay is opt-in from the design editor. */}
+            {theme.showNameOnBanner && (
+              <>
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(15,23,42,0.05) 40%, rgba(15,23,42,0.80) 100%)',
+                  }}
+                />
+                <div className="absolute inset-x-0 bottom-0 px-5 pb-4 text-white">
+                  <h1 className="font-baloo text-[26px] font-bold leading-8 drop-shadow-sm">
+                    {shop.name.bn}
+                  </h1>
+                  <p className="font-grotesk text-xs uppercase tracking-[0.14em] text-white/80">
+                    {shop.name.en}
+                    {shop.pickupPoint ? ` · ${shop.pickupPoint.split(',').pop()?.trim()}` : ''}
+                  </p>
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-4">
+              <div
+                className="font-baloo flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-[26px] font-bold"
+                style={{ background: accent, color: accentText }}
+              >
+                {monogram(shop.name.bn)}
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <h1 className="font-baloo text-[28px] font-bold leading-9">{shop.name.bn}</h1>
+                <p
+                  className="font-grotesk text-xs uppercase tracking-[0.14em]"
+                  style={{ color: palette.headerSubText }}
+                >
+                  {shop.name.en}
+                  {shop.pickupPoint ? ` · ${shop.pickupPoint.split(',').pop()?.trim()}` : ''}
+                </p>
+              </div>
+            </div>
 
-        <div className="mt-6 flex gap-2.5">
+            <div className="mt-6 flex gap-2.5">
+              <a
+                href={`tel:${shop.contactPhone}`}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold"
+                style={{ background: accent, color: accentText }}
+              >
+                <PhoneIcon size={15} strokeWidth={2.2} stroke={accentText} />
+                {shop.contactPhone}
+              </a>
+              <Link
+                href={`/s/${shop.slug}/prices`}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold"
+                style={{
+                  border: `1px solid ${palette.outlineBtnBorder}`,
+                  color: palette.outlineBtnText,
+                }}
+              >
+                <ListIcon size={15} stroke={palette.outlineBtnText} />
+                {S.priceList}
+              </Link>
+            </div>
+          </>
+        )}
+      </header>
+
+      {/* With a cover, the contact row sits on the page below the artwork. */}
+      {cover && (
+        <div className="flex gap-2.5 px-4 pt-4">
           <a
             href={`tel:${shop.contactPhone}`}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold"
@@ -145,25 +222,65 @@ export default async function ShopPage({ params, searchParams }: Props) {
           </a>
           <Link
             href={`/s/${shop.slug}/prices`}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold"
-            style={{
-              border: `1px solid ${palette.outlineBtnBorder}`,
-              color: palette.outlineBtnText,
-            }}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700"
           >
-            <ListIcon size={15} stroke={palette.outlineBtnText} />
+            <ListIcon size={15} stroke="#334155" />
             {S.priceList}
           </Link>
         </div>
-      </header>
+      )}
 
-      {shop.activeBanner && (
-        <div
-          className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold"
-          style={{ background: accent, color: accentText }}
-        >
-          <GiftIcon size={14} stroke={accentText} strokeWidth={2.2} />
-          {shop.activeBanner}
+      {promo && (promo.image || promo.text) && (
+        <div className="px-4 pt-4">
+          {promo.image ? (
+            <div className="relative overflow-hidden rounded-2xl shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={promo.image}
+                alt={promo.text ?? 'Offer'}
+                className="h-44 w-full object-cover sm:h-52"
+              />
+              {promo.text && (
+                <p
+                  className="absolute inset-x-0 bottom-0 flex items-center gap-2.5 px-4 py-3 text-[15px] font-bold leading-6 text-white"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.82) 100%)',
+                  }}
+                >
+                  <GiftIcon size={18} stroke="#ffffff" strokeWidth={2.2} className="flex-none" />
+                  {promo.text}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div
+              className="overflow-hidden rounded-2xl shadow-sm"
+              style={{ background: accent, color: accentText }}
+            >
+              <p className="flex items-center gap-2.5 px-4 py-3.5 text-[15px] font-bold leading-6">
+                <GiftIcon size={19} stroke={accentText} strokeWidth={2.2} className="flex-none" />
+                {promo.text}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {notice && (
+        <div className="px-4 pt-3">
+          <div
+            className="flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-[13px] font-medium leading-5"
+            style={NOTICE_TONES[notice.tone]}
+          >
+            <AlertIcon
+              size={16}
+              strokeWidth={2.2}
+              stroke={NOTICE_TONES[notice.tone].color}
+              className="mt-px flex-none"
+            />
+            {notice.text}
+          </div>
         </div>
       )}
 

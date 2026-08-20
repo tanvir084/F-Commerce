@@ -42,9 +42,14 @@ export class ShopRepository {
     return this.model.find({}, { slug: 1, updatedAt: 1 }).exec();
   }
 
+  /**
+   * Settings patch. Typed as a partial Shop (minus the immutable slug) so
+   * newer fields — banner, notice, courier keys — need no signature churn;
+   * every caller validates its DTO first.
+   */
   updateById(
     shopId: ShopId,
-    patch: Partial<CreateShopInput>,
+    patch: Partial<Omit<Shop, 'slug' | 'theme'>> & { theme?: unknown },
   ): Promise<ShopDocument | null> {
     return this.model
       .findOneAndUpdate({ _id: shopId }, { $set: patch }, {

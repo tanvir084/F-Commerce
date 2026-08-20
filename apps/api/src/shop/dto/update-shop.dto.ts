@@ -2,6 +2,8 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsObject,
@@ -55,6 +57,19 @@ class PathaoDto {
   storeId: number;
 }
 
+class NoticeDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  text: string;
+
+  @IsIn(['info', 'success', 'warning'])
+  tone: 'info' | 'success' | 'warning';
+
+  @IsBoolean()
+  active: boolean;
+}
+
 class CourierFeesDto {
   /** Integer poisha — ৳80 is sent as 8000. */
   @IsInt()
@@ -99,6 +114,13 @@ export class UpdateShopDto {
   @IsString({ each: true })
   @MaxLength(200, { each: true })
   warrantyExclusions?: string[];
+
+  /** null clears the standing shop notice. */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NoticeDto)
+  notice?: NoticeDto | null;
 
   /** null disconnects Steadfast. */
   @IsOptional()

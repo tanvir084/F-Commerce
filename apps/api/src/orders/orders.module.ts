@@ -5,12 +5,13 @@ import { EngineModule } from '../engine/engine.module';
 import { FraudModule } from '../fraud/fraud.module';
 import { CourierModule } from '../courier/courier.module';
 import { OrdersService } from './orders.service';
-import { OrdersController } from './orders.controller';
+import { BlocklistService } from './blocklist.service';
+import { BlocklistController, OrdersController } from './orders.controller';
 
 @Module({
   imports: [DatabaseModule, AuthModule, EngineModule, FraudModule, CourierModule],
-  controllers: [OrdersController],
-  providers: [OrdersService],
-  exports: [OrdersService],
+  controllers: [OrdersController, BlocklistController],
+  providers: [OrdersService, BlocklistService],
+  exports: [OrdersService, BlocklistService],
 })
 export class OrdersModule {}

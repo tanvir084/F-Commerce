@@ -30,6 +30,15 @@ export class OrderRepository {
       .exec();
   }
 
+  /** Recent orders from one phone (newest first). */
+  findByPhone(shopId: ShopId, phone: string, limit = 20): Promise<OrderDocument[]> {
+    return this.model
+      .find({ shopId, buyerPhone: phone })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .exec();
+  }
+
   /** Lean phone+status rows for fraud signals (optionally one phone). */
   phoneHistory(
     shopId: ShopId,

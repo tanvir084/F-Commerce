@@ -25,6 +25,7 @@ import {
   CourierRegistry,
 } from '../courier/courier-provider.interface';
 import { PhoneStats, riskLevel } from './fraud.util';
+import { BlocklistService } from './blocklist.service';
 import {
   isValidBdPhone,
   matchProduct,
@@ -45,6 +46,7 @@ export class OrdersService {
     @Optional() @Inject(ENGINE) private readonly engine: Engine | null,
     private readonly shops: ShopRepository,
     @Inject(COURIER_PROVIDERS) private readonly couriers: CourierRegistry,
+    private readonly blocklist: BlocklistService,
   ) {}
 
   async create(shopId: string, dto: CreateOrderDto) {
@@ -109,9 +111,10 @@ export class OrdersService {
   async list(shopId: string, status?: OrderStatus) {
     // One pass over the shop's full order history gives every card its
     // per-phone fraud signals without a query per order.
-    const [orders, history] = await Promise.all([
+    const [orders, history, blockedPhones] = await Promise.all([
       this.orders.findAll(shopId, status),
       this.orders.phoneHistory(shopId),
+      this.blocklist.phones(shopId),
     ]);
     const byPhone = new Map<
       string,
@@ -137,7 +140,11 @@ export class OrdersService {
         returned: all.returned - (o.status === 'returned' ? 1 : 0),
         cancelled: all.cancelled - (o.status === 'cancelled' ? 1 : 0),
       };
-      return { ...this.view(o), fraud: { ...prior, risk: riskLevel(prior) } };
+      return {
+        ...this.view(o),
+        fraud: { ...prior, risk: riskLevel(prior) },
+        blocked: blockedPhones.has(o.buyerPhone),
+      };
     });
   }
 
@@ -348,7 +355,8 @@ export class OrdersService {
         ...(dto.status === 'delivered' ? { deliveredAt: new Date() } : {}),
       },
     });
-    return this.view(updated!);
+    if (!updated) throw new NotFoundException('Order not found');
+    return this.view(updated);
   }
 
   /**
@@ -436,7 +444,8 @@ export class OrdersService {
         trackingNote: parcel.trackingCode,
       },
     });
-    return this.view(updated!);
+    if (!updated) throw new NotFoundException('Order not found');
+    return this.view(updated);
   }
 
   private view(o: OrderDocument) {

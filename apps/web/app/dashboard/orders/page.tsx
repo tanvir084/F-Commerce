@@ -3,7 +3,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { api, ApiError } from '@/lib/api';
-import { formatTaka, takaInputToPoisha } from '@/lib/format';
+import { copyText, formatDate, formatTaka, takaInputToPoisha, toInt } from '@/lib/format';
+import {
+  AlertIcon,
+  CameraIcon,
+  CheckIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
+  MapPinIcon,
+  TruckIcon,
+  XIcon,
+} from '@/components/icons';
 import type { Product } from '@/lib/types';
 
 type OrderStatus = 'requested' | 'pending' | 'shipped' | 'delivered' | 'returned' | 'cancelled';
@@ -37,6 +47,7 @@ interface Order {
     cancelled: number;
     risk: 'new' | 'good' | 'watch' | 'high';
   };
+  blocked: boolean;
 }
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
@@ -71,7 +82,8 @@ function RiskBadge({ fraud, t }: { fraud: Order['fraud']; t: (s: string) => stri
     case 'good':
       return (
         <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">
-          ✓ {fraud.delivered} {t('delivered before')}
+          <CheckIcon size={11} strokeWidth={3} className="inline" /> {fraud.delivered}{' '}
+          {t('delivered before')}
         </span>
       );
     case 'watch':
@@ -80,7 +92,8 @@ function RiskBadge({ fraud, t }: { fraud: Order['fraud']; t: (s: string) => stri
           className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700"
           title={`${fraud.priorOrders} orders · ${fraud.delivered} delivered · ${fraud.returned} returned · ${fraud.cancelled} cancelled`}
         >
-          ⚠ {bad} {t('returned/cancelled')}
+          <AlertIcon size={11} strokeWidth={2.5} className="inline" /> {bad}{' '}
+          {t('returned/cancelled')}
         </span>
       );
     case 'high':
@@ -89,7 +102,8 @@ function RiskBadge({ fraud, t }: { fraud: Order['fraud']; t: (s: string) => stri
           className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700"
           title={`${fraud.priorOrders} orders · ${fraud.delivered} delivered · ${fraud.returned} returned · ${fraud.cancelled} cancelled`}
         >
-          ⚠ {t('High risk')} · {bad} {t('returned/cancelled')}
+          <AlertIcon size={11} strokeWidth={2.5} className="inline" /> {t('High risk')} · {bad}{' '}
+          {t('returned/cancelled')}
         </span>
       );
   }
@@ -106,7 +120,9 @@ interface FormLine {
 
 export default function OrdersPage() {
   const { t } = useT();
-  const [orders, setOrders] = useState<Order[]>([]);
+  // null = still loading; [] = genuinely empty. Without the distinction the
+  // page tells a busy seller they have no orders on every refresh.
+  const [orders, setOrders] = useState<Order[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [filter, setFilter] = useState<'' | OrderStatus>('');
   const [search, setSearch] = useState('');
@@ -143,13 +159,15 @@ export default function OrdersPage() {
 
   useEffect(() => {
     refresh(filter);
-    api<Product[]>('/products').then(setProducts).catch(() => {});
+    api<Product[]>('/products')
+      .then(setProducts)
+      .catch(() => setError(t('Could not load products — is the API running?')));
     api<{ steadfastConnected: boolean; pathaoConnected: boolean }>('/shops/me')
       .then((s) => setCouriers({ steadfast: s.steadfastConnected, pathao: s.pathaoConnected }))
       .catch(() => {});
   }, [filter, refresh]);
 
-  const shownOrders = orders
+  const shownOrders = (orders ?? [])
     .filter((o) => {
       if (!search.trim()) return true;
       const q = search.trim().toLowerCase();
@@ -170,7 +188,7 @@ export default function OrdersPage() {
 
   const subtotal = lines.reduce((sum, line) => {
     const p = products.find((x) => x.id === line.productId);
-    return sum + (p ? p.pricePoisha * (parseInt(line.qty, 10) || 0) : 0);
+    return sum + (p ? p.pricePoisha * toInt(line.qty, 0) : 0);
   }, 0);
   const codDue =
     subtotal +
@@ -191,7 +209,7 @@ export default function OrdersPage() {
           channel,
           items: lines
             .filter((l) => l.productId)
-            .map((l) => ({ productId: l.productId, qty: parseInt(l.qty, 10) || 1 })),
+            .map((l) => ({ productId: l.productId, qty: toInt(l.qty, 1) || 1 })),
           courierPoisha: takaInputToPoisha(courierTk || '0'),
           advancePoisha: takaInputToPoisha(advanceTk || '0'),
         },
@@ -248,6 +266,40 @@ export default function OrdersPage() {
     }
   }
 
+  async function toggleBlock(order: Order) {
+    setError(null);
+    try {
+      if (order.blocked) {
+        const list = await api<Array<{ id: string; phone: string }>>('/blocklist');
+        // The API stores normalized numbers; compare on digits only so an
+        // unblock never silently no-ops.
+        const digits = (v: string) => v.replace(/\D/g, '');
+        const row = list.find((b) => digits(b.phone) === digits(order.buyerPhone));
+        if (row) {
+          await api(`/blocklist/${row.id}`, { method: 'DELETE' });
+        } else {
+          setError(t('Could not update the blocklist'));
+          return;
+        }
+      } else {
+        if (
+          !confirm(
+            `${order.buyerPhone} — ${t('Block this buyer from placing new online orders?')}`,
+          )
+        ) {
+          return;
+        }
+        await api('/blocklist', {
+          method: 'POST',
+          body: { phone: order.buyerPhone, buyerName: order.buyerName },
+        });
+      }
+      refresh(filter);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not update the blocklist'));
+    }
+  }
+
   async function bookCourier(order: Order) {
     if (!confirm(t('Book this parcel with Steadfast?'))) return;
     setError(null);
@@ -284,7 +336,9 @@ export default function OrdersPage() {
     if (id) {
       api<Array<{ id: number; name: string }>>(`/shops/me/pathao/cities/${id}/zones`)
         .then(setZones)
-        .catch(() => {});
+        .catch((err) =>
+          setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed')),
+        );
     }
   }
 
@@ -340,7 +394,14 @@ export default function OrdersPage() {
             onClick={() => setShowShot((v) => !v)}
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            {showShot ? t('Close') : `📷 ${t('From screenshot')}`}
+            {showShot ? (
+              t('Close')
+            ) : (
+              <span className="flex items-center gap-1.5">
+                <CameraIcon size={15} />
+                {t('From screenshot')}
+              </span>
+            )}
           </button>
           <button
             onClick={() => setShowForm((v) => !v)}
@@ -473,8 +534,9 @@ export default function OrdersPage() {
                       type="button"
                       onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}
                       className="flex-none rounded-md px-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      aria-label="Remove item"
                     >
-                      ✕
+                      <XIcon size={14} />
                     </button>
                   )}
                 </div>
@@ -553,10 +615,18 @@ export default function OrdersPage() {
       </div>
 
       <div className="flex flex-col gap-2.5">
-        {shownOrders.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-            কোনো order নেই।
+        {orders === null ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            {t('Loading…')}
           </div>
+        ) : (
+          shownOrders.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+              {search.trim() || filter
+                ? t('No orders match this filter')
+                : t('No orders yet')}
+            </div>
+          )
         )}
         {shownOrders.map((o) => (
           <div
@@ -573,31 +643,41 @@ export default function OrdersPage() {
                     {o.buyerPhone}
                   </a>
                   <RiskBadge fraud={o.fraud} t={t} />
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold capitalize ${STATUS_STYLES[o.status]}`}>
+                  {o.blocked && (
+                    <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                      {t('Blocked')}
+                    </span>
+                  )}
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold capitalize ${STATUS_STYLES[o.status] ?? 'bg-slate-100 text-slate-500'}`}>
                     {o.status}
                   </span>
                   {o.source === 'storefront' && (
-                    <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-600">
-                      🌐 storefront
+                    <span className="flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-600">
+                      <GlobeIcon size={11} stroke="#7c3aed" />
+                      {t('storefront')}
                     </span>
                   )}
                   <span className="text-[11px] text-slate-400 capitalize">{o.channel}</span>
                 </p>
                 {o.status === 'requested' && o.address && (
-                  <p className="mt-1 text-[13px] text-slate-600">📍 {o.address}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-600">
+                    <MapPinIcon size={13} stroke="#64748b" />
+                    {o.address}
+                  </p>
                 )}
                 <p className="mt-1 text-[13px] text-slate-600">
                   {o.items.map((i) => `${i.name} ×${i.qty}`).join(' · ')}
                 </p>
                 {o.courierBooking && (
                   <p className="mt-1 flex items-center gap-2 text-xs">
-                    <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono font-semibold text-blue-700">
-                      🚚 {o.courierBooking.trackingCode}
+                    <span className="flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 font-mono font-semibold text-blue-700">
+                      <TruckIcon size={12} stroke="#1d4ed8" />
+                      {o.courierBooking.trackingCode}
                     </span>
                     <button
-                      onClick={() =>
-                        navigator.clipboard.writeText(o.courierBooking!.trackingUrl)
-                      }
+                      onClick={() => {
+                        void copyText(o.courierBooking?.trackingUrl ?? '');
+                      }}
                       className="font-medium text-slate-500 hover:text-slate-700"
                     >
                       {t('Copy link')}
@@ -608,7 +688,7 @@ export default function OrdersPage() {
                       rel="noreferrer"
                       className="font-medium text-blue-600 hover:underline"
                     >
-                      {t('Track')} ↗
+                      {t('Track')} <ExternalLinkIcon size={11} className="inline" />
                     </a>
                   </p>
                 )}
@@ -619,7 +699,7 @@ export default function OrdersPage() {
                   {' · '}
                   <strong className="text-amber-700">COD {formatTaka(o.codDuePoisha)}</strong>
                   {' · '}
-                  {new Date(o.createdAt).toLocaleDateString()}
+                  {formatDate(o.createdAt)}
                 </p>
               </div>
               <div className="flex flex-none flex-col items-end gap-1.5">
@@ -656,7 +736,7 @@ export default function OrdersPage() {
                       }`}
                       title={couriers.steadfast ? '' : t('Not connected')}
                     >
-                      🚚 Steadfast
+                      <span className="flex items-center gap-1.5"><TruckIcon size={13} stroke="#ffffff" />Steadfast</span>
                     </button>
                     <button
                       onClick={() =>
@@ -673,11 +753,21 @@ export default function OrdersPage() {
                       }`}
                       title={couriers.pathao ? '' : t('Not connected')}
                     >
-                      🚚 Pathao
+                      <span className="flex items-center gap-1.5"><TruckIcon size={13} stroke="#ffffff" />Pathao</span>
                     </button>
                   </>
                 )}
-                {NEXT_ACTIONS[o.status].map((next) => (
+                <button
+                  onClick={() => toggleBlock(o)}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold ${
+                    o.blocked
+                      ? 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                      : 'border border-slate-200 text-slate-400 hover:bg-slate-50 hover:text-red-600'
+                  }`}
+                >
+                  {o.blocked ? t('Unblock') : t('Block')}
+                </button>
+                {(NEXT_ACTIONS[o.status] ?? []).map((next) => (
                   <button
                     key={next}
                     onClick={() => setStatus(o, next)}
@@ -702,7 +792,10 @@ export default function OrdersPage() {
       {pathaoFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-            <p className="font-semibold">🚚 {t('Book with Pathao')}</p>
+            <p className="flex items-center gap-2 font-semibold">
+              <TruckIcon size={16} stroke="#e11d48" />
+              {t('Book with Pathao')}
+            </p>
             <p className="mt-0.5 text-sm text-slate-500">
               {pathaoFor.buyerName} · {pathaoFor.address}
             </p>

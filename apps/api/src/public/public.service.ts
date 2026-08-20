@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -11,6 +12,7 @@ import { UsedUnitRepository } from '../database/repositories/used-unit.repositor
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import { OrdersService } from '../orders/orders.service';
+import { BlocklistService } from '../orders/blocklist.service';
 import { normalizeTheme } from '../shop/theme.util';
 import { computeSale } from '../discounts/pricing.util';
 import { PublicOrderDto } from './dto/public-order.dto';
@@ -28,6 +30,7 @@ export class PublicService {
     private readonly discounts: DiscountRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     private readonly orders: OrdersService,
+    private readonly blocklist: BlocklistService,
   ) {}
 
   /** Storefront + price list data for /s/[slug]. */
@@ -39,11 +42,22 @@ export class PublicService {
       this.products.findAll(shop._id),
       this.discounts.findActive(shop._id),
     ]);
-    const banner =
-      campaigns.map((c) => c.bannerText).find((t) => !!t?.trim()) ?? null;
+    // The first active campaign with any banner content drives the promo card.
+    const promo = campaigns.find((c) => c.bannerText?.trim() || c.bannerImage);
+    const banner = promo
+      ? {
+          text: promo.bannerText?.trim() || null,
+          image: promo.bannerImage ? this.storage.publicUrl(promo.bannerImage) : null,
+        }
+      : null;
 
     return {
-      shop: { ...this.shopView(shop), activeBanner: banner },
+      shop: {
+        ...this.shopView(shop),
+        // Kept for older clients; the promo object below is the new shape.
+        activeBanner: banner?.text ?? null,
+        promo: banner,
+      },
       products: products.map((p) => {
         const sale = computeSale(p, campaigns);
         return {
@@ -75,6 +89,14 @@ export class PublicService {
 
     if (dto.channel === 'courier' && !dto.address?.trim()) {
       throw new BadRequestException('Address is required for courier delivery');
+    }
+
+    // Blocked buyers get a neutral message: a real customer knows to call,
+    // an abuser learns nothing about why the order failed.
+    if (await this.blocklist.isBlocked(shop._id.toString(), dto.buyerPhone)) {
+      throw new ForbiddenException(
+        'Could not place this order online — please call the shop',
+      );
     }
 
     const order = await this.orders.createRequest(shop._id.toString(), {
@@ -173,6 +195,8 @@ export class PublicService {
         outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
       },
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
+      bannerImage: shop.bannerImage ? this.storage.publicUrl(shop.bannerImage) : null,
+      notice: shop.notice?.active ? { text: shop.notice.text, tone: shop.notice.tone } : null,
       theme: normalizeTheme(shop.theme),
     };
   }

@@ -1,6 +1,11 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { validateEnv } from './common/env.validation';
+import { SanitizeMiddleware } from './common/security/sanitize.middleware';
+import { HttpExceptionFilter } from './common/http-exception.filter';
 import { HealthController } from './health/health.controller';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
@@ -21,6 +26,21 @@ import { AnalyticsModule } from './analytics/analytics.module';
       isGlobal: true,
       // Single .env at the repo root; local fallback for running api standalone.
       envFilePath: ['../../.env', '.env'],
+      validate: validateEnv,
+    }),
+    // Baseline abuse protection for every route; auth and public write
+    // endpoints tighten this further with @Throttle.
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        throttlers: [
+          {
+            name: 'default',
+            ttl: 60_000,
+            limit: Number(config.get('RATE_LIMIT_MAX') ?? 300),
+          },
+        ],
+      }),
     }),
     MongooseModule.forRootAsync({
       inject: [ConfigService],
@@ -42,5 +62,13 @@ import { AnalyticsModule } from './analytics/analytics.module';
     AnalyticsModule,
   ],
   controllers: [HealthController],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+  ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(SanitizeMiddleware).forRoutes('*');
+  }
+}

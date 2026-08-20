@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -11,17 +12,43 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { IsIn, IsInt, IsOptional } from 'class-validator';
+import { Throttle } from '@nestjs/throttler';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ORDER_STATUSES, OrderStatus } from '../schemas';
 import { OrdersService } from './orders.service';
+import { BlocklistService } from './blocklist.service';
 import { CreateOrderDto, UpdateOrderDto } from './dto/order.dto';
 
 class ListOrdersQuery {
   @IsOptional()
   @IsIn(ORDER_STATUSES)
   status?: OrderStatus;
+}
+
+class BlockBuyerDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(30)
+  phone: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  reason?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  buyerName?: string;
 }
 
 class BookCourierDto {
@@ -54,6 +81,7 @@ export class OrdersController {
   }
 
   @Post('parse-screenshot')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   parseScreenshot(
     @CurrentUser() user: AuthenticatedUser,
@@ -90,5 +118,27 @@ export class OrdersController {
     @Body() dto: UpdateOrderDto,
   ) {
     return this.orders.update(user.shopId, id, dto);
+  }
+}
+
+/** Per-shop buyer blocklist. */
+@Controller('blocklist')
+@UseGuards(JwtAuthGuard)
+export class BlocklistController {
+  constructor(private readonly blocklist: BlocklistService) {}
+
+  @Get()
+  list(@CurrentUser() user: AuthenticatedUser) {
+    return this.blocklist.list(user.shopId);
+  }
+
+  @Post()
+  block(@CurrentUser() user: AuthenticatedUser, @Body() dto: BlockBuyerDto) {
+    return this.blocklist.block(user.shopId, dto);
+  }
+
+  @Delete(':id')
+  unblock(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.blocklist.unblock(user.shopId, id);
   }
 }

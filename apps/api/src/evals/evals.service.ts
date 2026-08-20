@@ -1,6 +1,7 @@
 import { readFile, access } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -35,8 +36,17 @@ export class EvalsService {
       } catch {
         continue;
       }
-      const data = JSON.parse(await readFile(path, 'utf8'));
-      return { file, cases: data.cases as EvalCase[] };
+      let data: unknown;
+      try {
+        data = JSON.parse(await readFile(path, 'utf8'));
+      } catch {
+        throw new BadRequestException(`${file} is not valid JSON`);
+      }
+      const cases = (data as { cases?: unknown }).cases;
+      if (!Array.isArray(cases) || cases.length === 0) {
+        throw new BadRequestException(`${file} has no "cases" array`);
+      }
+      return { file, cases: cases as EvalCase[] };
     }
     throw new NotFoundException('No eval dataset found in seeds/');
   }
@@ -47,7 +57,7 @@ export class EvalsService {
       file,
       isSample: file.includes('sample'),
       total: cases.length,
-      tags: [...new Set(cases.flatMap((c) => c.tags))].sort(),
+      tags: [...new Set(cases.flatMap((c) => c.tags ?? []))].sort(),
     };
   }
 
@@ -101,10 +111,16 @@ export class EvalsService {
       limit,
       styleRules,
       onCaseDone: (done, total, result) => {
-        void this.runs.updateById(shopId, runId, {
-          $set: { progress: { done, total } },
-          $push: { cases: result },
-        });
+        // Progress is best-effort: a transient write failure must never
+        // become an unhandled rejection (which would kill the process).
+        void this.runs
+          .updateById(shopId, runId, {
+            $set: { progress: { done, total } },
+            $push: { cases: result },
+          })
+          .catch((err: Error) =>
+            this.logger.warn(`Eval progress write failed: ${err.message}`),
+          );
       },
     });
 

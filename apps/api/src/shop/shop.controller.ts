@@ -2,14 +2,20 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   NotFoundException,
   Param,
   Patch,
   Post,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { randomBytes } from 'node:crypto';
+import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import {
   COURIER_PROVIDERS,
   CourierRegistry,
@@ -21,6 +27,12 @@ import { DEFAULT_WARRANTY_EXCLUSIONS, ShopDocument } from '../schemas';
 import { UpdateShopDto } from './dto/update-shop.dto';
 import { normalizeTheme } from './theme.util';
 
+const BANNER_MIME_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
 /** The seller's own shop settings (slug is immutable — it's the public URL). */
 @Controller('shops/me')
 @UseGuards(JwtAuthGuard)
@@ -28,7 +40,50 @@ export class ShopController {
   constructor(
     private readonly shops: ShopRepository,
     @Inject(COURIER_PROVIDERS) private readonly couriers: CourierRegistry,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
+
+  /** Storefront cover image — the shop's own banner artwork. */
+  @Post('banner')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  async uploadBanner(
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Attach an image file');
+    const ext = BANNER_MIME_EXT[file.mimetype];
+    if (!ext) {
+      throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new BadRequestException('Image exceeds the 5 MB limit');
+    }
+
+    const shop = await this.shops.findById(user.shopId);
+    if (!shop) throw new NotFoundException('Shop not found');
+
+    const key = `banners/${user.shopId}/${randomBytes(8).toString('base64url')}.${ext}`;
+    await this.storage.put(key, file.buffer, file.mimetype);
+    // Replacing an existing banner should not leave the old file behind.
+    if (shop.bannerImage) {
+      await this.storage.delete(shop.bannerImage).catch(() => undefined);
+    }
+    const updated = await this.shops.updateById(user.shopId, { bannerImage: key });
+    if (!updated) throw new NotFoundException('Shop not found');
+    return this.view(updated);
+  }
+
+  @Delete('banner')
+  async removeBanner(@CurrentUser() user: AuthenticatedUser) {
+    const shop = await this.shops.findById(user.shopId);
+    if (!shop) throw new NotFoundException('Shop not found');
+    if (shop.bannerImage) {
+      await this.storage.delete(shop.bannerImage).catch(() => undefined);
+    }
+    const updated = await this.shops.updateById(user.shopId, { bannerImage: '' });
+    if (!updated) throw new NotFoundException('Shop not found');
+    return this.view(updated);
+  }
 
   @Get()
   async get(@CurrentUser() user: AuthenticatedUser) {
@@ -104,8 +159,12 @@ export class ShopController {
     if (!shop?.pathao) {
       throw new BadRequestException('Pathao is not connected — save credentials first');
     }
+    const id = Number(cityId);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new BadRequestException('Invalid city id');
+    }
     try {
-      return await this.couriers.pathao.zones(shop.pathao, Number(cityId));
+      return await this.couriers.pathao.zones(shop.pathao, id);
     } catch (err) {
       throw new BadRequestException(
         err instanceof Error ? err.message : 'Pathao zone list failed',
@@ -127,6 +186,10 @@ export class ShopController {
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
       answerStyle: shop.answerStyle ?? null,
       warrantyExclusions: shop.warrantyExclusions ?? DEFAULT_WARRANTY_EXCLUSIONS,
+      bannerImage: shop.bannerImage
+        ? this.storage.publicUrl(shop.bannerImage)
+        : null,
+      notice: shop.notice ?? null,
       steadfastConnected: !!shop.steadfast?.apiKey,
       pathaoConnected: !!shop.pathao?.clientId,
       theme: normalizeTheme(shop.theme),

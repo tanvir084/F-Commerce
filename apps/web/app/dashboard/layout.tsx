@@ -10,28 +10,56 @@ import {
   ChartIcon,
   ChatIcon,
   TrendIcon,
+  ExternalLinkIcon,
   FileTextIcon,
   LogoutIcon,
+  MenuIcon,
   PackageIcon,
   PaletteIcon,
   PercentIcon,
   PenIcon,
   BrushIcon,
   SettingsIcon,
+  XIcon,
 } from '@/components/icons';
 
-const links = [
-  { href: '/dashboard/products', label: 'Products', Icon: PackageIcon },
-  { href: '/dashboard/orders', label: 'Orders', Icon: BagIcon },
-  { href: '/dashboard/reports', label: 'Sales report', Icon: TrendIcon },
-  { href: '/dashboard/discounts', label: 'Discounts', Icon: PercentIcon },
-  { href: '/dashboard/policies', label: 'Policies', Icon: FileTextIcon },
-  { href: '/dashboard/assistant', label: 'Inbox assistant', Icon: ChatIcon },
-  { href: '/dashboard/generate', label: 'Listing generator', Icon: PenIcon },
-  { href: '/dashboard/style', label: 'Post style', Icon: BrushIcon },
-  { href: '/dashboard/design', label: 'Storefront design', Icon: PaletteIcon },
-  { href: '/dashboard/evals', label: 'Evals', Icon: ChartIcon },
-  { href: '/dashboard/settings', label: 'Shop settings', Icon: SettingsIcon },
+/** Grouped navigation — 11 flat links were hard to scan. */
+const GROUPS: Array<{
+  title: string;
+  links: Array<{ href: string; label: string; Icon: typeof PackageIcon }>;
+}> = [
+  {
+    title: 'Catalogue',
+    links: [
+      { href: '/dashboard/products', label: 'Products', Icon: PackageIcon },
+      { href: '/dashboard/policies', label: 'Policies', Icon: FileTextIcon },
+    ],
+  },
+  {
+    title: 'Selling',
+    links: [
+      { href: '/dashboard/orders', label: 'Orders', Icon: BagIcon },
+      { href: '/dashboard/discounts', label: 'Discounts', Icon: PercentIcon },
+      { href: '/dashboard/reports', label: 'Sales report', Icon: TrendIcon },
+    ],
+  },
+  {
+    title: 'Storefront',
+    links: [{ href: '/dashboard/design', label: 'Storefront design', Icon: PaletteIcon }],
+  },
+  {
+    title: 'AI tools',
+    links: [
+      { href: '/dashboard/assistant', label: 'Inbox assistant', Icon: ChatIcon },
+      { href: '/dashboard/generate', label: 'Listing generator', Icon: PenIcon },
+      { href: '/dashboard/style', label: 'Post style', Icon: BrushIcon },
+      { href: '/dashboard/evals', label: 'Evals', Icon: ChartIcon },
+    ],
+  },
+  {
+    title: 'Shop',
+    links: [{ href: '/dashboard/settings', label: 'Shop settings', Icon: SettingsIcon }],
+  },
 ];
 
 interface ShopChip {
@@ -48,6 +76,7 @@ export default function DashboardLayout({
   const [ready, setReady] = useState(false);
   const [shop, setShop] = useState<ShopChip | null>(null);
   const [requestCount, setRequestCount] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     if (!getToken()) {
@@ -71,70 +100,92 @@ export default function DashboardLayout({
     return () => clearInterval(timer);
   }, [pathname]);
 
+  // Any navigation closes the mobile drawer.
+  useEffect(() => setDrawerOpen(false), [pathname]);
+
   if (!ready) return null;
 
-  return (
-    <div className="flex min-h-screen">
-      <aside className="flex w-[232px] flex-none flex-col bg-slate-900 text-slate-300">
-        <div className="flex items-center gap-2.5 border-b border-slate-800 px-4.5 py-5">
-          <span className="font-grotesk flex h-8.5 w-8.5 items-center justify-center rounded-[10px] bg-amber-500 text-base font-bold text-slate-900">
-            F
+  const sidebar = (
+    <div className="flex h-full flex-col bg-slate-900 text-slate-300">
+      {/* Brand */}
+      <div className="flex items-center gap-3 border-b border-slate-800 px-5 py-5">
+        <span className="font-grotesk flex h-9 w-9 flex-none items-center justify-center rounded-[10px] bg-amber-500 text-base font-bold text-slate-900">
+          F
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="font-grotesk text-[15px] font-bold leading-5 text-white">
+            F-commerce OS
           </span>
-          <span className="flex flex-col">
-            <span className="font-grotesk text-[15px] font-bold leading-[18px] text-white">
-              F-commerce OS
-            </span>
-            <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500">
-              {t('Seller dashboard')}
-            </span>
+          <span className="font-grotesk text-[10px] uppercase tracking-[0.14em] text-slate-500">
+            {t('Seller dashboard')}
           </span>
-        </div>
+        </span>
+        <button
+          onClick={() => setDrawerOpen(false)}
+          className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 lg:hidden"
+          aria-label="Close menu"
+        >
+          <XIcon size={18} />
+        </button>
+      </div>
 
-        <div className="mx-3 mt-3 flex overflow-hidden rounded-lg border border-slate-700 text-xs font-semibold">
+      {/* Language */}
+      <div className="mx-4 mt-4 flex overflow-hidden rounded-lg border border-slate-700 text-xs font-semibold">
+        {(['en', 'bn'] as const).map((code) => (
           <button
-            onClick={() => setLang('en')}
-            className={`flex-1 py-1.5 ${lang === 'en' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+            key={code}
+            onClick={() => setLang(code)}
+            className={`flex-1 py-1.5 transition-colors ${
+              lang === code ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+            }`}
           >
-            English
+            {code === 'en' ? 'English' : 'বাংলা'}
           </button>
-          <button
-            onClick={() => setLang('bn')}
-            className={`flex-1 py-1.5 ${lang === 'bn' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
-          >
-            বাংলা
-          </button>
-        </div>
+        ))}
+      </div>
 
-        <nav className="flex flex-1 flex-col gap-0.5 p-3 text-sm font-medium">
-          {links.map(({ href, label, Icon }) => {
-            const active = pathname.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 ${
-                  active ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <Icon size={16} stroke={active ? '#ffffff' : '#94a3b8'} />
-                {t(label)}
-                {href === '/dashboard/orders' && requestCount > 0 && (
-                  <span className="ml-auto rounded-full bg-violet-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                    {requestCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+      {/* Grouped links */}
+      <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-5 text-sm">
+        {GROUPS.map((group) => (
+          <div key={group.title} className="flex flex-col gap-1">
+            <p className="font-grotesk px-3 pb-1 text-[10px] uppercase tracking-[0.16em] text-slate-600">
+              {t(group.title)}
+            </p>
+            {group.links.map(({ href, label, Icon }) => {
+              const active = pathname.startsWith(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition-colors ${
+                    active
+                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <Icon size={16} stroke={active ? '#ffffff' : '#94a3b8'} />
+                  <span className="truncate">{t(label)}</span>
+                  {href === '/dashboard/orders' && requestCount > 0 && (
+                    <span className="ml-auto rounded-full bg-violet-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                      {requestCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
 
+      {/* Shop + logout */}
+      <div className="border-t border-slate-800 p-4">
         {shop && (
           <a
             href={`/s/${shop.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="mx-3 flex items-center gap-2.5 rounded-xl bg-slate-800 px-3 py-2.5 hover:bg-slate-700"
-            title="Open storefront"
+            className="flex items-center gap-3 rounded-xl bg-slate-800 px-3 py-2.5 transition-colors hover:bg-slate-700"
+            title={t('Open storefront')}
           >
             <span className="font-baloo flex h-8 w-8 flex-none items-center justify-center rounded-[9px] bg-amber-500 text-[15px] font-bold text-slate-900">
               {shop.name.bn.trim().charAt(0)}
@@ -144,24 +195,67 @@ export default function DashboardLayout({
                 {shop.name.bn}
               </span>
               <span className="font-grotesk truncate text-[10px] text-slate-500">
-                /s/{shop.slug} ↗
+                /s/{shop.slug}
               </span>
             </span>
+            <ExternalLinkIcon size={13} stroke="#64748b" className="ml-auto flex-none" />
           </a>
         )}
-
         <button
           onClick={() => {
             clearToken();
             router.replace('/login');
           }}
-          className="m-3 flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-400 hover:bg-slate-800"
+          className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200"
         >
           <LogoutIcon size={16} stroke="#94a3b8" />
           {t('Log out')}
         </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-slate-50">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-[248px] flex-none lg:block">
+        <div className="fixed inset-y-0 w-[248px]">{sidebar}</div>
       </aside>
-      <main className="flex-1 bg-slate-50 p-6">{children}</main>
+
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/60"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <div className="absolute inset-y-0 left-0 w-[268px] shadow-2xl">{sidebar}</div>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile top bar */}
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
+            aria-label="Open menu"
+          >
+            <MenuIcon size={20} />
+          </button>
+          <span className="font-grotesk text-sm font-bold">F-commerce OS</span>
+          {requestCount > 0 && (
+            <Link
+              href="/dashboard/orders"
+              className="ml-auto rounded-full bg-violet-500 px-2.5 py-0.5 text-[11px] font-bold text-white"
+            >
+              {requestCount} {t('new')}
+            </Link>
+          )}
+        </header>
+
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
     </div>
   );
 }

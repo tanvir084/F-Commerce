@@ -44,6 +44,10 @@ export class DiscountCampaign {
   /** Shown as a strip on the storefront while the campaign runs. */
   @Prop({ trim: true })
   bannerText?: string;
+
+  /** Optional promo image (storage key) shown with the banner text. */
+  @Prop({ trim: true })
+  bannerImage?: string;
 }
 
 export const DiscountCampaignSchema =

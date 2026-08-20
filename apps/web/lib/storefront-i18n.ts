@@ -69,6 +69,8 @@ export interface StorefrontStrings {
   orderFailed: string;
   tooManyRequests: string;
   notEnoughStock: string;
+  blockedNotice: string;
+  orderMaybePlaced: string;
 }
 
 const BN: StorefrontStrings = {
@@ -85,7 +87,7 @@ const BN: StorefrontStrings = {
   noWarranty: 'Warranty নেই',
   noProducts: 'কোনো product এখনো যোগ করা হয়নি।',
   itemsCount: (n) => `${n}টি item`,
-  courierLine: (inside, outside) => ['ঢাকার ভিতরে ', ` · ঢাকার বাইরে `, ''],
+  courierLine: () => ['ঢাকার ভিতরে ', ' · ঢাকার বাইরে ', ''],
   pickupPoint: 'Pickup point',
   sortNewest: 'নতুন আগে',
   sortPriceAsc: 'দাম: কম → বেশি',
@@ -125,6 +127,8 @@ const BN: StorefrontStrings = {
   orderFailed: 'Order পাঠানো যায়নি — আবার চেষ্টা করুন',
   tooManyRequests: 'অনেকবার চেষ্টা হয়েছে — এক মিনিট পরে আবার চেষ্টা করুন',
   notEnoughStock: 'এতগুলো stock এ নেই — পরিমাণ কমিয়ে দেখুন',
+  blockedNotice: 'Online order নেওয়া যায়নি — অনুগ্রহ করে দোকানে call করুন',
+  orderMaybePlaced: 'Order পৌঁছেছে কিনা নিশ্চিত নয় — দোকানে call করে দেখে নিন',
 };
 
 const EN: StorefrontStrings = {
@@ -137,7 +141,7 @@ const EN: StorefrontStrings = {
   usedBadge: 'USED',
   stockOutBadge: 'STOCK OUT',
   restocking: 'Restocking soon',
-  warrantyMonths: (n) => `Warranty ${n} mo`,
+  warrantyMonths: (n) => `Warranty ${n} ${n === '1' ? 'month' : 'months'}`,
   noWarranty: 'No warranty',
   noProducts: 'No products added yet.',
   itemsCount: (n) => `${n} items`,
@@ -181,6 +185,8 @@ const EN: StorefrontStrings = {
   orderFailed: 'Could not send the order — please try again',
   tooManyRequests: 'Too many attempts — try again in a minute',
   notEnoughStock: 'Not that many in stock — try a lower quantity',
+  blockedNotice: 'This order could not be placed online — please call the shop',
+  orderMaybePlaced: 'We could not confirm your order — please call the shop to check',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

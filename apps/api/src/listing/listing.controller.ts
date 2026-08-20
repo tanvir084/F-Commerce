@@ -12,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Engine, ProductLike, StyleProfileInput } from '@fcommerce/engine';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
@@ -41,6 +42,8 @@ class GenerateDto {
   previous?: string;
 }
 
+// LLM generation is slow and costly — cap per-minute usage.
+@Throttle({ default: { limit: 20, ttl: 60_000 } })
 @Controller()
 @UseGuards(JwtAuthGuard)
 export class ListingController {

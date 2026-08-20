@@ -1,23 +1,29 @@
 import Link from 'next/link';
+import {
+  ChatIcon,
+  PackageIcon,
+  ShieldCheckIcon,
+  PaletteIcon,
+} from '@/components/icons';
 
 const FEATURES = [
   {
-    icon: '🏬',
+    Icon: PaletteIcon,
     title: 'নিজের Storefront',
     body: 'Theme বাছুন, link শেয়ার করুন — ক্রেতা নিজেই order request পাঠাবে।',
   },
   {
-    icon: '✅',
+    Icon: ShieldCheckIcon,
     title: 'QR Trust Layer',
     body: 'Used product-এর health, serial ও warranty — QR scan করলেই verify।',
   },
   {
-    icon: '🤖',
+    Icon: ChatIcon,
     title: 'AI Assistant',
     body: 'Inbox-এর প্রশ্নের উত্তর, post লেখা, screenshot থেকে order — সব automated।',
   },
   {
-    icon: '📦',
+    Icon: PackageIcon,
     title: 'Orders + Courier',
     body: 'COD হিসাব, fraud check, এক click-এ Steadfast/Pathao booking।',
   },
@@ -61,8 +67,10 @@ export default function Home() {
         <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {FEATURES.map((f) => (
             <div key={f.title} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <p className="text-2xl">{f.icon}</p>
-              <p className="font-grotesk mt-2 font-semibold">{f.title}</p>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15">
+                <f.Icon size={19} stroke="#fbbf24" />
+              </span>
+              <p className="font-grotesk mt-3 font-semibold">{f.title}</p>
               <p className="mt-1 text-sm leading-6 text-slate-400">{f.body}</p>
             </div>
           ))}

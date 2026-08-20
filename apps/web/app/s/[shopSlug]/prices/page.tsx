@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getShopPage } from '@/lib/public-api';
-import { formatTaka } from '@/lib/format';
 import { normalizeTheme } from '@/lib/theme';
 import { storefrontStrings, takaIn } from '@/lib/storefront-i18n';
+import { ListIcon } from '@/components/icons';
 
 interface Props {
   params: Promise<{ shopSlug: string }>;
@@ -41,11 +41,18 @@ export default async function PriceListPage({ params }: Props) {
         <Link href={`/s/${shop.slug}`} className="text-sm text-blue-600 hover:underline">
           ← {shop.name.bn}
         </Link>
-        <h1 className="text-xl font-bold">📋 {S.priceList}</h1>
+        <h1 className="flex items-center gap-2 text-xl font-bold">
+          <ListIcon size={18} stroke="#0f172a" />
+          {S.priceList}
+        </h1>
         <p className="text-sm text-gray-500">
           {S.call} <a href={`tel:${shop.contactPhone}`} className="font-medium text-blue-600">{shop.contactPhone}</a>
         </p>
       </header>
+
+      {byCategory.size === 0 && (
+        <p className="py-14 text-center text-sm text-gray-500">{S.noProducts}</p>
+      )}
 
       {[...byCategory.entries()].map(([category, items]) => (
         <section key={category} className="mb-5">

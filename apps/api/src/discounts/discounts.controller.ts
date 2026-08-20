@@ -1,15 +1,21 @@
+import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   Body,
   Controller,
   Delete,
   Get,
+  Inject,
   NotFoundException,
   Param,
   Patch,
   Post,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import {
@@ -17,6 +23,12 @@ import {
 } from '../database/repositories/discount.repository';
 import { DiscountCampaignDocument } from '../schemas';
 import { CreateDiscountDto, UpdateDiscountDto } from './dto/discount.dto';
+
+const BANNER_MIME_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
 
 function checkRules(dto: { type?: string; value?: number; startsAt?: Date; endsAt?: Date }) {
   if (dto.type === 'percent' && dto.value !== undefined && dto.value > 90) {
@@ -30,7 +42,55 @@ function checkRules(dto: { type?: string; value?: number; startsAt?: Date; endsA
 @Controller('discounts')
 @UseGuards(JwtAuthGuard)
 export class DiscountsController {
-  constructor(private readonly discounts: DiscountRepository) {}
+  constructor(
+    private readonly discounts: DiscountRepository,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+  ) {}
+
+  /** Promo artwork for the storefront banner. */
+  @Post(':id/banner')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  async uploadBanner(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Attach an image file');
+    const ext = BANNER_MIME_EXT[file.mimetype];
+    if (!ext) {
+      throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
+    }
+    const campaign = await this.discounts.findById(user.shopId, id);
+    if (!campaign) throw new NotFoundException('Campaign not found');
+
+    const key = `banners/${user.shopId}/promo-${randomBytes(6).toString('base64url')}.${ext}`;
+    await this.storage.put(key, file.buffer, file.mimetype);
+    if (campaign.bannerImage) {
+      await this.storage.delete(campaign.bannerImage).catch(() => undefined);
+    }
+    const updated = await this.discounts.updateById(user.shopId, id, {
+      bannerImage: key,
+    });
+    if (!updated) throw new NotFoundException('Campaign not found');
+    return this.view(updated);
+  }
+
+  @Delete(':id/banner')
+  async removeBanner(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    const campaign = await this.discounts.findById(user.shopId, id);
+    if (!campaign) throw new NotFoundException('Campaign not found');
+    if (campaign.bannerImage) {
+      await this.storage.delete(campaign.bannerImage).catch(() => undefined);
+    }
+    const updated = await this.discounts.updateById(user.shopId, id, {
+      bannerImage: '',
+    });
+    if (!updated) throw new NotFoundException('Campaign not found');
+    return this.view(updated);
+  }
 
   @Post()
   async create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateDiscountDto) {
@@ -87,6 +147,7 @@ export class DiscountsController {
       endsAt: c.endsAt,
       active: c.active,
       bannerText: c.bannerText ?? null,
+      bannerImage: c.bannerImage ? this.storage.publicUrl(c.bannerImage) : null,
       running:
         c.active && c.startsAt.getTime() <= now && c.endsAt.getTime() >= now,
     };

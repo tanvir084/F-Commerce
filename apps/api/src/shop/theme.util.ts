@@ -33,6 +33,7 @@ export function normalizeTheme(raw: Partial<ShopTheme> | null | undefined): Shop
     lang: raw.lang === 'en' ? 'en' : 'bn',
     accent: raw.accent ?? null,
     cardStyle: raw.cardStyle ?? DEFAULT_THEME.cardStyle,
+    showNameOnBanner: raw.showNameOnBanner === true,
     cardOptions: { ...DEFAULT_THEME.cardOptions, ...(raw.cardOptions ?? {}) },
     sections,
   };

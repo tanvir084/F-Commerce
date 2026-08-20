@@ -37,6 +37,8 @@ export type ThemeLang = (typeof THEME_LANGS)[number];
 
 export interface ShopTheme {
   preset: ThemePreset;
+  /** Overlay the shop name on the banner image. */
+  showNameOnBanner: boolean;
   /** Storefront display language — a brand choice, applied for every buyer. */
   lang: ThemeLang;
   accent: string | null;
@@ -52,6 +54,7 @@ export interface ShopTheme {
 
 export const DEFAULT_THEME: ShopTheme = {
   preset: 'navy',
+  showNameOnBanner: false,
   lang: 'bn',
   accent: null,
   cardStyle: 'grid',
@@ -174,6 +177,28 @@ export class Shop {
     password: string;
     storeId: number;
   } | null;
+
+  /**
+   * Storefront cover image (storage key) — a real banner is far more
+   * eye-catching than a coloured header with a monogram.
+   */
+  @Prop({ trim: true })
+  bannerImage?: string;
+
+  /**
+   * Standing shop notice shown as a prominent card on the storefront
+   * (delivery pause, Eid hours, new stock…) — independent of discounts.
+   */
+  @Prop({
+    type: raw({
+      text: { type: String, required: true, trim: true },
+      tone: { type: String, required: true, enum: ['info', 'success', 'warning'] },
+      active: { type: Boolean, required: true },
+    }),
+    default: null,
+    _id: false,
+  })
+  notice: { text: string; tone: 'info' | 'success' | 'warning'; active: boolean } | null;
 
   /** Warranty-void conditions; undefined = DEFAULT_WARRANTY_EXCLUSIONS. */
   @Prop({ type: [String], default: undefined })

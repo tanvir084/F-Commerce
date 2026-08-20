@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useT } from '@/lib/i18n';
 import { getToken } from '@/lib/api';
-import { formatTaka } from '@/lib/format';
+import { copyText, formatTaka } from '@/lib/format';
+import { CheckIcon, CopyIcon, StopIcon } from '@/components/icons';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -68,12 +69,17 @@ export default function AssistantPage() {
         for (const event of events) {
           const line = event.split('\n').find((l) => l.startsWith('data: '));
           if (!line) continue;
-          const payload = JSON.parse(line.slice(6)) as {
+          let payload: {
             delta?: string;
             done?: boolean;
             sources?: Source[];
             error?: string;
           };
+          try {
+            payload = JSON.parse(line.slice(6));
+          } catch {
+            continue; // a truncated chunk must not kill the whole answer
+          }
           if (payload.delta) setAnswer((a) => a + payload.delta);
           if (payload.sources) setSources(payload.sources);
           if (payload.error) setError(payload.error);
@@ -90,7 +96,7 @@ export default function AssistantPage() {
   }
 
   async function copyAnswer() {
-    await navigator.clipboard.writeText(answer);
+    await copyText(answer);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
@@ -124,7 +130,13 @@ export default function AssistantPage() {
             streaming ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
           }`}
         >
-          {streaming ? t('■ Stop') : t('Get answer')}
+          {streaming ? (
+            <span className="flex items-center justify-center gap-1.5">
+              <StopIcon size={12} /> {t('Stop')}
+            </span>
+          ) : (
+            t('Get answer')
+          )}
         </button>
       </form>
 
@@ -143,7 +155,15 @@ export default function AssistantPage() {
                 onClick={copyAnswer}
                 className="rounded-md bg-gray-100 px-3 py-1 text-sm font-medium hover:bg-gray-200"
               >
-                {copied ? t('Copied ✓') : t('📋 Copy')}
+                {copied ? (
+                  <span className="flex items-center gap-1.5">
+                    <CheckIcon size={13} strokeWidth={3} /> {t('Copied')}
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5">
+                    <CopyIcon size={13} /> {t('Copy')}
+                  </span>
+                )}
               </button>
             )}
           </div>

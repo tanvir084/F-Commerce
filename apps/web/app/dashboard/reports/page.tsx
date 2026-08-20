@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { formatTaka, toBengaliDigits } from '@/lib/format';
 
 interface Summary {
@@ -32,23 +33,36 @@ function weekLabel(iso: string): string {
 }
 
 export default function ReportsPage() {
+  const { t, lang } = useT();
+  /** "৫টি order" in Bengali, "5 orders" in English. */
+  const count = (n: number, oneWord: string, manyWord = `${oneWord}s`) =>
+    lang === 'bn'
+      ? `${toBengaliDigits(n)}টি ${oneWord}`
+      : `${n} ${n === 1 ? oneWord : manyWord}`;
+  const num = (n: number) => (lang === 'bn' ? toBengaliDigits(n) : String(n));
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api<Summary>('/analytics/summary')
       .then(setSummary)
-      .catch(() => setError('Could not load the report'));
+      .catch(() => setError(t('Could not load the report')));
   }, []);
 
   if (error) {
     return <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>;
   }
   if (!summary) {
-    return <p className="py-12 text-center text-sm text-slate-500">Loading…</p>;
+    return <p className="py-12 text-center text-sm text-slate-500">{t('Loading…')}</p>;
   }
 
-  const { tiles, weeks, bestSellers, unanswered } = summary;
+  // Defaults keep the page alive if an older API build omits a field.
+  const {
+    tiles,
+    weeks = [],
+    bestSellers = [],
+    unanswered = [],
+  } = summary;
   const maxWeek = Math.max(1, ...weeks.map((w) => w.newPoisha + w.usedPoisha));
   const plotH = PLOT.height - PLOT.bottom;
   const barW = Math.floor((PLOT.width - PLOT.left - 10) / weeks.length) - 24;
@@ -58,22 +72,26 @@ export default function ReportsPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-5">
-        <h1 className="font-grotesk text-2xl font-bold">Sales report</h1>
-        <p className="mt-0.5 text-sm text-slate-500">শেষ ৯০ দিনের order থেকে হিসাব</p>
+        <h1 className="font-grotesk text-2xl font-bold">{t('Sales report')}</h1>
+        <p className="mt-0.5 text-sm text-slate-500">{t('Based on orders from the last 90 days')}</p>
       </div>
 
       {/* Stat tiles */}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="আজকের বিক্রি" value={formatTaka(tiles.todayPoisha)} sub={`${toBengaliDigits(tiles.todayOrders)}টি order`} />
         <Tile
-          label="এ মাসে"
+          label={t('Sales today')}
+          value={formatTaka(tiles.todayPoisha)}
+          sub={count(tiles.todayOrders, 'order')}
+        />
+        <Tile
+          label={t('This month')}
           value={formatTaka(tiles.monthPoisha)}
           sub={
             tiles.monthDeltaPercent === null
-              ? `${toBengaliDigits(tiles.monthOrders)}টি order`
+              ? count(tiles.monthOrders, 'order')
               : tiles.monthDeltaPercent >= 0
-                ? `গত মাস থেকে ${toBengaliDigits(tiles.monthDeltaPercent)}% বেশি`
-                : `গত মাস থেকে ${toBengaliDigits(-tiles.monthDeltaPercent)}% কম`
+                ? `${num(tiles.monthDeltaPercent)}% ${t('more than last month')}`
+                : `${num(-tiles.monthDeltaPercent)}% ${t('less than last month')}`
           }
           subClass={
             tiles.monthDeltaPercent === null
@@ -84,36 +102,36 @@ export default function ReportsPage() {
           }
         />
         <Tile
-          label="Orders (এ মাসে)"
-          value={toBengaliDigits(tiles.monthOrders)}
-          sub={`${toBengaliDigits(tiles.monthReturns)}টি return`}
+          label={t('Orders (this month)')}
+          value={num(tiles.monthOrders)}
+          sub={count(tiles.monthReturns, 'return')}
         />
         <Tile
-          label="COD pending"
+          label={t('COD pending')}
           value={formatTaka(tiles.codPendingPoisha)}
           valueClass="text-amber-700"
-          sub={`${toBengaliDigits(tiles.codPendingCount)}টি parcel পথে`}
+          sub={`${count(tiles.codPendingCount, 'parcel')} ${t('on the way')}`}
         />
       </div>
 
       {/* Weekly chart */}
       <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-1 flex items-center justify-between">
-          <span className="text-sm font-semibold">সাপ্তাহিক বিক্রি</span>
+          <span className="text-sm font-semibold">{t('Weekly sales')}</span>
           <span className="flex gap-4 text-xs text-slate-600">
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: NEW_COLOR }} />
-              নতুন
+              {t('New')}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: USED_COLOR }} />
-              Used
+              {t('Pre-owned')}
             </span>
           </span>
         </div>
         {!hasData ? (
           <p className="py-10 text-center text-sm text-slate-500">
-            এখনো কোনো order নেই — প্রথম order যোগ করলে chart এখানে আসবে।
+            {t('No orders yet — the chart appears once you add your first order.')}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -170,15 +188,15 @@ export default function ReportsPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Best sellers */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="mb-3 text-sm font-semibold">Best sellers (৯০ দিন)</p>
+          <p className="mb-3 text-sm font-semibold">{t('Best sellers (90 days)')}</p>
           {bestSellers.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">এখনো বিক্রি নেই।</p>
+            <p className="py-6 text-center text-sm text-slate-500">{t('No sales yet.')}</p>
           ) : (
             <div className="flex flex-col gap-2.5 text-xs">
               {bestSellers.map((b) => (
                 <div key={b.name} className="flex items-center gap-2.5">
                   <span className="w-40 flex-none truncate text-slate-700">
-                    {b.name} ({toBengaliDigits(b.qty)}টি)
+                    {b.name} ({num(b.qty)})
                   </span>
                   <span
                     className="h-3.5 rounded-r"
@@ -197,12 +215,12 @@ export default function ReportsPage() {
 
         {/* Unanswered questions */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-semibold">ক্রেতারা যা খুঁজেছে — কিন্তু ছিল না</p>
+          <p className="text-sm font-semibold">{t('What buyers asked for — but you did not stock')}</p>
           <p className="mb-3 text-[11px] text-slate-400">
-            Assistant-এ উত্তরহীন প্রশ্ন (৩০ দিন) — sourcing-এর signal
+            {t('Unanswered assistant questions (30 days) — a sourcing signal')}
           </p>
           {unanswered.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">সব প্রশ্নের উত্তর ছিল 🎉</p>
+            <p className="py-6 text-center text-sm text-slate-500">{t('Every question was answered')}</p>
           ) : (
             <div className="flex flex-col gap-2 text-[13px]">
               {unanswered.map((u) => (

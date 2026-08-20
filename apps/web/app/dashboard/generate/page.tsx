@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useT } from '@/lib/i18n';
 import { api, getToken } from '@/lib/api';
 import type { Product } from '@/lib/types';
+import { copyText } from '@/lib/format';
+import { CheckIcon, CopyIcon, RefreshIcon } from '@/components/icons';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 const MARKER = '===COMMENT===';
@@ -71,10 +73,15 @@ export default function GeneratePage() {
         for (const event of events) {
           const line = event.split('\n').find((l) => l.startsWith('data: '));
           if (!line) continue;
-          const payload = JSON.parse(line.slice(6)) as {
+          let payload: {
             delta?: string;
             error?: string;
           };
+          try {
+            payload = JSON.parse(line.slice(6));
+          } catch {
+            continue; // a truncated chunk must not kill the whole post
+          }
           if (payload.delta) {
             text += payload.delta;
             setRaw(text);
@@ -97,7 +104,7 @@ export default function GeneratePage() {
   }
 
   async function copy(kind: 'post' | 'comment') {
-    await navigator.clipboard.writeText(kind === 'post' ? post : comment);
+    await copyText(kind === 'post' ? post : comment);
     setCopied(kind);
     setTimeout(() => setCopied(null), 1500);
   }
@@ -177,7 +184,15 @@ export default function GeneratePage() {
                 onClick={() => copy('post')}
                 className="rounded-md bg-gray-100 px-3 py-1 text-sm font-medium hover:bg-gray-200"
               >
-                {copied === 'post' ? t('Copied ✓') : t('📋 Copy post')}
+                {copied === 'post' ? (
+                  <span className="flex items-center gap-1.5">
+                    <CheckIcon size={13} strokeWidth={3} /> {t('Copied')}
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5">
+                    <CopyIcon size={13} /> {t('Copy post')}
+                  </span>
+                )}
               </button>
             </div>
             <textarea
@@ -198,7 +213,15 @@ export default function GeneratePage() {
                   onClick={() => copy('comment')}
                   className="rounded-md bg-gray-100 px-3 py-1 text-sm font-medium hover:bg-gray-200"
                 >
-                  {copied === 'comment' ? t('Copied ✓') : t('📋 Copy comment')}
+                  {copied === 'comment' ? (
+                    <span className="flex items-center gap-1.5">
+                      <CheckIcon size={13} strokeWidth={3} /> {t('Copied')}
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1.5">
+                      <CopyIcon size={13} /> {t('Copy comment')}
+                    </span>
+                  )}
                 </button>
               </div>
               <textarea
@@ -222,7 +245,7 @@ export default function GeneratePage() {
               disabled={streaming || !feedback.trim()}
               className="rounded-md border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50 disabled:opacity-50"
             >
-              ↻ Regenerate
+              <RefreshIcon size={13} className="inline" /> {t('Regenerate')}
             </button>
           </div>
         </>

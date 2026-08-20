@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { QrModal } from '@/components/QrModal';
+import { CameraIcon, XIcon } from '@/components/icons';
+import { formatDate, formatWarranty } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import type { UnitGrade, UsedUnit } from '@/lib/types';
 
 const field =
@@ -14,6 +17,26 @@ interface SerialRow {
 }
 
 type WarrantyUnit = 'days' | 'months' | 'years';
+
+/** Serial column: one value inline, several summarised. */
+function SerialCell({ serials }: { serials?: Array<{ label: string; value: string }> }) {
+  const rows = serials ?? [];
+  if (rows.length === 0) return <span className="text-gray-400">—</span>;
+  if (rows.length === 1) return <span>{rows[0].value}</span>;
+  return <span title={rows.map((r) => `${r.label || 'Serial'}: ${r.value}`).join('\n')}>
+    {rows.length} serials
+  </span>;
+}
+
+function PhotoCell({ count }: { count: number }) {
+  if (count === 0) return <span className="text-gray-400">—</span>;
+  return (
+    <span className="inline-flex items-center gap-1">
+      <CameraIcon size={13} stroke="#64748b" />
+      {count}
+    </span>
+  );
+}
 
 const emptyUnit = {
   healthPercent: '95',
@@ -37,6 +60,7 @@ export function UnitsPanel({
   units: UsedUnit[];
   onChange: () => void;
 }) {
+  const { t } = useT();
   const [qrUnit, setQrUnit] = useState<UsedUnit | null>(null);
   const [form, setForm] = useState(emptyUnit);
   const [serials, setSerials] = useState<SerialRow[]>([]);
@@ -205,7 +229,7 @@ export function UnitsPanel({
             <span className="mb-1 block text-sm font-medium">
               Warranty
               <span className="ml-1 font-normal text-gray-400">
-                — blank = product default ({defaultWarrantyMonths} mo)
+                — {t('blank = product default')} ({formatWarranty(defaultWarrantyMonths, 'months')})
               </span>
             </span>
             <div className="flex gap-2">
@@ -280,8 +304,9 @@ export function UnitsPanel({
                     type="button"
                     onClick={() => setSerials((rows) => rows.filter((_, j) => j !== i))}
                     className="flex-none rounded-md px-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                    aria-label="Remove serial"
                   >
-                    ✕
+                    <XIcon size={14} />
                   </button>
                 </div>
               ))}
@@ -318,10 +343,10 @@ export function UnitsPanel({
                     <button
                       type="button"
                       onClick={() => removePhoto(img.key)}
-                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[11px] font-bold text-white"
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white"
                       aria-label="Remove photo"
                     >
-                      ✕
+                      <XIcon size={11} strokeWidth={3} stroke="#ffffff" />
                     </button>
                   </span>
                 ))}
@@ -382,28 +407,22 @@ export function UnitsPanel({
                 <td className="py-2 pr-4 text-gray-600">
                   {unit.warrantyOverride ? (
                     <span className="font-medium text-blue-700">
-                      {unit.warrantyOverride.value}{' '}
-                      {unit.warrantyOverride.unit === 'days'
-                        ? 'd'
-                        : unit.warrantyOverride.unit === 'years'
-                          ? 'yr'
-                          : 'mo'}{' '}
-                      (custom)
+                      {formatWarranty(
+                        unit.warrantyOverride.value,
+                        unit.warrantyOverride.unit,
+                      )}{' '}
+                      ({t('custom')})
                     </span>
                   ) : (
-                    `${defaultWarrantyMonths} mo`
+                    formatWarranty(defaultWarrantyMonths, 'months')
                   )}
-                  {unit.warrantyStart ? ` · ${unit.warrantyStart.slice(0, 10)}` : ''}
+                  {unit.warrantyStart ? ` · ${formatDate(unit.warrantyStart)}` : ''}
                 </td>
                 <td className="py-2 pr-4 font-mono text-xs text-gray-600">
-                  {(unit.serials ?? []).length === 0
-                    ? '—'
-                    : (unit.serials ?? []).length === 1
-                      ? unit.serials[0].value
-                      : `${unit.serials.length} serials`}
+                  <SerialCell serials={unit.serials} />
                 </td>
                 <td className="py-2 pr-4 text-gray-600">
-                  {(unit.images ?? []).length > 0 ? `${unit.images.length} 📷` : '—'}
+                  <PhotoCell count={(unit.images ?? []).length} />
                 </td>
                 <td className="py-2 pr-4 font-mono text-xs text-gray-600">
                   {unit.publicSlug}

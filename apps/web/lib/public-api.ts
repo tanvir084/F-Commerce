@@ -14,7 +14,11 @@ export interface PublicShopPage {
     courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
     pickupDiscountRules: string | null;
     theme: ShopTheme;
+    /** Legacy text-only banner; prefer `promo`. */
     activeBanner: string | null;
+    promo?: { text: string | null; image: string | null } | null;
+    bannerImage?: string | null;
+    notice?: { text: string; tone: 'info' | 'success' | 'warning' } | null;
   };
   products: Array<{
     id: string;

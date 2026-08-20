@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useT } from '@/lib/i18n';
 import { api } from '@/lib/api';
-import { formatTaka } from '@/lib/format';
+import { formatTaka, formatWarranty } from '@/lib/format';
 import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 import type { Product, ProductCondition } from '@/lib/types';
 
@@ -226,7 +226,7 @@ export default function ProductsPage() {
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     {product.warrantyMonths > 0
-                      ? `${product.warrantyMonths} mo`
+                      ? formatWarranty(product.warrantyMonths, 'months')
                       : '—'}
                   </td>
                   <td className="px-4 py-3 text-right">

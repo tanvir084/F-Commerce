@@ -52,6 +52,11 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // Rate limiting surfaces as a framework string ("ThrottlerException…");
+    // give it a message a seller can act on and the dictionary can translate.
+    if (res.status === 429) {
+      throw new ApiError(429, 'Too many requests — please wait a moment');
+    }
     const message = Array.isArray(data.message)
       ? data.message.join(', ')
       : (data.message ?? `Request failed (${res.status})`);

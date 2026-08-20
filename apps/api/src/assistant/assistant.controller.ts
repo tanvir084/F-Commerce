@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { Engine } from '@fcommerce/engine';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
@@ -33,6 +34,8 @@ class AskDto {
  *   data: {"done":true,"sources":[{productId,name,pricePoisha,...}]}
  * The web client reads it with fetch + ReadableStream (EventSource can't POST).
  */
+// LLM calls are slow and costly — cap per-minute usage.
+@Throttle({ default: { limit: 20, ttl: 60_000 } })
 @Controller('assistant')
 @UseGuards(JwtAuthGuard)
 export class AssistantController {

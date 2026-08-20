@@ -8,3 +8,4 @@ export * from './style-profile.schema';
 export * from './discount-campaign.schema';
 export * from './order.schema';
 export * from './unanswered-question.schema';
+export * from './blocked-buyer.schema';

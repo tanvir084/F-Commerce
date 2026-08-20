@@ -11,6 +11,8 @@ export interface ShopTheme {
   lang: ThemeLang;
   accent: string | null;
   cardStyle: ThemeCardStyle;
+  /** Overlay the shop name on the banner image (off: the artwork speaks). */
+  showNameOnBanner: boolean;
   cardOptions: {
     warranty: boolean;
     conditionBadge: boolean;
@@ -27,6 +29,7 @@ export const DEFAULT_THEME: ShopTheme = {
   lang: 'bn',
   accent: null,
   cardStyle: 'grid',
+  showNameOnBanner: false,
   cardOptions: {
     warranty: true,
     conditionBadge: true,
@@ -148,6 +151,7 @@ export function normalizeTheme(raw: Partial<ShopTheme> | null | undefined): Shop
     lang: raw.lang === 'en' ? 'en' : 'bn',
     accent: raw.accent ?? null,
     cardStyle: raw.cardStyle ?? 'grid',
+    showNameOnBanner: raw.showNameOnBanner === true,
     cardOptions: { ...DEFAULT_THEME.cardOptions, ...(raw.cardOptions ?? {}) },
     sections,
   };

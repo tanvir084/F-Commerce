@@ -82,6 +82,7 @@ export class CatalogueService {
     productId: string,
     file: { buffer: Buffer; mimetype: string; size: number },
   ) {
+    if (!file) throw new BadRequestException('Attach an image file');
     const ext = IMAGE_MIME_EXT[file.mimetype];
     if (!ext) {
       throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
@@ -104,7 +105,8 @@ export class CatalogueService {
     const updated = await this.products.updateById(shopId, productId, {
       images: [...product.images, key],
     });
-    return this.productView(updated!);
+    if (!updated) throw new NotFoundException('Product not found');
+    return this.productView(updated);
   }
 
   async removeImage(shopId: string, productId: string, key: string) {
@@ -118,7 +120,8 @@ export class CatalogueService {
     const updated = await this.products.updateById(shopId, productId, {
       images: product.images.filter((k) => k !== key),
     });
-    return this.productView(updated!);
+    if (!updated) throw new NotFoundException('Product not found');
+    return this.productView(updated);
   }
 
   // ---- used units ---------------------------------------------------------
@@ -143,6 +146,7 @@ export class CatalogueService {
     unitId: string,
     file: { buffer: Buffer; mimetype: string; size: number },
   ) {
+    if (!file) throw new BadRequestException('Attach an image file');
     const ext = IMAGE_MIME_EXT[file.mimetype];
     if (!ext) {
       throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
@@ -165,7 +169,8 @@ export class CatalogueService {
     const updated = await this.usedUnits.updateById(shopId, unitId, {
       images: [...unit.images, key],
     });
-    return this.unitView(updated!);
+    if (!updated) throw new NotFoundException('Used unit not found');
+    return this.unitView(updated);
   }
 
   async removeUnitImage(shopId: string, unitId: string, key: string) {
@@ -178,7 +183,8 @@ export class CatalogueService {
     const updated = await this.usedUnits.updateById(shopId, unitId, {
       images: unit.images.filter((k) => k !== key),
     });
-    return this.unitView(updated!);
+    if (!updated) throw new NotFoundException('Used unit not found');
+    return this.unitView(updated);
   }
 
   async deleteUnit(shopId: string, unitId: string) {

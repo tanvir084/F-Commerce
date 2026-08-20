@@ -7,7 +7,7 @@ import { ShopId } from './shop.repository';
 export type DiscountInput = Pick<
   DiscountCampaign,
   'name' | 'type' | 'value' | 'categories' | 'startsAt' | 'endsAt' | 'active'
-> & { productIds: ShopId[]; bannerText?: string };
+> & { productIds: ShopId[]; bannerText?: string; bannerImage?: string };
 
 @Injectable()
 export class DiscountRepository {

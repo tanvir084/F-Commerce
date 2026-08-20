@@ -193,6 +193,50 @@ grounded assistant with measured accuracy). Hosting deferred until after this ph
 
 ---
 
+## Phase 4 — polish, security & reach (added 2026-08-20)
+
+Goal: make the product feel professional and safe for any seller, then add the
+interactive/reach features that bring buyers back — no new AI cost. Buyer login
+stays OPTIONAL (guest checkout is never removed).
+
+- [ ] **A. Security & design polish**
+  - Global rate limiting (strict on auth/public endpoints), brute-force cooldown
+  - Block capability: block a buyer phone/IP from ordering; blocklist manager
+  - Hardening: security headers, CORS allowlist, payload limits, input
+    sanitization, env validation at boot, secrets never echoed back
+  - Crash-safety sweep: null/undefined-safe rendering, loading/empty/error
+    states on every page, no raw 500s for predictable cases
+  - Design: navbar/sidebar redesign, consistent spacing scale, real icons
+    (no emoji buttons), styled modals, mobile drawer, full wording pass
+    ("3 months" not "3 mo"), every string translated
+- [ ] **B. Buyer accounts (optional) + web push + notices**
+  - Guest checkout stays default; one-tap "save my info" after ordering →
+    prefilled checkout + "My orders" page with live status/tracking
+  - Web push (free, no SMS cost): campaign, discount code, order status
+  - Per-product notices + push broadcast from a campaign
+  - Customer list (phone/email) exportable for promotions
+- [ ] **C. Coupons + notify-me + flash sale**
+  - Coupon codes at checkout (scoped, expiring, usage-limited)
+  - "Notify me when back in stock" (phone only, no login) = demand list
+  - Flash-sale countdown banner
+- [ ] **D. Reach pack**
+  - Per-product OG images (share card: photo, name, price, brand)
+  - WhatsApp/Messenger share buttons with pre-filled Bengali text
+  - SEO: schema.org Product markup, per-product meta, Merchant feed export
+  - Printable shop QR poster for counter/packaging
+- [ ] **E. Come-back features (needs B)**
+  - Abandoned order recovery (form filled, not submitted → reminder)
+  - Wishlist + price-drop push
+- [ ] **F. Trust & money**
+  - Reviews only from phones that actually ordered
+  - bKash/Nagad advance-payment link on order confirmation
+  - Buy-price field → real profit reports (not just revenue)
+- [ ] Later: referral codes, POS with camera barcode, label printing, staff
+  roles, ownership-transfer certificate for resold used units, AI photo cleanup,
+  interactive QR-warranty chip
+
+---
+
 ## Backlog (do NOT build before Week 8 completes)
 
 - Order & COD tracking, daily cash summary

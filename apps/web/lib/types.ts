@@ -34,8 +34,8 @@ export interface UsedUnit {
   testNotes?: string;
   warrantyStart?: string;
   warrantyOverride: { value: number; unit: 'days' | 'months' | 'years' } | null;
-  serials: Array<{ label: string; value: string }>;
-  images: Array<{ key: string; url: string }>;
+  serials?: Array<{ label: string; value: string }>;
+  images?: Array<{ key: string; url: string }>;
   publicSlug: string;
 }
 

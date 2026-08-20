@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { copyText } from '@/lib/format';
 import QRCode from 'qrcode';
 
 /**
@@ -18,6 +19,7 @@ export function QrModal({
 }) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const verifyUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/v/${publicSlug}`
@@ -25,7 +27,8 @@ export function QrModal({
 
   useEffect(() => {
     if (!verifyUrl) return;
-    QRCode.toDataURL(verifyUrl, { width: 480, margin: 2 }).then(setDataUrl);
+    QRCode.toDataURL(verifyUrl, { width: 480, margin: 2 }).then(setDataUrl)
+      .catch(() => setFailed(true));
   }, [verifyUrl]);
 
   return (
@@ -43,6 +46,10 @@ export function QrModal({
         {dataUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={dataUrl} alt="Verification QR code" className="mx-auto w-56" />
+        ) : failed ? (
+          <div className="mx-auto flex h-56 w-56 items-center justify-center px-4 text-center text-sm text-red-600">
+            Could not generate the QR code — the link below still works.
+          </div>
         ) : (
           <div className="mx-auto flex h-56 w-56 items-center justify-center text-sm text-gray-400">
             Generating…
@@ -63,7 +70,7 @@ export function QrModal({
           )}
           <button
             onClick={async () => {
-              await navigator.clipboard.writeText(verifyUrl);
+              await copyText(verifyUrl);
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             }}

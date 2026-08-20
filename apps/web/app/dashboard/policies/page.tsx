@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 
 interface Policy {
   id: string;
@@ -13,6 +14,7 @@ const field =
   'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none';
 
 export default function PoliciesPage() {
+  const { t } = useT();
   const [policies, setPolicies] = useState<Policy[] | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -24,7 +26,7 @@ export default function PoliciesPage() {
     try {
       setPolicies(await api<Policy[]>('/policies'));
     } catch {
-      setError('Could not load policies — is the API running?');
+      setError(t('Could not load policies — is the API running?'));
     }
   }, []);
 
@@ -47,25 +49,27 @@ export default function PoliciesPage() {
       setEditingId(null);
       load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save');
+      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(policy: Policy) {
-    if (!confirm(`Delete policy "${policy.title}"?`)) return;
-    await api(`/policies/${policy.id}`, { method: 'DELETE' });
-    load();
+    if (!confirm(`${t('Delete this policy?')} — ${policy.title}`)) return;
+    try {
+      await api(`/policies/${policy.id}`, { method: 'DELETE' });
+      load();
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
+    }
   }
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-2 text-2xl font-bold">Policies</h1>
+      <h1 className="font-grotesk mb-2 text-2xl font-bold">{t('Policies')}</h1>
       <p className="mb-6 text-sm text-gray-600">
-        Delivery terms, advance payment rules, service scope… The inbox
-        assistant answers buyer questions from these entries, so write them the
-        way you would explain to a customer.
+        {t('Delivery terms, advance payment rules, service scope — the inbox assistant answers buyer questions from these entries.')}
       </p>
 
       {error && (

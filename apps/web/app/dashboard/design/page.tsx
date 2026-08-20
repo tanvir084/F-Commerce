@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { api, ApiError, revalidateStorefront } from '@/lib/api';
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from '@/components/icons';
 import {
   DEFAULT_THEME,
   normalizeTheme,
@@ -16,7 +17,17 @@ import {
 interface ShopMe {
   slug: string;
   theme: ShopTheme;
+  bannerImage: string | null;
+  notice: { text: string; tone: NoticeTone; active: boolean } | null;
 }
+
+type NoticeTone = 'info' | 'success' | 'warning';
+
+const TONE_LABELS: Array<[NoticeTone, string]> = [
+  ['info', 'Info'],
+  ['success', 'Good news'],
+  ['warning', 'Attention'],
+];
 
 const cardTitle = 'font-grotesk text-[11px] uppercase tracking-[0.12em] text-slate-400';
 
@@ -28,15 +39,72 @@ export default function StorefrontDesignPage() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [banner, setBanner] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [notice, setNotice] = useState({
+    text: '',
+    tone: 'info' as NoticeTone,
+    active: false,
+  });
 
-  useEffect(() => {
+  const load = () =>
     api<ShopMe>('/shops/me')
       .then((s) => {
         setSlug(s.slug);
         setTheme(normalizeTheme(s.theme));
+        setBanner(s.bannerImage ?? null);
+        if (s.notice) setNotice(s.notice);
       })
       .catch(() => setError(t('Could not load your shop')));
+
+  useEffect(() => {
+    void load();
   }, []);
+
+  async function uploadBanner(file: File) {
+    setError(null);
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const shop = await api<ShopMe>('/shops/me/banner', { method: 'POST', formData });
+      setBanner(shop.bannerImage ?? null);
+      if (slug) await revalidateStorefront(slug);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Upload failed'));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removeBanner() {
+    setError(null);
+    try {
+      await api('/shops/me/banner', { method: 'DELETE' });
+      setBanner(null);
+      if (slug) await revalidateStorefront(slug);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Delete failed'));
+    }
+  }
+
+  async function saveNotice(next: typeof notice) {
+    setNotice(next);
+    setError(null);
+    try {
+      await api('/shops/me', {
+        method: 'PATCH',
+        body: {
+          notice: next.text.trim()
+            ? { text: next.text.trim(), tone: next.tone, active: next.active }
+            : null,
+        },
+      });
+      if (slug) await revalidateStorefront(slug);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
+    }
+  }
 
   // Truly live preview: every (unsaved) change re-renders the storefront in
   // the phone frame with the draft theme, bypassing the public cache.
@@ -119,6 +187,104 @@ export default function StorefrontDesignPage() {
       <div className="flex gap-6">
         {/* Controls */}
         <div className="flex w-[430px] flex-none flex-col gap-3.5">
+          {/* Shop banner */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-4.5 shadow-sm">
+            <p className={cardTitle}>{t('Shop banner')}</p>
+            <p className="mt-1 text-[11px] text-slate-400">
+              {t('A cover image is far more eye-catching than a plain header.')}
+            </p>
+            {banner ? (
+              <div className="relative mt-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={banner}
+                  alt={t('Shop banner')}
+                  className="h-28 w-full rounded-xl object-cover"
+                />
+                <button
+                  onClick={removeBanner}
+                  className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow"
+                  aria-label={t('Remove')}
+                >
+                  <XIcon size={13} strokeWidth={3} stroke="#ffffff" />
+                </button>
+              </div>
+            ) : (
+              <label className="mt-2.5 flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-500">
+                <PlusIcon size={20} />
+                <span className="text-xs font-medium">
+                  {uploading ? t('Uploading…') : t('Upload banner (JPEG/PNG, max 5 MB)')}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void uploadBanner(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            )}
+            {banner && (
+              <button
+                onClick={() =>
+                  setTheme((th) => ({ ...th, showNameOnBanner: !th.showNameOnBanner }))
+                }
+                className={`mt-2.5 w-full rounded-lg px-3 py-2 text-[11px] font-semibold ${
+                  theme.showNameOnBanner
+                    ? 'border border-blue-200 bg-blue-50 text-blue-700'
+                    : 'border border-slate-200 bg-slate-50 text-slate-400'
+                }`}
+              >
+                {theme.showNameOnBanner ? '✓ ' : ''}
+                {t('Show shop name on the banner')}
+              </button>
+            )}
+          </section>
+
+          {/* Storefront notice */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-4.5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className={cardTitle}>{t('Storefront notice')}</p>
+              <button
+                onClick={() => void saveNotice({ ...notice, active: !notice.active })}
+                disabled={!notice.text.trim()}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40 ${
+                  notice.active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                {notice.active ? t('Showing') : t('Hidden')}
+              </button>
+            </div>
+            <textarea
+              rows={2}
+              value={notice.text}
+              onChange={(e) => setNotice({ ...notice, text: e.target.value })}
+              onBlur={() => void saveNotice(notice)}
+              maxLength={200}
+              placeholder={t('e.g. ঈদের ছুটিতে delivery ২ দিন দেরি হতে পারে')}
+              className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+            <div className="mt-2 flex gap-1.5">
+              {TONE_LABELS.map(([tone, label]) => (
+                <button
+                  key={tone}
+                  onClick={() => void saveNotice({ ...notice, tone })}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${
+                    notice.tone === tone
+                      ? 'bg-slate-900 text-white'
+                      : 'border border-slate-200 text-slate-500'
+                  }`}
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          </section>
+
           {/* Theme presets */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4.5 shadow-sm">
             <p className={cardTitle}>Theme</p>
@@ -270,7 +436,7 @@ export default function StorefrontDesignPage() {
                     className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
                     aria-label="Move up"
                   >
-                    ↑
+                    <ArrowUpIcon size={14} />
                   </button>
                   <button
                     onClick={() => moveSection(i, 1)}
@@ -278,7 +444,7 @@ export default function StorefrontDesignPage() {
                     className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
                     aria-label="Move down"
                   >
-                    ↓
+                    <ArrowDownIcon size={14} />
                   </button>
                   {section.key === 'products' ? (
                     <span className="text-[11px] text-slate-400">সবসময় দেখাবে</span>
