@@ -92,12 +92,21 @@ export const getVerification = (publicSlug: string) =>
     `/public/verify/${encodeURIComponent(publicSlug)}`,
   );
 
+/**
+ * Sitemap input. Never throws: a build (or a request) while the API is down
+ * should produce an empty sitemap, not fail — an unreachable API must not be
+ * able to break the whole site.
+ */
 export const getAllShopSlugs = async (): Promise<
   Array<{ slug: string; updatedAt: string }>
 > => {
-  const res = await fetch(`${API_URL}/public/shops`, {
-    next: { revalidate: 3600 },
-  });
-  if (!res.ok) return [];
-  return res.json();
+  try {
+    const res = await fetch(`${API_URL}/public/shops`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return [];
+    return (await res.json()) as Array<{ slug: string; updatedAt: string }>;
+  } catch {
+    return [];
+  }
 };
