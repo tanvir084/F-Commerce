@@ -19,6 +19,7 @@ import { ListingModule } from './listing/listing.module';
 import { DiscountsModule } from './discounts/discounts.module';
 import { OrdersModule } from './orders/orders.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { BillingModule } from './billing/billing.module';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
     DiscountsModule,
     OrdersModule,
     AnalyticsModule,
+    BillingModule,
   ],
   controllers: [HealthController],
   providers: [

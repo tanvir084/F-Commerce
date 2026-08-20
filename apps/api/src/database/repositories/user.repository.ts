@@ -7,6 +7,7 @@ export interface CreateUserInput {
   email: string;
   passwordHash: string;
   shopId: Types.ObjectId;
+  role?: 'owner' | 'staff' | 'superadmin';
 }
 
 @Injectable()

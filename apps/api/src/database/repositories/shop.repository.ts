@@ -12,6 +12,9 @@ export interface CreateShopInput {
   pickupPoint?: string;
   courierFees?: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
   pickupDiscountRules?: string;
+  plan?: 'free' | 'standard' | 'pro';
+  planStatus?: 'trial' | 'active' | 'expired';
+  planExpiresAt?: Date;
 }
 
 @Injectable()
@@ -57,6 +60,23 @@ export class ShopRepository {
         runValidators: true,
       })
       .exec();
+  }
+
+  /**
+   * Platform-admin listing across ALL shops. The one deliberate exception to
+   * the shopId rule — the caller is guarded by the superadmin role.
+   */
+  findAllForAdmin(q?: string): Promise<ShopDocument[]> {
+    const filter = q?.trim()
+      ? {
+          $or: [
+            { slug: { $regex: q.trim(), $options: 'i' } },
+            { 'name.en': { $regex: q.trim(), $options: 'i' } },
+            { 'name.bn': { $regex: q.trim(), $options: 'i' } },
+          ],
+        }
+      : {};
+    return this.model.find(filter).sort({ createdAt: -1 }).limit(500).exec();
   }
 
   /** Used only to roll back a half-finished signup. */

@@ -58,13 +58,29 @@ const GROUPS: Array<{
   },
   {
     title: 'Shop',
-    links: [{ href: '/dashboard/settings', label: 'Shop settings', Icon: SettingsIcon }],
+    links: [
+      { href: '/dashboard/settings', label: 'Shop settings', Icon: SettingsIcon },
+      { href: '/dashboard/billing', label: 'Subscription', Icon: PercentIcon },
+    ],
   },
 ];
+
+/** Only rendered for the platform operator. */
+const ADMIN_GROUP = {
+  title: 'Platform',
+  links: [{ href: '/dashboard/admin', label: 'Platform admin', Icon: ChartIcon }],
+};
 
 interface ShopChip {
   name: { bn: string; en: string };
   slug: string;
+}
+
+interface PlanChip {
+  plan: string;
+  status: 'trial' | 'active' | 'expired';
+  daysLeft: number | null;
+  readOnly: boolean;
 }
 
 export default function DashboardLayout({
@@ -77,6 +93,8 @@ export default function DashboardLayout({
   const [shop, setShop] = useState<ShopChip | null>(null);
   const [requestCount, setRequestCount] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [role, setRole] = useState<string>('owner');
+  const [plan, setPlan] = useState<PlanChip | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -84,6 +102,10 @@ export default function DashboardLayout({
     } else {
       setReady(true);
       api<ShopChip>('/shops/me').then(setShop).catch(() => {});
+      api<{ role?: string }>('/auth/me')
+        .then((me) => setRole(me.role ?? 'owner'))
+        .catch(() => {});
+      api<PlanChip>('/billing/plan').then(setPlan).catch(() => {});
     }
   }, [router]);
 
@@ -146,7 +168,7 @@ export default function DashboardLayout({
 
       {/* Grouped links */}
       <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-5 text-sm">
-        {GROUPS.map((group) => (
+        {[...GROUPS, ...(role === 'superadmin' ? [ADMIN_GROUP] : [])].map((group) => (
           <div key={group.title} className="flex flex-col gap-1">
             <p className="font-grotesk px-3 pb-1 text-[10px] uppercase tracking-[0.16em] text-slate-600">
               {t(group.title)}
@@ -253,6 +275,30 @@ export default function DashboardLayout({
             </Link>
           )}
         </header>
+
+        {/* Subscription state is worth interrupting for — an expired shop
+            silently failing to save would be far more confusing. */}
+        {plan && (plan.readOnly || (plan.status === 'trial' && (plan.daysLeft ?? 99) <= 5)) && (
+          <div
+            className={`flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm font-medium sm:px-6 lg:px-8 ${
+              plan.readOnly ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-900'
+            }`}
+          >
+            <span>
+              {plan.readOnly
+                ? t('Your subscription has expired — the shop is read-only until you renew.')
+                : `${t('Trial ends in')} ${plan.daysLeft} ${t('days')}`}
+            </span>
+            <Link
+              href="/dashboard/billing"
+              className={`ml-auto rounded-lg px-3 py-1 text-xs font-bold ${
+                plan.readOnly ? 'bg-white text-red-700' : 'bg-amber-600 text-white'
+              }`}
+            >
+              {t('Renew now')}
+            </Link>
+          </div>
+        )}
 
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>

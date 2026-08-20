@@ -17,6 +17,7 @@ import { IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-va
 import { Engine, ProductLike, StyleProfileInput } from '@fcommerce/engine';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { PlanService } from '../billing/plan.service';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { StyleProfileRepository } from '../database/repositories/style-profile.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
@@ -52,6 +53,7 @@ export class ListingController {
     private readonly products: ProductRepository,
     private readonly styleProfiles: StyleProfileRepository,
     private readonly discounts: DiscountRepository,
+    private readonly plans: PlanService,
   ) {}
 
   // ---- style profile ------------------------------------------------------
@@ -99,6 +101,8 @@ export class ListingController {
         'Generator is not configured — set LLM_PROVIDER (and pull the model).',
       );
     }
+    await this.plans.assertAiAllowed(user.shopId);
+    await this.plans.recordAiUse(user.shopId);
 
     const product = await this.products.findById(user.shopId, dto.productId);
     if (!product) throw new NotFoundException('Product not found');

@@ -14,6 +14,7 @@ import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { Engine } from '@fcommerce/engine';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { PlanService } from '../billing/plan.service';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
@@ -45,6 +46,7 @@ export class AssistantController {
     private readonly products: ProductRepository,
     private readonly discounts: DiscountRepository,
     private readonly unanswered: UnansweredRepository,
+    private readonly plans: PlanService,
   ) {}
 
   /** entityId → sale poisha for every product currently on discount. */
@@ -71,6 +73,9 @@ export class AssistantController {
         'Assistant is not configured — set LLM_PROVIDER (and pull the model).',
       );
     }
+    // Plan gate before any tokens are spent; metered once the call is made.
+    await this.plans.assertAiAllowed(user.shopId);
+    await this.plans.recordAiUse(user.shopId);
 
     const shop = await this.shops.findById(user.shopId);
 

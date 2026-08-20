@@ -7,9 +7,12 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { AuthTokenPayload } from './auth.service';
 
+import { UserRole } from '../schemas';
+
 export interface AuthenticatedUser {
   userId: string;
   shopId: string;
+  role: UserRole;
 }
 
 @Injectable()
@@ -29,6 +32,8 @@ export class JwtAuthGuard implements CanActivate {
       request.user = {
         userId: payload.sub,
         shopId: payload.shopId,
+        // Tokens issued before roles existed default to owner.
+        role: payload.role ?? 'owner',
       } satisfies AuthenticatedUser;
       return true;
     } catch {

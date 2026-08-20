@@ -199,7 +199,7 @@ Goal: make the product feel professional and safe for any seller, then add the
 interactive/reach features that bring buyers back — no new AI cost. Buyer login
 stays OPTIONAL (guest checkout is never removed).
 
-- [ ] **A. Security & design polish**
+- [x] **A. Security & design polish**
   - Global rate limiting (strict on auth/public endpoints), brute-force cooldown
   - Block capability: block a buyer phone/IP from ordering; blocklist manager
   - Hardening: security headers, CORS allowlist, payload limits, input
@@ -209,12 +209,28 @@ stays OPTIONAL (guest checkout is never removed).
   - Design: navbar/sidebar redesign, consistent spacing scale, real icons
     (no emoji buttons), styled modals, mobile drawer, full wording pass
     ("3 months" not "3 mo"), every string translated
-- [ ] **B. Buyer accounts (optional) + web push + notices**
-  - Guest checkout stays default; one-tap "save my info" after ordering →
-    prefilled checkout + "My orders" page with live status/tracking
+  - Storefront banners (2026-08-20): shop cover image with optional name
+    overlay, promo images on campaigns, standing shop notice with tones
+- [x] **B1. Roles, plans & platform admin** (decisions locked 2026-08-20)
+  - Roles on the seller account: owner / staff / superadmin; the super admin
+    is seeded from SUPER_ADMIN_EMAIL and can never be created by signup
+  - Plans: **free** (restricted), **standard** (no AI), **pro** (AI with a
+    monthly quota we control). Read-only on expiry — never delete data
+  - Manual payment: seller submits bKash/Nagad trxId → super admin approves
+    (payment gateway comes later)
+  - Platform admin area: every shop's plan, AI usage, payment approvals,
+    per-shop OTP switch
+- [ ] **B2. Customer accounts (separate from sellers)**
+  - Own collection, unique per shop (`{shopId, phone}`) — the same person can
+    be a customer of two shops with no collision and no data leak between them
+  - Guest checkout stays the default; password login now, OTP later, enabled
+    per shop by the super admin
+  - "My orders" page with live status/tracking
+- [ ] **B3. Reach: FB pixel + cheap SEO + push**
+  - Facebook Pixel id per shop (social traffic is the priority)
+  - Zero-risk SEO only: per-product meta, canonical URLs, product sitemap,
+    schema.org Product/Offer. No spend, no risky tactics
   - Web push (free, no SMS cost): campaign, discount code, order status
-  - Per-product notices + push broadcast from a campaign
-  - Customer list (phone/email) exportable for promotions
 - [ ] **C. Coupons + notify-me + flash sale**
   - Coupon codes at checkout (scoped, expiring, usage-limited)
   - "Notify me when back in stock" (phone only, no login) = demand list

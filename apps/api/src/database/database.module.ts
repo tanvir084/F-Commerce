@@ -23,6 +23,8 @@ import {
   UnansweredQuestionSchema,
   BlockedBuyer,
   BlockedBuyerSchema,
+  SubscriptionPayment,
+  SubscriptionPaymentSchema,
 } from '../schemas';
 import { ShopRepository } from './repositories/shop.repository';
 import { ProductRepository } from './repositories/product.repository';
@@ -35,6 +37,7 @@ import { DiscountRepository } from './repositories/discount.repository';
 import { OrderRepository } from './repositories/order.repository';
 import { UnansweredRepository } from './repositories/unanswered.repository';
 import { BlockedBuyerRepository } from './repositories/blocked-buyer.repository';
+import { PaymentRepository } from './repositories/payment.repository';
 
 const repositories = [
   ShopRepository,
@@ -48,6 +51,7 @@ const repositories = [
   OrderRepository,
   UnansweredRepository,
   BlockedBuyerRepository,
+  PaymentRepository,
 ];
 
 /**
@@ -68,6 +72,7 @@ const repositories = [
       { name: Order.name, schema: OrderSchema },
       { name: UnansweredQuestion.name, schema: UnansweredQuestionSchema },
       { name: BlockedBuyer.name, schema: BlockedBuyerSchema },
+      { name: SubscriptionPayment.name, schema: SubscriptionPaymentSchema },
     ]),
   ],
   providers: repositories,

@@ -84,6 +84,27 @@ export const DEFAULT_WARRANTY_EXCLUSIONS = [
   'Warranty sticker/seal ছেঁড়া বা তোলা হলে warranty বাতিল হবে',
 ];
 
+export const SHOP_PLANS = ['free', 'standard', 'pro'] as const;
+export type ShopPlan = (typeof SHOP_PLANS)[number];
+
+export const PLAN_STATUSES = ['trial', 'active', 'expired'] as const;
+export type PlanStatus = (typeof PLAN_STATUSES)[number];
+
+/**
+ * What each plan allows. AI is the paid boundary because it is the only
+ * feature with a real per-use cost; the quota caps that cost per shop.
+ */
+export const PLAN_LIMITS: Record<
+  ShopPlan,
+  { maxProducts: number; ai: boolean; aiMonthlyQuota: number; courierBooking: boolean }
+> = {
+  free: { maxProducts: 20, ai: false, aiMonthlyQuota: 0, courierBooking: false },
+  standard: { maxProducts: 1000, ai: false, aiMonthlyQuota: 0, courierBooking: true },
+  pro: { maxProducts: 5000, ai: true, aiMonthlyQuota: 1000, courierBooking: true },
+};
+
+export const TRIAL_DAYS = 14;
+
 @Schema({ timestamps: true })
 export class Shop {
   @Prop(
@@ -199,6 +220,36 @@ export class Shop {
     _id: false,
   })
   notice: { text: string; tone: 'info' | 'success' | 'warning'; active: boolean } | null;
+
+  // ---- subscription ------------------------------------------------------
+
+  @Prop({ type: String, required: true, enum: SHOP_PLANS, default: 'pro' })
+  plan: ShopPlan;
+
+  @Prop({ type: String, required: true, enum: PLAN_STATUSES, default: 'trial' })
+  planStatus: PlanStatus;
+
+  /** Trial or paid period end. Past this the shop goes read-only. */
+  @Prop()
+  planExpiresAt?: Date;
+
+  /** AI calls used in the current billing month (reset by aiPeriodStart). */
+  @Prop({ default: 0, min: 0 })
+  aiUsedThisPeriod: number;
+
+  @Prop()
+  aiPeriodStart?: Date;
+
+  /**
+   * Per-shop quota override set by the platform admin; null = the plan
+   * default from PLAN_LIMITS.
+   */
+  @Prop({ type: Number, default: null })
+  aiQuotaOverride: number | null;
+
+  /** OTP buyer login — enabled per shop by the platform admin. */
+  @Prop({ default: false })
+  otpLoginEnabled: boolean;
 
   /** Warranty-void conditions; undefined = DEFAULT_WARRANTY_EXCLUSIONS. */
   @Prop({ type: [String], default: undefined })

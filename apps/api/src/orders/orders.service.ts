@@ -26,6 +26,7 @@ import {
 } from '../courier/courier-provider.interface';
 import { PhoneStats, riskLevel } from './fraud.util';
 import { BlocklistService } from './blocklist.service';
+import { PlanService } from '../billing/plan.service';
 import {
   isValidBdPhone,
   matchProduct,
@@ -47,6 +48,7 @@ export class OrdersService {
     private readonly shops: ShopRepository,
     @Inject(COURIER_PROVIDERS) private readonly couriers: CourierRegistry,
     private readonly blocklist: BlocklistService,
+    private readonly plans: PlanService,
   ) {}
 
   async create(shopId: string, dto: CreateOrderDto) {
@@ -160,6 +162,7 @@ export class OrdersService {
     if (!file) {
       throw new BadRequestException('Attach a screenshot image');
     }
+    await this.plans.assertAiAllowed(shopId);
     if (!this.engine) {
       throw new BadRequestException(
         'Screenshot parsing is not configured — set LLM_PROVIDER (and pull the model).',
@@ -191,6 +194,7 @@ export class OrdersService {
       { base64: file.buffer.toString('base64'), mimeType: file.mimetype },
     );
 
+    await this.plans.recordAiUse(shopId);
     const extracted = parseModelJson(raw);
     if (!extracted) {
       throw new BadRequestException(
@@ -387,6 +391,7 @@ export class OrdersService {
     if (!order.address?.trim()) {
       throw new BadRequestException('The order has no delivery address');
     }
+    await this.plans.assertFeature(shopId, 'courierBooking');
 
     const shop = await this.shops.findById(shopId);
     if (!shop) throw new NotFoundException('Shop not found');

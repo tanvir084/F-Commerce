@@ -12,6 +12,7 @@ import {
 } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
+import { PlanService } from '../billing/plan.service';
 import { ReembedService } from '../engine/reembed.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -33,12 +34,17 @@ export class CatalogueService {
     private readonly products: ProductRepository,
     private readonly usedUnits: UsedUnitRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+    private readonly plans: PlanService,
     private readonly reembed: ReembedService,
   ) {}
 
   // ---- products -----------------------------------------------------------
 
   async createProduct(shopId: string, dto: CreateProductDto) {
+    // Catalogue size is a plan limit; an expired shop is read-only.
+    const existing = await this.products.findAll(shopId, {});
+    await this.plans.assertCanAddProduct(shopId, existing.length);
+
     const product = await this.products.create(shopId, dto);
     this.reembed.entityChanged(shopId, product._id.toString());
     return this.productView(product);
