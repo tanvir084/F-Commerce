@@ -4,6 +4,7 @@ import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 export type OrderDocument = HydratedDocument<Order>;
 
 export const ORDER_STATUSES = [
+  'requested',
   'pending',
   'shipped',
   'delivered',
@@ -81,6 +82,18 @@ export class Order {
 
   @Prop({ type: String, required: true, enum: ORDER_STATUSES, default: 'pending' })
   status: OrderStatus;
+
+  /** Where the order came from: seller dashboard or the public storefront. */
+  @Prop({ type: String, enum: ['dashboard', 'storefront'], default: 'dashboard' })
+  source: 'dashboard' | 'storefront';
+
+  /**
+   * Whether stock has been decremented for this order. Storefront requests
+   * don't touch stock until the seller confirms; terminal transitions only
+   * restore stock when this is true.
+   */
+  @Prop({ default: true })
+  stockApplied: boolean;
 
   /** Courier consignment id / any tracking note. */
   @Prop({ trim: true })

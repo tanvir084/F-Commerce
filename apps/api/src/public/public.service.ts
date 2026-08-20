@@ -1,12 +1,19 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ShopDocument } from '../schemas';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
+import { OrdersService } from '../orders/orders.service';
 import { normalizeTheme } from '../shop/theme.util';
 import { computeSale } from '../discounts/pricing.util';
+import { PublicOrderDto } from './dto/public-order.dto';
 
 /**
  * Buyer-facing reads. No auth: everything returned here is meant to be public.
@@ -20,6 +27,7 @@ export class PublicService {
     private readonly usedUnits: UsedUnitRepository,
     private readonly discounts: DiscountRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+    private readonly orders: OrdersService,
   ) {}
 
   /** Storefront + price list data for /s/[slug]. */
@@ -54,6 +62,43 @@ export class PublicService {
           images: p.images.map((key) => this.storage.publicUrl(key)),
         };
       }),
+    };
+  }
+
+  /**
+   * Buyer order request from the storefront. Creates a `requested` order
+   * (stock untouched) the seller confirms/rejects in the dashboard.
+   */
+  async createOrderRequest(slug: string, dto: PublicOrderDto) {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+
+    if (dto.channel === 'courier' && !dto.address?.trim()) {
+      throw new BadRequestException('Address is required for courier delivery');
+    }
+
+    const order = await this.orders.createRequest(shop._id.toString(), {
+      productId: dto.productId,
+      qty: dto.qty,
+      buyerName: dto.buyerName,
+      buyerPhone: dto.buyerPhone,
+      channel: dto.channel,
+      area: dto.area,
+      address: dto.address?.trim() || undefined,
+      courierFees: {
+        insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
+        outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
+      },
+    });
+
+    // Confirmation payload for the buyer — no internal fields.
+    return {
+      orderId: order.id,
+      status: order.status,
+      subtotalPoisha: order.subtotalPoisha,
+      courierPoisha: order.courierPoisha,
+      codDuePoisha: order.codDuePoisha,
+      shop: { name: shop.name, contactPhone: shop.contactPhone },
     };
   }
 

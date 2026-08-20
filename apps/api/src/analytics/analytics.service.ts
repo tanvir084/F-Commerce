@@ -6,9 +6,13 @@ import { UnansweredRepository } from '../database/repositories/unanswered.reposi
 const DAY = 24 * 60 * 60 * 1000;
 const WEEKS_IN_CHART = 8;
 
-/** Orders that count as sales (not cancelled/returned). */
+/** Orders that count as sales (not cancelled/returned, not unconfirmed requests). */
 function isSale(order: OrderDocument): boolean {
-  return order.status !== 'cancelled' && order.status !== 'returned';
+  return (
+    order.status !== 'cancelled' &&
+    order.status !== 'returned' &&
+    order.status !== 'requested'
+  );
 }
 
 function createdAt(order: OrderDocument): Date {

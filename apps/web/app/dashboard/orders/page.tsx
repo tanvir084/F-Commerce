@@ -6,7 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import { formatTaka, takaInputToPoisha } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
-type OrderStatus = 'pending' | 'shipped' | 'delivered' | 'returned' | 'cancelled';
+type OrderStatus = 'requested' | 'pending' | 'shipped' | 'delivered' | 'returned' | 'cancelled';
 
 interface Order {
   id: string;
@@ -20,11 +20,13 @@ interface Order {
   advancePoisha: number;
   codDuePoisha: number;
   status: OrderStatus;
+  source: 'dashboard' | 'storefront';
   trackingNote: string | null;
   createdAt: string;
 }
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
+  requested: 'bg-violet-100 text-violet-700',
   pending: 'bg-amber-100 text-amber-700',
   shipped: 'bg-blue-100 text-blue-700',
   delivered: 'bg-green-100 text-green-700',
@@ -32,7 +34,9 @@ const STATUS_STYLES: Record<OrderStatus, string> = {
   cancelled: 'bg-slate-100 text-slate-500',
 };
 
+// Requested orders get dedicated Confirm/Reject buttons instead.
 const NEXT_ACTIONS: Record<OrderStatus, OrderStatus[]> = {
+  requested: [],
   pending: ['shipped', 'delivered', 'cancelled'],
   shipped: ['delivered', 'returned', 'cancelled'],
   delivered: ['returned'],
@@ -144,7 +148,12 @@ export default function OrdersPage() {
   }
 
   async function setStatus(order: Order, status: OrderStatus) {
-    if (
+    // Rejecting a request never touched stock; confirming one takes it off the shelf.
+    if (order.status === 'requested') {
+      if (status === 'cancelled' && !confirm('Reject this order request?')) return;
+      if (status === 'pending' && !confirm('Confirm this order? Stock কমে যাবে shelf থেকে।'))
+        return;
+    } else if (
       (status === 'cancelled' || status === 'returned') &&
       !confirm(`Mark order as ${status}? Stock ফেরত যাবে shelf-এ।`)
     ) {
@@ -316,7 +325,7 @@ export default function OrdersPage() {
       </div>
 
       <div className="mb-3 flex gap-1.5">
-        {(['', 'pending', 'shipped', 'delivered', 'returned', 'cancelled'] as const).map((s) => (
+        {(['', 'requested', 'pending', 'shipped', 'delivered', 'returned', 'cancelled'] as const).map((s) => (
           <button
             key={s || 'all'}
             onClick={() => setFilter(s)}
@@ -336,7 +345,12 @@ export default function OrdersPage() {
           </div>
         )}
         {shownOrders.map((o) => (
-          <div key={o.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div
+            key={o.id}
+            className={`rounded-2xl border bg-white p-4 shadow-sm ${
+              o.status === 'requested' ? 'border-violet-300 ring-1 ring-violet-200' : 'border-slate-200'
+            }`}
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -347,8 +361,16 @@ export default function OrdersPage() {
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold capitalize ${STATUS_STYLES[o.status]}`}>
                     {o.status}
                   </span>
+                  {o.source === 'storefront' && (
+                    <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-600">
+                      🌐 storefront
+                    </span>
+                  )}
                   <span className="text-[11px] text-slate-400 capitalize">{o.channel}</span>
                 </p>
+                {o.status === 'requested' && o.address && (
+                  <p className="mt-1 text-[13px] text-slate-600">📍 {o.address}</p>
+                )}
                 <p className="mt-1 text-[13px] text-slate-600">
                   {o.items.map((i) => `${i.name} ×${i.qty}`).join(' · ')}
                 </p>
@@ -363,6 +385,22 @@ export default function OrdersPage() {
                 </p>
               </div>
               <div className="flex flex-none flex-col items-end gap-1.5">
+                {o.status === 'requested' && (
+                  <>
+                    <button
+                      onClick={() => setStatus(o, 'pending')}
+                      className="rounded-lg bg-violet-600 px-3 py-1 text-xs font-semibold text-white hover:bg-violet-700"
+                    >
+                      {t('Confirm')}
+                    </button>
+                    <button
+                      onClick={() => setStatus(o, 'cancelled')}
+                      className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-50"
+                    >
+                      {t('Reject')}
+                    </button>
+                  </>
+                )}
                 {NEXT_ACTIONS[o.status].map((next) => (
                   <button
                     key={next}

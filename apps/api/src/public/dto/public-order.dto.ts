@@ -1,0 +1,44 @@
+import {
+  IsIn,
+  IsInt,
+  IsMongoId,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+/** Buyer-submitted order request from the storefront product page. */
+export class PublicOrderDto {
+  @IsMongoId()
+  productId: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  qty: number;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  buyerName: string;
+
+  // Bangladeshi mobile number: 01XXXXXXXXX (11 digits).
+  @Matches(/^01\d{9}$/, { message: 'buyerPhone must be a valid BD mobile number (01XXXXXXXXX)' })
+  buyerPhone: string;
+
+  @IsIn(['courier', 'pickup'])
+  channel: 'courier' | 'pickup';
+
+  @IsOptional()
+  @IsIn(['inside', 'outside'])
+  area?: 'inside' | 'outside';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  address?: string;
+}

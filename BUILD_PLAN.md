@@ -165,6 +165,30 @@ Designs approved on the design canvas. Order fixed by dependencies (i18n last so
 
 ---
 
+## Phase 3 — order automation (compete with Bonik AI; added 2026-08-20)
+
+Goal: close the order-taking gaps (buyer self-checkout, screenshot-to-order, fraud
+signals, courier dispatch) while pressing our unique advantages (trust layer,
+grounded assistant with measured accuracy). Hosting deferred until after this phase.
+
+- [x] Buyer order page: product detail page on the storefront with an order form
+  (name, phone, address, qty, courier/pickup) → creates a `requested` order the
+  seller confirms/rejects in the dashboard; rate-limited public endpoint; order
+  confirmation screen with the shop's phone; dashboard badge for new requests
+- [ ] Fraud signals: per-phone history shown on every incoming order (orders,
+  returns, cancels in this shop) with a risk badge; adapter interface for external
+  courier fraud-check APIs (plug in keys later)
+- [ ] Screenshot-to-order: paste/upload a chat screenshot in the Orders page →
+  vision model extracts buyer, phone, address, items → prefilled draft order
+  (vision behind the LLM provider interface: Claude vision or local multimodal)
+- [ ] Courier dispatch: Steadfast adapter first (per-shop API keys in settings) —
+  book a parcel from the order card, store the consignment id, buyer-facing
+  tracking link; Pathao adapter second
+- [ ] Later/optional: AI photo cleanup for product images (background removal)
+- [ ] Later/optional: make the storefront "QR warranty" trust chip interactive — link to a short "how verification works" explainer (or scroll to used units)
+
+---
+
 ## Backlog (do NOT build before Week 8 completes)
 
 - Order & COD tracking, daily cash summary

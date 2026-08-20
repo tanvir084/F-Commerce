@@ -1,0 +1,299 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
+import type { ThemeLang } from '@/lib/theme';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const MAX_QTY = 20;
+
+interface Props {
+  shopSlug: string;
+  productId: string;
+  unitPricePoisha: number;
+  pickupDiscountPoisha: number;
+  courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
+  pickupPoint: string | null;
+  shopPhone: string;
+  lang: ThemeLang;
+  accent: string;
+  accentText: string;
+}
+
+interface OrderResult {
+  orderId: string;
+  codDuePoisha: number;
+}
+
+const inputCls =
+  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-500';
+const labelCls = 'text-xs font-semibold text-slate-500';
+
+export function OrderForm({
+  shopSlug,
+  productId,
+  unitPricePoisha,
+  pickupDiscountPoisha,
+  courierFees,
+  pickupPoint,
+  shopPhone,
+  lang,
+  accent,
+  accentText,
+}: Props) {
+  const S = storefrontStrings(lang);
+  const [qty, setQty] = useState(1);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [channel, setChannel] = useState<'courier' | 'pickup'>('courier');
+  const [area, setArea] = useState<'inside' | 'outside'>('inside');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<OrderResult | null>(null);
+
+  const totals = useMemo(() => {
+    const pickupOff = channel === 'pickup' ? pickupDiscountPoisha * qty : 0;
+    const subtotal = Math.max(0, unitPricePoisha * qty - pickupOff);
+    const courier =
+      channel === 'pickup'
+        ? 0
+        : area === 'outside'
+          ? courierFees.outsideDhakaPoisha
+          : courierFees.insideDhakaPoisha;
+    return { pickupOff, subtotal, courier, cod: subtotal + courier };
+  }, [qty, channel, area, unitPricePoisha, pickupDiscountPoisha, courierFees]);
+
+  async function submit() {
+    setError(null);
+    if (!name.trim()) return setError(S.nameRequired);
+    if (!/^01\d{9}$/.test(phone.trim())) return setError(S.phoneInvalid);
+    if (channel === 'courier' && !address.trim()) return setError(S.addressRequired);
+
+    setBusy(true);
+    try {
+      const res = await fetch(
+        `${API_URL}/public/shops/${encodeURIComponent(shopSlug)}/orders`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId,
+            qty,
+            buyerName: name.trim(),
+            buyerPhone: phone.trim(),
+            channel,
+            ...(channel === 'courier' ? { area } : {}),
+            ...(address.trim() ? { address: address.trim() } : {}),
+          }),
+        },
+      );
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg: string = Array.isArray(body?.message)
+          ? body.message.join(' ')
+          : (body?.message ?? '');
+        if (res.status === 429) setError(S.tooManyRequests);
+        else if (msg.includes('Stock out')) setError(S.stockOutNotice);
+        else if (msg.includes('Not enough stock')) setError(S.notEnoughStock);
+        else if (msg.includes('Address is required')) setError(S.addressRequired);
+        else if (msg.includes('buyerPhone')) setError(S.phoneInvalid);
+        else setError(S.orderFailed);
+        return;
+      }
+      setDone({ orderId: body.orderId, codDuePoisha: body.codDuePoisha });
+    } catch {
+      setError(S.orderFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <section className="rounded-2xl border border-green-200 bg-green-50 p-6 text-center shadow-sm">
+        <p className="font-baloo text-lg font-bold text-green-800">{S.orderReceivedTitle}</p>
+        <p className="mt-1.5 text-[13px] leading-5 text-green-900">{S.orderReceivedBody}</p>
+        <div className="mt-4 rounded-xl border border-green-200 bg-white px-4 py-3 text-sm">
+          <p className="flex justify-between">
+            <span className="text-slate-500">{S.orderIdLabel}</span>
+            <span className="font-mono font-semibold">
+              #{done.orderId.slice(-6).toUpperCase()}
+            </span>
+          </p>
+          <p className="mt-1.5 flex justify-between">
+            <span className="text-slate-500">{S.codTotal}</span>
+            <span className="font-baloo font-bold">{takaIn(lang, done.codDuePoisha)}</span>
+          </p>
+        </div>
+        <a
+          href={`tel:${shopPhone}`}
+          className="mt-4 inline-block rounded-xl px-5 py-2.5 text-sm font-bold"
+          style={{ background: accent, color: accentText }}
+        >
+          {S.callShop} · {shopPhone}
+        </a>
+      </section>
+    );
+  }
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p className="font-baloo text-base font-bold">{S.orderTitle}</p>
+
+      <div className="mt-4 flex flex-col gap-3.5">
+        {/* Quantity stepper */}
+        <div className="flex items-center justify-between">
+          <span className={labelCls}>{S.qtyLabel}</span>
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-2 py-1">
+            <button
+              type="button"
+              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              className="h-7 w-7 rounded-lg text-lg font-bold text-slate-600 hover:bg-slate-100"
+              aria-label="Decrease quantity"
+            >
+              −
+            </button>
+            <span className="w-8 text-center text-sm font-bold">{nIn(lang, qty)}</span>
+            <button
+              type="button"
+              onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
+              className="h-7 w-7 rounded-lg text-lg font-bold text-slate-600 hover:bg-slate-100"
+              aria-label="Increase quantity"
+            >
+              +
+            </button>
+          </div>
+        </div>
+
+        <label className="flex flex-col gap-1">
+          <span className={labelCls}>{S.yourName}</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={120}
+            className={inputCls}
+          />
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className={labelCls}>{S.phoneLabel}</span>
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, ''))}
+            inputMode="numeric"
+            placeholder="01XXXXXXXXX"
+            maxLength={11}
+            className={inputCls}
+          />
+        </label>
+
+        {/* Delivery method */}
+        <div className="flex flex-col gap-1.5">
+          <span className={labelCls}>{S.deliveryMethod}</span>
+          <div className="flex overflow-hidden rounded-xl border border-slate-200 text-sm font-semibold">
+            {(['courier', 'pickup'] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setChannel(c)}
+                className="flex-1 px-3 py-2.5"
+                style={
+                  channel === c
+                    ? { background: accent, color: accentText }
+                    : { background: '#ffffff', color: '#64748b' }
+                }
+              >
+                {c === 'courier' ? S.courierOpt : S.pickupOpt}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {channel === 'courier' ? (
+          <>
+            <div className="flex gap-2">
+              {(['inside', 'outside'] as const).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => setArea(a)}
+                  className={`flex-1 rounded-xl border px-3 py-2 text-[13px] font-semibold ${
+                    area === a
+                      ? 'border-blue-500 bg-blue-50 text-blue-700'
+                      : 'border-slate-200 text-slate-500'
+                  }`}
+                >
+                  {a === 'inside' ? S.insideDhaka : S.outsideDhaka} ·{' '}
+                  {takaIn(
+                    lang,
+                    a === 'inside'
+                      ? courierFees.insideDhakaPoisha
+                      : courierFees.outsideDhakaPoisha,
+                  )}
+                </button>
+              ))}
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className={labelCls}>{S.addressLabel}</span>
+              <textarea
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                maxLength={400}
+                rows={2}
+                className={inputCls}
+              />
+            </label>
+          </>
+        ) : (
+          pickupPoint && (
+            <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[13px] text-slate-600">
+              📍 {pickupPoint}
+            </p>
+          )
+        )}
+
+        {/* Totals */}
+        <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-[13px]">
+          <p className="flex justify-between text-slate-600">
+            <span>
+              {S.subtotal} ({nIn(lang, qty)} × {takaIn(lang, unitPricePoisha)})
+            </span>
+            <span>{takaIn(lang, unitPricePoisha * qty)}</span>
+          </p>
+          {totals.pickupOff > 0 && (
+            <p className="mt-1 flex justify-between text-green-700">
+              <span>{S.pickupDiscountLabel}</span>
+              <span>−{takaIn(lang, totals.pickupOff)}</span>
+            </p>
+          )}
+          <p className="mt-1 flex justify-between text-slate-600">
+            <span>{S.courierFee}</span>
+            <span>{takaIn(lang, totals.courier)}</span>
+          </p>
+          <p className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
+            <span>{S.codTotal}</span>
+            <span className="font-baloo">{takaIn(lang, totals.cod)}</span>
+          </p>
+        </div>
+
+        {error && (
+          <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-red-700">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={submit}
+          disabled={busy}
+          className="rounded-xl px-4 py-3 text-sm font-bold shadow-md disabled:opacity-60"
+          style={{ background: accent, color: accentText }}
+        >
+          {busy ? S.placing : `${S.placeOrder} — ${takaIn(lang, totals.cod)}`}
+        </button>
+        <p className="text-center text-[11px] text-slate-400">{S.priceNote}</p>
+      </div>
+    </section>
+  );
+}

@@ -224,6 +224,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
                       theme={theme}
                       priceColor={palette.priceColor}
                       S={S}
+                      slug={shop.slug}
                     />
                   )}
                 </section>
@@ -344,17 +345,19 @@ function ProductList({
   theme,
   priceColor,
   S,
+  slug,
 }: {
   products: PublicProduct[];
   theme: ShopTheme;
   priceColor: string;
   S: StorefrontStrings;
+  slug: string;
 }) {
   if (theme.cardStyle === 'list') {
     return (
       <div className="flex flex-col gap-2.5">
         {products.map((p) => (
-          <ListCard key={p.id} product={p} theme={theme} priceColor={priceColor} S={S} />
+          <ListCard key={p.id} product={p} theme={theme} priceColor={priceColor} S={S} slug={slug} />
         ))}
       </div>
     );
@@ -364,7 +367,7 @@ function ProductList({
   return (
     <div className={`grid gap-3 ${grid}`}>
       {products.map((p) => (
-        <GridCard key={p.id} product={p} theme={theme} priceColor={priceColor} S={S} />
+        <GridCard key={p.id} product={p} theme={theme} priceColor={priceColor} S={S} slug={slug} />
       ))}
     </div>
   );
@@ -433,17 +436,20 @@ function GridCard({
   theme,
   priceColor,
   S,
+  slug,
 }: {
   product: PublicProduct;
   theme: ShopTheme;
   priceColor: string;
   S: StorefrontStrings;
+  slug: string;
 }) {
   const dim = theme.cardOptions.stockStatus && !product.inStock;
   const badge = badgeFor(product, theme, S);
   const warranty = warrantyLine(product, theme, S);
   return (
-    <article
+    <Link
+      href={`/s/${slug}/p/${product.id}`}
       className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${dim ? 'opacity-75' : ''}`}
     >
       <div className="relative flex aspect-square w-full items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
@@ -480,7 +486,7 @@ function GridCard({
           </p>
         )}
       </div>
-    </article>
+    </Link>
   );
 }
 
@@ -489,11 +495,13 @@ function ListCard({
   theme,
   priceColor,
   S,
+  slug,
 }: {
   product: PublicProduct;
   theme: ShopTheme;
   priceColor: string;
   S: StorefrontStrings;
+  slug: string;
 }) {
   const dim = theme.cardOptions.stockStatus && !product.inStock;
   const badge = badgeFor(product, theme, S);
@@ -505,7 +513,8 @@ function ListCard({
     .filter(Boolean)
     .join(' · ');
   return (
-    <article
+    <Link
+      href={`/s/${slug}/p/${product.id}`}
       className={`flex gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm ${dim ? 'opacity-75' : ''}`}
     >
       <div className="flex h-[74px] w-[74px] flex-none items-center justify-center overflow-hidden rounded-[10px] bg-gradient-to-br from-blue-50 to-blue-100">
@@ -531,7 +540,7 @@ function ListCard({
           )}
         </div>
       </div>
-    </article>
+    </Link>
   );
 }
 

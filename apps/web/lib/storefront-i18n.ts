@@ -39,6 +39,36 @@ export interface StorefrontStrings {
   usedTag: string;
   stockOutTag: string;
   priceNote: string;
+  // Product detail + order form
+  specsTitle: string;
+  orderTitle: string;
+  yourName: string;
+  phoneLabel: string;
+  addressLabel: string;
+  qtyLabel: string;
+  deliveryMethod: string;
+  courierOpt: string;
+  pickupOpt: string;
+  insideDhaka: string;
+  outsideDhaka: string;
+  subtotal: string;
+  courierFee: string;
+  pickupDiscountLabel: string;
+  codTotal: string;
+  placeOrder: string;
+  placing: string;
+  orderReceivedTitle: string;
+  orderReceivedBody: string;
+  orderIdLabel: string;
+  callShop: string;
+  backToShop: string;
+  stockOutNotice: string;
+  nameRequired: string;
+  phoneInvalid: string;
+  addressRequired: string;
+  orderFailed: string;
+  tooManyRequests: string;
+  notEnoughStock: string;
 }
 
 const BN: StorefrontStrings = {
@@ -65,6 +95,36 @@ const BN: StorefrontStrings = {
   usedTag: '(used)',
   stockOutTag: '(stock out)',
   priceNote: 'দাম পরিবর্তনশীল — order এর আগে confirm করে নিন',
+  specsTitle: 'Specifications',
+  orderTitle: 'Order করুন',
+  yourName: 'আপনার নাম',
+  phoneLabel: 'Mobile নম্বর',
+  addressLabel: 'ঠিকানা',
+  qtyLabel: 'পরিমাণ',
+  deliveryMethod: 'Delivery',
+  courierOpt: 'Courier',
+  pickupOpt: 'Pickup',
+  insideDhaka: 'ঢাকার ভিতরে',
+  outsideDhaka: 'ঢাকার বাইরে',
+  subtotal: 'Subtotal',
+  courierFee: 'Courier চার্জ',
+  pickupDiscountLabel: 'Pickup ছাড়',
+  codTotal: 'Cash on delivery',
+  placeOrder: 'Order request পাঠান',
+  placing: 'পাঠানো হচ্ছে…',
+  orderReceivedTitle: 'Order request পৌঁছেছে ✓',
+  orderReceivedBody:
+    'দোকান থেকে ফোন করে আপনার order confirm করা হবে। প্রয়োজনে নিজেও call করতে পারেন।',
+  orderIdLabel: 'Order ID',
+  callShop: 'দোকানে call করুন',
+  backToShop: '← দোকানে ফিরে যান',
+  stockOutNotice: 'এই product এখন stock এ নেই — পরে আবার দেখুন।',
+  nameRequired: 'নাম লিখুন',
+  phoneInvalid: 'সঠিক mobile নম্বর দিন (01XXXXXXXXX)',
+  addressRequired: 'Courier delivery-র জন্য ঠিকানা লিখুন',
+  orderFailed: 'Order পাঠানো যায়নি — আবার চেষ্টা করুন',
+  tooManyRequests: 'অনেকবার চেষ্টা হয়েছে — এক মিনিট পরে আবার চেষ্টা করুন',
+  notEnoughStock: 'এতগুলো stock এ নেই — পরিমাণ কমিয়ে দেখুন',
 };
 
 const EN: StorefrontStrings = {
@@ -91,6 +151,36 @@ const EN: StorefrontStrings = {
   usedTag: '(used)',
   stockOutTag: '(stock out)',
   priceNote: 'Prices may change — please confirm before ordering',
+  specsTitle: 'Specifications',
+  orderTitle: 'Place an order',
+  yourName: 'Your name',
+  phoneLabel: 'Mobile number',
+  addressLabel: 'Address',
+  qtyLabel: 'Quantity',
+  deliveryMethod: 'Delivery',
+  courierOpt: 'Courier',
+  pickupOpt: 'Pickup',
+  insideDhaka: 'Inside Dhaka',
+  outsideDhaka: 'Outside Dhaka',
+  subtotal: 'Subtotal',
+  courierFee: 'Courier fee',
+  pickupDiscountLabel: 'Pickup discount',
+  codTotal: 'Cash on delivery',
+  placeOrder: 'Send order request',
+  placing: 'Sending…',
+  orderReceivedTitle: 'Order request received ✓',
+  orderReceivedBody:
+    'The shop will call you to confirm your order. You can also call them directly.',
+  orderIdLabel: 'Order ID',
+  callShop: 'Call the shop',
+  backToShop: '← Back to shop',
+  stockOutNotice: 'This product is out of stock — check back later.',
+  nameRequired: 'Please enter your name',
+  phoneInvalid: 'Enter a valid mobile number (01XXXXXXXXX)',
+  addressRequired: 'Address is required for courier delivery',
+  orderFailed: 'Could not send the order — please try again',
+  tooManyRequests: 'Too many attempts — try again in a minute',
+  notEnoughStock: 'Not that many in stock — try a lower quantity',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

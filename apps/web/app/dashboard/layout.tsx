@@ -47,6 +47,7 @@ export default function DashboardLayout({
   const { t, lang, setLang } = useT();
   const [ready, setReady] = useState(false);
   const [shop, setShop] = useState<ShopChip | null>(null);
+  const [requestCount, setRequestCount] = useState(0);
 
   useEffect(() => {
     if (!getToken()) {
@@ -56,6 +57,19 @@ export default function DashboardLayout({
       api<ShopChip>('/shops/me').then(setShop).catch(() => {});
     }
   }, [router]);
+
+  // New storefront order requests: badge on the Orders link. Re-checked on
+  // navigation and every minute so the count stays honest while working.
+  useEffect(() => {
+    if (!getToken()) return;
+    const check = () =>
+      api<unknown[]>('/orders?status=requested')
+        .then((list) => setRequestCount(list.length))
+        .catch(() => {});
+    check();
+    const timer = setInterval(check, 60_000);
+    return () => clearInterval(timer);
+  }, [pathname]);
 
   if (!ready) return null;
 
@@ -104,6 +118,11 @@ export default function DashboardLayout({
               >
                 <Icon size={16} stroke={active ? '#ffffff' : '#94a3b8'} />
                 {t(label)}
+                {href === '/dashboard/orders' && requestCount > 0 && (
+                  <span className="ml-auto rounded-full bg-violet-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                    {requestCount}
+                  </span>
+                )}
               </Link>
             );
           })}

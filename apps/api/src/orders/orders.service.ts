@@ -62,6 +62,8 @@ export class OrdersService {
       advancePoisha,
       codDuePoisha: subtotalPoisha + courierPoisha - advancePoisha,
       status: 'pending',
+      source: 'dashboard',
+      stockApplied: true,
     } as never);
 
     // Sold units leave the shelf: decrement stock (floor 0) and re-embed so
@@ -83,6 +85,70 @@ export class OrdersService {
     return orders.map((o) => this.view(o));
   }
 
+  /**
+   * Storefront order request: prices snapshotted now (what the buyer saw),
+   * stock untouched until the seller confirms.
+   */
+  async createRequest(
+    shopId: string,
+    dto: {
+      productId: string;
+      qty: number;
+      buyerName: string;
+      buyerPhone: string;
+      channel: 'courier' | 'pickup';
+      area?: 'inside' | 'outside';
+      address?: string;
+      courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
+    },
+  ) {
+    const product = await this.products.findById(shopId, dto.productId);
+    if (!product) throw new NotFoundException('Product not found');
+    if (product.stock <= 0) throw new BadRequestException('Stock out');
+    if (dto.qty > product.stock) {
+      throw new BadRequestException('Not enough stock');
+    }
+
+    const campaigns = await this.discounts.findActive(shopId);
+    const sale = computeSale(product, campaigns);
+    const unitPricePoisha = sale?.salePricePoisha ?? product.pricePoisha;
+
+    const pickupDiscount =
+      dto.channel === 'pickup' ? product.pickupDiscountPoisha * dto.qty : 0;
+    const subtotalPoisha = Math.max(0, unitPricePoisha * dto.qty - pickupDiscount);
+    const courierPoisha =
+      dto.channel === 'pickup'
+        ? 0
+        : dto.area === 'outside'
+          ? dto.courierFees.outsideDhakaPoisha
+          : dto.courierFees.insideDhakaPoisha;
+
+    const order = await this.orders.create(shopId, {
+      buyerName: dto.buyerName,
+      buyerPhone: dto.buyerPhone,
+      address: dto.address,
+      channel: dto.channel,
+      items: [
+        {
+          productId: product._id,
+          name: product.name,
+          condition: product.condition,
+          unitPricePoisha,
+          qty: dto.qty,
+        },
+      ],
+      subtotalPoisha,
+      courierPoisha,
+      advancePoisha: 0,
+      codDuePoisha: subtotalPoisha + courierPoisha,
+      status: 'requested',
+      source: 'storefront',
+      stockApplied: false,
+    } as never);
+
+    return this.view(order);
+  }
+
   async update(shopId: string, orderId: string, dto: UpdateOrderDto) {
     const order = await this.orders.findById(shopId, orderId);
     if (!order) throw new NotFoundException('Order not found');
@@ -93,8 +159,26 @@ export class OrdersService {
           `Order is already ${order.status} — no further changes`,
         );
       }
-      // Cancelled/returned stock goes back on the shelf.
-      if (TERMINAL_STATUSES.includes(dto.status)) {
+      // A storefront request must be confirmed (or rejected) first.
+      if (order.status === 'requested' && !['pending', 'cancelled'].includes(dto.status)) {
+        throw new BadRequestException('Confirm or reject the request first');
+      }
+      // Confirming a request takes the items off the shelf.
+      if (order.status === 'requested' && dto.status === 'pending') {
+        for (const item of order.items) {
+          const product = await this.products.findById(shopId, item.productId);
+          if (!product) continue;
+          await this.products.updateById(shopId, item.productId.toString(), {
+            stock: Math.max(0, product.stock - item.qty),
+          });
+          this.reembed.entityChanged(shopId, item.productId.toString());
+        }
+        await this.orders.updateById(shopId, orderId, {
+          $set: { stockApplied: true },
+        });
+      }
+      // Cancelled/returned stock goes back on the shelf — only if it left it.
+      if (TERMINAL_STATUSES.includes(dto.status) && order.stockApplied) {
         for (const item of order.items) {
           const product = await this.products.findById(shopId, item.productId);
           if (!product) continue;
@@ -135,6 +219,7 @@ export class OrdersService {
       advancePoisha: o.advancePoisha,
       codDuePoisha: o.codDuePoisha,
       status: o.status,
+      source: o.source ?? 'dashboard',
       trackingNote: o.trackingNote ?? null,
       deliveredAt: o.deliveredAt ?? null,
       createdAt: (o as unknown as { createdAt: Date }).createdAt,
