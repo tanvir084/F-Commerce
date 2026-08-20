@@ -1,14 +1,42 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsDate,
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
-import { UNIT_GRADES, UnitGrade } from '../../schemas';
+import { UNIT_GRADES, UnitGrade, WARRANTY_UNITS, WarrantyUnit } from '../../schemas';
+
+class WarrantyOverrideDto {
+  @IsInt()
+  @Min(0)
+  @Max(3650)
+  value: number;
+
+  @IsIn(WARRANTY_UNITS)
+  unit: WarrantyUnit;
+}
+
+class UnitSerialDto {
+  /** Component name for combos (CPU, Motherboard, RAM…); empty for a single device. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  label?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  value: string;
+}
 
 export class CreateUsedUnitDto {
   @IsInt()
@@ -27,4 +55,17 @@ export class CreateUsedUnitDto {
   @Type(() => Date)
   @IsDate()
   warrantyStart?: Date;
+
+  /** null clears the override (falls back to the product default). */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => WarrantyOverrideDto)
+  warrantyOverride?: WarrantyOverrideDto | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => UnitSerialDto)
+  serials?: UnitSerialDto[];
 }

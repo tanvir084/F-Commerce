@@ -59,6 +59,15 @@ export interface LlmProvider {
 
   /** Stream completion tokens for a system+user prompt pair. */
   stream(prompt: { system: string; user: string }): AsyncIterable<string>;
+
+  /**
+   * One-shot completion over an image (screenshot-to-order etc.). Optional:
+   * adapters whose model cannot see images simply omit it.
+   */
+  vision?(
+    prompt: { system: string; user: string },
+    image: { base64: string; mimeType: string },
+  ): Promise<string>;
 }
 
 export interface AnswerInput {

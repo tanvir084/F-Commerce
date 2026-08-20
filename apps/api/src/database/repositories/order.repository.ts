@@ -30,6 +30,18 @@ export class OrderRepository {
       .exec();
   }
 
+  /** Lean phone+status rows for fraud signals (optionally one phone). */
+  phoneHistory(
+    shopId: ShopId,
+    phone?: string,
+  ): Promise<Array<{ buyerPhone: string; status: OrderStatus }>> {
+    return this.model
+      .find({ shopId, ...(phone ? { buyerPhone: phone } : {}) })
+      .select('buyerPhone status')
+      .lean()
+      .exec() as Promise<Array<{ buyerPhone: string; status: OrderStatus }>>;
+  }
+
   /** Orders created since a date — the analytics window. */
   findSince(shopId: ShopId, since: Date, limit = 2000): Promise<OrderDocument[]> {
     return this.model

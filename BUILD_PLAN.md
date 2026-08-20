@@ -175,15 +175,19 @@ grounded assistant with measured accuracy). Hosting deferred until after this ph
   (name, phone, address, qty, courier/pickup) → creates a `requested` order the
   seller confirms/rejects in the dashboard; rate-limited public endpoint; order
   confirmation screen with the shop's phone; dashboard badge for new requests
-- [ ] Fraud signals: per-phone history shown on every incoming order (orders,
+- [x] Fraud signals: per-phone history shown on every incoming order (orders,
   returns, cancels in this shop) with a risk badge; adapter interface for external
   courier fraud-check APIs (plug in keys later)
-- [ ] Screenshot-to-order: paste/upload a chat screenshot in the Orders page →
+- [x] Trust layer upgrades (user request 2026-08-20): per-unit warranty override
+  in days/months/years, per-component serial numbers for combos, photos of the
+  exact unit on the verification page, editable warranty-void conditions with
+  sensible defaults
+- [x] Screenshot-to-order: paste/upload a chat screenshot in the Orders page →
   vision model extracts buyer, phone, address, items → prefilled draft order
   (vision behind the LLM provider interface: Claude vision or local multimodal)
-- [ ] Courier dispatch: Steadfast adapter first (per-shop API keys in settings) —
+- [x] Courier dispatch: Steadfast adapter first (per-shop API keys in settings) —
   book a parcel from the order card, store the consignment id, buyer-facing
-  tracking link; Pathao adapter second
+  tracking link; Pathao adapter second (done: city/zone picker at booking)
 - [ ] Later/optional: AI photo cleanup for product images (background removal)
 - [ ] Later/optional: make the storefront "QR warranty" trust chip interactive — link to a short "how verification works" explainer (or scroll to used units)
 

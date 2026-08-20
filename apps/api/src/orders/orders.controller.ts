@@ -6,9 +6,12 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { IsIn, IsOptional } from 'class-validator';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { IsIn, IsInt, IsOptional } from 'class-validator';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ORDER_STATUSES, OrderStatus } from '../schemas';
@@ -19,6 +22,20 @@ class ListOrdersQuery {
   @IsOptional()
   @IsIn(ORDER_STATUSES)
   status?: OrderStatus;
+}
+
+class BookCourierDto {
+  @IsOptional()
+  @IsIn(['steadfast', 'pathao'])
+  provider?: 'steadfast' | 'pathao';
+
+  @IsOptional()
+  @IsInt()
+  cityId?: number;
+
+  @IsOptional()
+  @IsInt()
+  zoneId?: number;
 }
 
 @Controller('orders')
@@ -34,6 +51,36 @@ export class OrdersController {
   @Get()
   list(@CurrentUser() user: AuthenticatedUser, @Query() query: ListOrdersQuery) {
     return this.orders.list(user.shopId, query.status);
+  }
+
+  @Post('parse-screenshot')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  parseScreenshot(
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.orders.parseScreenshot(user.shopId, file);
+  }
+
+  @Get('fraud-check/:phone')
+  fraudCheck(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('phone') phone: string,
+  ) {
+    return this.orders.fraudCheck(user.shopId, phone);
+  }
+
+  @Post(':id/book-courier')
+  bookCourier(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() body: BookCourierDto,
+  ) {
+    return this.orders.bookCourier(user.shopId, id, {
+      provider: body?.provider,
+      cityId: body?.cityId,
+      zoneId: body?.zoneId,
+    });
   }
 
   @Patch(':id')

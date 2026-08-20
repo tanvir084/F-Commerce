@@ -22,7 +22,21 @@ interface Order {
   status: OrderStatus;
   source: 'dashboard' | 'storefront';
   trackingNote: string | null;
+  courierBooking: {
+    provider: string;
+    consignmentId: string;
+    trackingCode: string;
+    trackingUrl: string;
+    bookedAt: string;
+  } | null;
   createdAt: string;
+  fraud: {
+    priorOrders: number;
+    delivered: number;
+    returned: number;
+    cancelled: number;
+    risk: 'new' | 'good' | 'watch' | 'high';
+  };
 }
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
@@ -43,6 +57,43 @@ const NEXT_ACTIONS: Record<OrderStatus, OrderStatus[]> = {
   returned: [],
   cancelled: [],
 };
+
+function RiskBadge({ fraud, t }: { fraud: Order['fraud']; t: (s: string) => string }) {
+  if (!fraud) return null;
+  const bad = fraud.returned + fraud.cancelled;
+  switch (fraud.risk) {
+    case 'new':
+      return (
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+          {t('New customer')}
+        </span>
+      );
+    case 'good':
+      return (
+        <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+          ✓ {fraud.delivered} {t('delivered before')}
+        </span>
+      );
+    case 'watch':
+      return (
+        <span
+          className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700"
+          title={`${fraud.priorOrders} orders · ${fraud.delivered} delivered · ${fraud.returned} returned · ${fraud.cancelled} cancelled`}
+        >
+          ⚠ {bad} {t('returned/cancelled')}
+        </span>
+      );
+    case 'high':
+      return (
+        <span
+          className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700"
+          title={`${fraud.priorOrders} orders · ${fraud.delivered} delivered · ${fraud.returned} returned · ${fraud.cancelled} cancelled`}
+        >
+          ⚠ {t('High risk')} · {bad} {t('returned/cancelled')}
+        </span>
+      );
+  }
+}
 
 const field =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none';
@@ -71,6 +122,16 @@ export default function OrdersPage() {
   const [lines, setLines] = useState<FormLine[]>([{ productId: '', qty: '1' }]);
   const [courierTk, setCourierTk] = useState('');
   const [advanceTk, setAdvanceTk] = useState('');
+  const [showShot, setShowShot] = useState(false);
+  const [parsing, setParsing] = useState(false);
+  const [unmatched, setUnmatched] = useState<string[]>([]);
+  const [couriers, setCouriers] = useState({ steadfast: false, pathao: false });
+  const [pathaoFor, setPathaoFor] = useState<Order | null>(null);
+  const [cities, setCities] = useState<Array<{ id: number; name: string }>>([]);
+  const [zones, setZones] = useState<Array<{ id: number; name: string }>>([]);
+  const [cityId, setCityId] = useState('');
+  const [zoneId, setZoneId] = useState('');
+  const [booking, setBooking] = useState(false);
 
   const refresh = useCallback(async (status: '' | OrderStatus) => {
     try {
@@ -83,6 +144,9 @@ export default function OrdersPage() {
   useEffect(() => {
     refresh(filter);
     api<Product[]>('/products').then(setProducts).catch(() => {});
+    api<{ steadfastConnected: boolean; pathaoConnected: boolean }>('/shops/me')
+      .then((s) => setCouriers({ steadfast: s.steadfastConnected, pathao: s.pathaoConnected }))
+      .catch(() => {});
   }, [filter, refresh]);
 
   const shownOrders = orders
@@ -147,6 +211,101 @@ export default function OrdersPage() {
     }
   }
 
+  async function parseScreenshot(file: File) {
+    setError(null);
+    setParsing(true);
+    setUnmatched([]);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const draft = await api<{
+        buyerName: string | null;
+        buyerPhone: string | null;
+        phoneValid: boolean;
+        address: string | null;
+        channel: 'courier' | 'pickup' | null;
+        items: Array<{ name: string; qty: number; productId: string | null }>;
+      }>('/orders/parse-screenshot', { method: 'POST', formData });
+
+      // Prefill the order form with everything the model could read.
+      setBuyerName(draft.buyerName ?? '');
+      setBuyerPhone(draft.buyerPhone ?? '');
+      setAddress(draft.address ?? '');
+      if (draft.channel) setChannel(draft.channel);
+      const matched = draft.items.filter((i) => i.productId);
+      setLines(
+        matched.length > 0
+          ? matched.map((i) => ({ productId: i.productId!, qty: String(i.qty) }))
+          : [{ productId: '', qty: '1' }],
+      );
+      setUnmatched(draft.items.filter((i) => !i.productId).map((i) => i.name));
+      setShowShot(false);
+      setShowForm(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not read the screenshot'));
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  async function bookCourier(order: Order) {
+    if (!confirm(t('Book this parcel with Steadfast?'))) return;
+    setError(null);
+    try {
+      await api(`/orders/${order.id}/book-courier`, {
+        method: 'POST',
+        body: { provider: 'steadfast' },
+      });
+      refresh(filter);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed'));
+    }
+  }
+
+  function openPathao(order: Order) {
+    setPathaoFor(order);
+    setCityId('');
+    setZoneId('');
+    setZones([]);
+    setError(null);
+    if (cities.length === 0) {
+      api<Array<{ id: number; name: string }>>('/shops/me/pathao/cities')
+        .then(setCities)
+        .catch((err) =>
+          setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed')),
+        );
+    }
+  }
+
+  function pickCity(id: string) {
+    setCityId(id);
+    setZoneId('');
+    setZones([]);
+    if (id) {
+      api<Array<{ id: number; name: string }>>(`/shops/me/pathao/cities/${id}/zones`)
+        .then(setZones)
+        .catch(() => {});
+    }
+  }
+
+  async function bookPathao() {
+    if (!pathaoFor || !cityId || !zoneId) return;
+    setBooking(true);
+    setError(null);
+    try {
+      await api(`/orders/${pathaoFor.id}/book-courier`, {
+        method: 'POST',
+        body: { provider: 'pathao', cityId: parseInt(cityId, 10), zoneId: parseInt(zoneId, 10) },
+      });
+      setPathaoFor(null);
+      refresh(filter);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed'));
+    } finally {
+      setBooking(false);
+    }
+  }
+
   async function setStatus(order: Order, status: OrderStatus) {
     // Rejecting a request never touched stock; confirming one takes it off the shelf.
     if (order.status === 'requested') {
@@ -176,16 +335,71 @@ export default function OrdersPage() {
             Chat থেকে order — কয়েক tap-এ। দাম আজকের (ছাড় সহ) rate-এ snapshot হয়।
           </p>
         </div>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700"
-        >
-          {showForm ? t('Close') : t('+ New order')}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setShowShot((v) => !v)}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {showShot ? t('Close') : `📷 ${t('From screenshot')}`}
+          </button>
+          <button
+            onClick={() => setShowForm((v) => !v)}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700"
+          >
+            {showForm ? t('Close') : t('+ New order')}
+          </button>
+        </div>
       </div>
 
       {error && (
         <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+      )}
+
+      {showShot && (
+        <div
+          tabIndex={0}
+          onPaste={(e) => {
+            const item = Array.from(e.clipboardData.items).find((i) =>
+              i.type.startsWith('image/'),
+            );
+            const f = item?.getAsFile();
+            if (f) parseScreenshot(f);
+          }}
+          className="mb-6 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-8 text-center outline-none focus:border-blue-400"
+        >
+          {parsing ? (
+            <p className="text-sm font-semibold text-blue-600">{t('Reading screenshot…')}</p>
+          ) : (
+            <>
+              <p className="text-sm font-medium text-slate-600">
+                {t('Paste the chat screenshot here (Ctrl+V) — or upload it')}
+              </p>
+              <label className="mt-3 inline-block cursor-pointer rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
+                {t('Upload image')}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) parseScreenshot(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              <p className="mt-2 text-xs text-slate-400">
+                Messenger / WhatsApp chat → buyer, phone, address, items auto-filled
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
+      {unmatched.length > 0 && showForm && (
+        <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {t('Not matched to any product:')} {unmatched.join(', ')} —{' '}
+          {t('add them manually below')}
+        </p>
       )}
 
       {showForm && (
@@ -358,6 +572,7 @@ export default function OrdersPage() {
                   <a href={`tel:${o.buyerPhone}`} className="text-sm font-medium text-blue-600">
                     {o.buyerPhone}
                   </a>
+                  <RiskBadge fraud={o.fraud} t={t} />
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold capitalize ${STATUS_STYLES[o.status]}`}>
                     {o.status}
                   </span>
@@ -374,6 +589,29 @@ export default function OrdersPage() {
                 <p className="mt-1 text-[13px] text-slate-600">
                   {o.items.map((i) => `${i.name} ×${i.qty}`).join(' · ')}
                 </p>
+                {o.courierBooking && (
+                  <p className="mt-1 flex items-center gap-2 text-xs">
+                    <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono font-semibold text-blue-700">
+                      🚚 {o.courierBooking.trackingCode}
+                    </span>
+                    <button
+                      onClick={() =>
+                        navigator.clipboard.writeText(o.courierBooking!.trackingUrl)
+                      }
+                      className="font-medium text-slate-500 hover:text-slate-700"
+                    >
+                      {t('Copy link')}
+                    </button>
+                    <a
+                      href={o.courierBooking.trackingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      {t('Track')} ↗
+                    </a>
+                  </p>
+                )}
                 <p className="mt-1 text-xs text-slate-500">
                   Subtotal {formatTaka(o.subtotalPoisha)}
                   {o.courierPoisha > 0 && <> · courier {formatTaka(o.courierPoisha)}</>}
@@ -401,6 +639,44 @@ export default function OrdersPage() {
                     </button>
                   </>
                 )}
+                {o.status === 'pending' && o.channel === 'courier' && !o.courierBooking && (
+                  <>
+                    <button
+                      onClick={() =>
+                        couriers.steadfast
+                          ? bookCourier(o)
+                          : setError(
+                              t('Steadfast is not connected — add API keys in Shop settings'),
+                            )
+                      }
+                      className={`rounded-lg px-3 py-1 text-xs font-semibold text-white ${
+                        couriers.steadfast
+                          ? 'bg-slate-900 hover:bg-slate-700'
+                          : 'bg-slate-400 hover:bg-slate-500'
+                      }`}
+                      title={couriers.steadfast ? '' : t('Not connected')}
+                    >
+                      🚚 Steadfast
+                    </button>
+                    <button
+                      onClick={() =>
+                        couriers.pathao
+                          ? openPathao(o)
+                          : setError(
+                              t('Pathao is not connected — add credentials in Shop settings'),
+                            )
+                      }
+                      className={`rounded-lg px-3 py-1 text-xs font-semibold text-white ${
+                        couriers.pathao
+                          ? 'bg-rose-600 hover:bg-rose-700'
+                          : 'bg-rose-300 hover:bg-rose-400'
+                      }`}
+                      title={couriers.pathao ? '' : t('Not connected')}
+                    >
+                      🚚 Pathao
+                    </button>
+                  </>
+                )}
                 {NEXT_ACTIONS[o.status].map((next) => (
                   <button
                     key={next}
@@ -421,6 +697,60 @@ export default function OrdersPage() {
           </div>
         ))}
       </div>
+
+      {/* Pathao booking dialog: recipient city + zone */}
+      {pathaoFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+            <p className="font-semibold">🚚 {t('Book with Pathao')}</p>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {pathaoFor.buyerName} · {pathaoFor.address}
+            </p>
+            <label className="mt-4 block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">{t('Recipient city')}</span>
+              <select
+                value={cityId}
+                onChange={(e) => pickCity(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">{cities.length ? t('Pick a city…') : t('Loading…')}</option>
+                {cities.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="mt-3 block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">{t('Recipient zone')}</span>
+              <select
+                value={zoneId}
+                onChange={(e) => setZoneId(e.target.value)}
+                disabled={!cityId}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-50"
+              >
+                <option value="">{cityId && !zones.length ? t('Loading…') : t('Pick a zone…')}</option>
+                {zones.map((z) => (
+                  <option key={z.id} value={z.id}>{z.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => setPathaoFor(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600"
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                onClick={bookPathao}
+                disabled={booking || !cityId || !zoneId}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {booking ? t('Booking…') : t('Book parcel')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

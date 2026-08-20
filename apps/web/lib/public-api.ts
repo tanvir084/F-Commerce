@@ -40,6 +40,9 @@ export interface PublicVerification {
     testNotes: string | null;
     warrantyStart: string | null;
     warrantyEnd: string | null;
+    warranty?: { value: number; unit: 'days' | 'months' | 'years' };
+    serials?: Array<{ label: string; value: string }>;
+    images?: string[];
   };
   product: {
     name: string;
@@ -49,6 +52,7 @@ export interface PublicVerification {
     warrantyNotes: string | null;
   };
   shop: { name: { bn: string; en: string }; slug: string; contactPhone: string };
+  warrantyExclusions?: string[];
 }
 
 async function fetchPublic<T>(path: string, noStore = false): Promise<T> {

@@ -85,6 +85,7 @@ export default function EditProductPage() {
         <UnitsPanel
           productId={product.id}
           productName={product.name}
+          defaultWarrantyMonths={product.warrantyMonths}
           units={product.usedUnits}
           onChange={load}
         />

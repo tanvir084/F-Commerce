@@ -69,6 +69,18 @@ export const DEFAULT_THEME: ShopTheme = {
   ],
 };
 
+/**
+ * Standard warranty-void conditions shown on every verification page.
+ * Shops start with these; they can edit the list in Shop settings.
+ * undefined = use defaults; [] = seller chose to show none.
+ */
+export const DEFAULT_WARRANTY_EXCLUSIONS = [
+  'Physical damage (ভাঙা, ফাটা, দাগ) থাকলে warranty প্রযোজ্য নয়',
+  'পানি বা liquid damage হলে warranty বাতিল হবে',
+  'Burn mark বা পোড়া চিহ্ন থাকলে warranty বাতিল হবে',
+  'Warranty sticker/seal ছেঁড়া বা তোলা হলে warranty বাতিল হবে',
+];
+
 @Schema({ timestamps: true })
 export class Shop {
   @Prop(
@@ -128,6 +140,44 @@ export class Shop {
    */
   @Prop({ trim: true })
   answerStyle?: string;
+
+  /**
+   * Steadfast courier merchant credentials (per shop — every seller connects
+   * their own account). null = not connected. Never exposed on public routes.
+   */
+  @Prop({
+    type: raw({
+      apiKey: { type: String, required: true, trim: true },
+      secretKey: { type: String, required: true, trim: true },
+    }),
+    default: null,
+    _id: false,
+  })
+  steadfast: { apiKey: string; secretKey: string } | null;
+
+  /** Pathao merchant API credentials (merchant.pathao.com → Developer API). */
+  @Prop({
+    type: raw({
+      clientId: { type: String, required: true, trim: true },
+      clientSecret: { type: String, required: true, trim: true },
+      username: { type: String, required: true, trim: true },
+      password: { type: String, required: true },
+      storeId: { type: Number, required: true, validate: Number.isInteger },
+    }),
+    default: null,
+    _id: false,
+  })
+  pathao: {
+    clientId: string;
+    clientSecret: string;
+    username: string;
+    password: string;
+    storeId: number;
+  } | null;
+
+  /** Warranty-void conditions; undefined = DEFAULT_WARRANTY_EXCLUSIONS. */
+  @Prop({ type: [String], default: undefined })
+  warrantyExclusions?: string[];
 
   /**
    * Storefront theme config. Stored loosely (Mixed) — shape is enforced by

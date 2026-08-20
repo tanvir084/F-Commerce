@@ -1,15 +1,36 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { Engine } from '@fcommerce/engine';
+import { ENGINE } from '../engine/engine.constants';
 import { Types } from 'mongoose';
 import { OrderDocument, OrderStatus, TERMINAL_STATUSES } from '../schemas';
 import { OrderRepository } from '../database/repositories/order.repository';
+import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { ReembedService } from '../engine/reembed.service';
 import { computeSale } from '../discounts/pricing.util';
+import {
+  EXTERNAL_FRAUD_PROVIDER,
+  ExternalFraudProvider,
+} from '../fraud/fraud-provider.interface';
+import {
+  COURIER_PROVIDERS,
+  CourierName,
+  CourierRegistry,
+} from '../courier/courier-provider.interface';
+import { PhoneStats, riskLevel } from './fraud.util';
+import {
+  isValidBdPhone,
+  matchProduct,
+  normalizeBdPhone,
+  parseModelJson,
+} from './screenshot.util';
 import { CreateOrderDto, UpdateOrderDto } from './dto/order.dto';
 
 @Injectable()
@@ -19,6 +40,11 @@ export class OrdersService {
     private readonly products: ProductRepository,
     private readonly discounts: DiscountRepository,
     private readonly reembed: ReembedService,
+    @Inject(EXTERNAL_FRAUD_PROVIDER)
+    private readonly externalFraud: ExternalFraudProvider,
+    @Optional() @Inject(ENGINE) private readonly engine: Engine | null,
+    private readonly shops: ShopRepository,
+    @Inject(COURIER_PROVIDERS) private readonly couriers: CourierRegistry,
   ) {}
 
   async create(shopId: string, dto: CreateOrderDto) {
@@ -81,8 +107,133 @@ export class OrdersService {
   }
 
   async list(shopId: string, status?: OrderStatus) {
-    const orders = await this.orders.findAll(shopId, status);
-    return orders.map((o) => this.view(o));
+    // One pass over the shop's full order history gives every card its
+    // per-phone fraud signals without a query per order.
+    const [orders, history] = await Promise.all([
+      this.orders.findAll(shopId, status),
+      this.orders.phoneHistory(shopId),
+    ]);
+    const byPhone = new Map<
+      string,
+      { orders: number; delivered: number; returned: number; cancelled: number }
+    >();
+    for (const h of history) {
+      const s =
+        byPhone.get(h.buyerPhone) ??
+        { orders: 0, delivered: 0, returned: 0, cancelled: 0 };
+      s.orders += 1;
+      if (h.status === 'delivered') s.delivered += 1;
+      if (h.status === 'returned') s.returned += 1;
+      if (h.status === 'cancelled') s.cancelled += 1;
+      byPhone.set(h.buyerPhone, s);
+    }
+    return orders.map((o) => {
+      const all =
+        byPhone.get(o.buyerPhone) ??
+        { orders: 1, delivered: 0, returned: 0, cancelled: 0 };
+      const prior: PhoneStats = {
+        priorOrders: Math.max(0, all.orders - 1),
+        delivered: all.delivered - (o.status === 'delivered' ? 1 : 0),
+        returned: all.returned - (o.status === 'returned' ? 1 : 0),
+        cancelled: all.cancelled - (o.status === 'cancelled' ? 1 : 0),
+      };
+      return { ...this.view(o), fraud: { ...prior, risk: riskLevel(prior) } };
+    });
+  }
+
+  /**
+   * Screenshot-to-order: a chat screenshot goes through the vision LLM, the
+   * result is normalized and fuzzy-matched against the catalogue, and comes
+   * back as a DRAFT the seller reviews — never a silently created order.
+   */
+  async parseScreenshot(
+    shopId: string,
+    file: { buffer: Buffer; mimetype: string; size: number },
+  ) {
+    if (!file) {
+      throw new BadRequestException('Attach a screenshot image');
+    }
+    if (!this.engine) {
+      throw new BadRequestException(
+        'Screenshot parsing is not configured — set LLM_PROVIDER (and pull the model).',
+      );
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+      throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new BadRequestException('Image exceeds the 5 MB limit');
+    }
+
+    const raw = await this.engine.vision(
+      {
+        system:
+          'You extract order details from chat screenshots (Facebook Messenger, ' +
+          'WhatsApp) between a Bangladeshi electronics shop and a buyer. The text ' +
+          'may be Bengali, English or Banglish. Reply with STRICT JSON only — no ' +
+          'markdown, no explanations — exactly matching this shape:\n' +
+          '{"buyerName": string|null, "buyerPhone": string|null, "address": ' +
+          'string|null, "channel": "courier"|"pickup"|null, "items": ' +
+          '[{"name": string, "qty": number}]}\n' +
+          'buyerPhone is the BUYER\'s Bangladeshi mobile number if visible. ' +
+          'address is the delivery address if given. channel is "pickup" only if ' +
+          'the buyer clearly wants to collect in person. Keep product names as ' +
+          'written. qty defaults to 1. Use null for anything not present.',
+        user: 'Extract the order from this screenshot.',
+      },
+      { base64: file.buffer.toString('base64'), mimeType: file.mimetype },
+    );
+
+    const extracted = parseModelJson(raw);
+    if (!extracted) {
+      throw new BadRequestException(
+        'Could not read an order from that screenshot — try a clearer crop.',
+      );
+    }
+
+    const phone = extracted.buyerPhone ? normalizeBdPhone(extracted.buyerPhone) : null;
+    const products = await this.products.findAll(shopId);
+    const catalogue = products.map((p) => ({ id: p._id.toString(), name: p.name }));
+
+    return {
+      buyerName: extracted.buyerName,
+      buyerPhone: phone,
+      phoneValid: phone ? isValidBdPhone(phone) : false,
+      address: extracted.address,
+      channel: extracted.channel,
+      items: extracted.items.map((item) => {
+        const match = matchProduct(item.name, catalogue);
+        return {
+          name: item.name,
+          qty: item.qty,
+          productId: match?.id ?? null,
+          productName: match?.name ?? null,
+        };
+      }),
+    };
+  }
+
+  /** Full check for one phone: this shop's history + the external adapter. */
+  async fraudCheck(shopId: string, phone: string) {
+    const history = await this.orders.phoneHistory(shopId, phone);
+    const stats: PhoneStats = {
+      priorOrders: history.length,
+      delivered: history.filter((h) => h.status === 'delivered').length,
+      returned: history.filter((h) => h.status === 'returned').length,
+      cancelled: history.filter((h) => h.status === 'cancelled').length,
+    };
+    let external = null;
+    try {
+      external = await this.externalFraud.check(phone);
+    } catch {
+      external = null; // an adapter outage must never block order handling
+    }
+    return {
+      phone,
+      local: { ...stats, risk: riskLevel(stats) },
+      external,
+      externalProvider: this.externalFraud.name,
+    };
   }
 
   /**
@@ -200,6 +351,94 @@ export class OrdersService {
     return this.view(updated!);
   }
 
+  /**
+   * Book the parcel with the shop's courier account (Steadfast or Pathao).
+   * Stores the consignment ids on the order and moves it to `shipped`.
+   * Pathao additionally needs the recipient city/zone picked at booking time.
+   */
+  async bookCourier(
+    shopId: string,
+    orderId: string,
+    opts: { provider?: CourierName; cityId?: number; zoneId?: number } = {},
+  ) {
+    const providerName: CourierName = opts.provider ?? 'steadfast';
+    const order = await this.orders.findById(shopId, orderId);
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.courierBooking) {
+      throw new BadRequestException('A parcel is already booked for this order');
+    }
+    if (order.channel !== 'courier') {
+      throw new BadRequestException('Pickup orders do not need a courier');
+    }
+    if (order.status === 'requested') {
+      throw new BadRequestException('Confirm the request before booking a courier');
+    }
+    if (!['pending', 'shipped'].includes(order.status)) {
+      throw new BadRequestException(`Cannot book a courier for a ${order.status} order`);
+    }
+    if (!order.address?.trim()) {
+      throw new BadRequestException('The order has no delivery address');
+    }
+
+    const shop = await this.shops.findById(shopId);
+    if (!shop) throw new NotFoundException('Shop not found');
+
+    const parcelInput = {
+      invoice: order._id.toString().slice(-8).toUpperCase(),
+      recipientName: order.buyerName,
+      recipientPhone: order.buyerPhone,
+      recipientAddress: order.address,
+      codAmountTaka: Math.round(order.codDuePoisha / 100),
+      note: order.items.map((i) => `${i.name} x${i.qty}`).join(', '),
+    };
+
+    let parcel;
+    try {
+      if (providerName === 'pathao') {
+        if (!shop.pathao) {
+          throw new BadRequestException(
+            'Pathao is not connected — add credentials in Shop settings',
+          );
+        }
+        if (!opts.cityId || !opts.zoneId) {
+          throw new BadRequestException('Pick the recipient city and zone for Pathao');
+        }
+        parcel = await this.couriers.pathao.createParcel(shop.pathao, {
+          ...parcelInput,
+          recipientCityId: opts.cityId,
+          recipientZoneId: opts.zoneId,
+        });
+      } else {
+        if (!shop.steadfast) {
+          throw new BadRequestException(
+            'Steadfast is not connected — add API keys in Shop settings',
+          );
+        }
+        parcel = await this.couriers.steadfast.createParcel(shop.steadfast, parcelInput);
+      }
+    } catch (err) {
+      if (err instanceof BadRequestException) throw err;
+      throw new BadRequestException(
+        err instanceof Error ? err.message : 'Courier booking failed',
+      );
+    }
+
+    const updated = await this.orders.updateById(shopId, orderId, {
+      $set: {
+        courierBooking: {
+          provider: providerName,
+          consignmentId: parcel.consignmentId,
+          trackingCode: parcel.trackingCode,
+          trackingUrl: parcel.trackingUrl,
+          bookedAt: new Date(),
+        },
+        status: 'shipped',
+        trackingNote: parcel.trackingCode,
+      },
+    });
+    return this.view(updated!);
+  }
+
   private view(o: OrderDocument) {
     return {
       id: o._id.toString(),
@@ -221,6 +460,15 @@ export class OrdersService {
       status: o.status,
       source: o.source ?? 'dashboard',
       trackingNote: o.trackingNote ?? null,
+      courierBooking: o.courierBooking
+        ? {
+            provider: o.courierBooking.provider,
+            consignmentId: o.courierBooking.consignmentId,
+            trackingCode: o.courierBooking.trackingCode,
+            trackingUrl: o.courierBooking.trackingUrl,
+            bookedAt: o.courierBooking.bookedAt,
+          }
+        : null,
       deliveredAt: o.deliveredAt ?? null,
       createdAt: (o as unknown as { createdAt: Date }).createdAt,
     };

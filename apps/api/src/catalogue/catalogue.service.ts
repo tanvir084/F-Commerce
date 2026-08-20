@@ -25,6 +25,7 @@ const IMAGE_MIME_EXT: Record<string, string> = {
 };
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGES_PER_PRODUCT = 8;
+const MAX_IMAGES_PER_UNIT = 4;
 
 @Injectable()
 export class CatalogueService {
@@ -136,6 +137,50 @@ export class CatalogueService {
     return this.unitView(unit);
   }
 
+  /** Photos of the exact physical unit — shown on the verification page. */
+  async addUnitImage(
+    shopId: string,
+    unitId: string,
+    file: { buffer: Buffer; mimetype: string; size: number },
+  ) {
+    const ext = IMAGE_MIME_EXT[file.mimetype];
+    if (!ext) {
+      throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      throw new BadRequestException('Image exceeds the 5 MB limit');
+    }
+
+    const unit = await this.usedUnits.findById(shopId, unitId);
+    if (!unit) throw new NotFoundException('Used unit not found');
+    if (unit.images.length >= MAX_IMAGES_PER_UNIT) {
+      throw new BadRequestException(
+        `A unit can have at most ${MAX_IMAGES_PER_UNIT} images`,
+      );
+    }
+
+    const key = `units/${unitId}/${randomBytes(8).toString('base64url')}.${ext}`;
+    await this.storage.put(key, file.buffer, file.mimetype);
+
+    const updated = await this.usedUnits.updateById(shopId, unitId, {
+      images: [...unit.images, key],
+    });
+    return this.unitView(updated!);
+  }
+
+  async removeUnitImage(shopId: string, unitId: string, key: string) {
+    const unit = await this.usedUnits.findById(shopId, unitId);
+    if (!unit) throw new NotFoundException('Used unit not found');
+    if (!unit.images.includes(key)) {
+      throw new NotFoundException('Image not found on this unit');
+    }
+    await this.storage.delete(key);
+    const updated = await this.usedUnits.updateById(shopId, unitId, {
+      images: unit.images.filter((k) => k !== key),
+    });
+    return this.unitView(updated!);
+  }
+
   async deleteUnit(shopId: string, unitId: string) {
     const unit = await this.usedUnits.softDeleteById(shopId, unitId);
     if (!unit) throw new NotFoundException('Used unit not found');
@@ -172,6 +217,14 @@ export class CatalogueService {
       grade: u.grade,
       testNotes: u.testNotes,
       warrantyStart: u.warrantyStart,
+      warrantyOverride: u.warrantyOverride
+        ? { value: u.warrantyOverride.value, unit: u.warrantyOverride.unit }
+        : null,
+      serials: (u.serials ?? []).map((s) => ({ label: s.label ?? '', value: s.value })),
+      images: (u.images ?? []).map((key) => ({
+        key,
+        url: this.storage.publicUrl(key),
+      })),
       publicSlug: u.publicSlug,
     };
   }

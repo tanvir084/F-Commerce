@@ -108,4 +108,25 @@ export class UnitsController {
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.catalogue.deleteUnit(user.shopId, id);
   }
+
+  @Post(':id/images')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_BYTES } }),
+  )
+  addImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.catalogue.addUnitImage(user.shopId, id, file);
+  }
+
+  @Delete(':id/images')
+  removeImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Query('key') key: string,
+  ) {
+    return this.catalogue.removeUnitImage(user.shopId, id, key);
+  }
 }

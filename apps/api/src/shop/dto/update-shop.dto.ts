@@ -1,10 +1,13 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -18,6 +21,38 @@ class ShopNameDto {
   @IsString()
   @IsNotEmpty()
   en: string;
+}
+
+class SteadfastDto {
+  @IsString()
+  @IsNotEmpty()
+  apiKey: string;
+
+  @IsString()
+  @IsNotEmpty()
+  secretKey: string;
+}
+
+class PathaoDto {
+  @IsString()
+  @IsNotEmpty()
+  clientId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  clientSecret: string;
+
+  @IsString()
+  @IsNotEmpty()
+  username: string;
+
+  @IsString()
+  @IsNotEmpty()
+  password: string;
+
+  @IsInt()
+  @Min(1)
+  storeId: number;
 }
 
 class CourierFeesDto {
@@ -56,6 +91,28 @@ export class UpdateShopDto {
   @IsOptional()
   @IsString()
   pickupDiscountRules?: string;
+
+  /** Warranty-void conditions shown on verification pages; [] hides the block. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  warrantyExclusions?: string[];
+
+  /** null disconnects Steadfast. */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => SteadfastDto)
+  steadfast?: SteadfastDto | null;
+
+  /** null disconnects Pathao. */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PathaoDto)
+  pathao?: PathaoDto | null;
 
   @IsOptional()
   @IsString()

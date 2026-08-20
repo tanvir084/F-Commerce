@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ShopDocument } from '../schemas';
+import { DEFAULT_WARRANTY_EXCLUSIONS, ShopDocument } from '../schemas';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
@@ -112,9 +112,15 @@ export class PublicService {
     const shop = await this.shops.findById(unit.shopId);
     if (!product || !shop) throw new NotFoundException('Verification link not found');
 
+    // Per-unit override wins over the product default (seller can grant e.g.
+    // a 10-day warranty on one unit while the product default is 1 month).
+    const warranty = unit.warrantyOverride ?? {
+      value: product.warrantyMonths,
+      unit: 'months' as const,
+    };
     const warrantyEnd =
-      unit.warrantyStart && product.warrantyMonths > 0
-        ? addMonths(unit.warrantyStart, product.warrantyMonths)
+      unit.warrantyStart && warranty.value > 0
+        ? addDuration(unit.warrantyStart, warranty.value, warranty.unit)
         : null;
 
     return {
@@ -124,6 +130,12 @@ export class PublicService {
         testNotes: unit.testNotes ?? null,
         warrantyStart: unit.warrantyStart ?? null,
         warrantyEnd,
+        warranty,
+        serials: (unit.serials ?? []).map((s) => ({
+          label: s.label ?? '',
+          value: s.value,
+        })),
+        images: (unit.images ?? []).map((key) => this.storage.publicUrl(key)),
       },
       product: {
         name: product.name,
@@ -137,6 +149,7 @@ export class PublicService {
         slug: shop.slug,
         contactPhone: shop.contactPhone,
       },
+      warrantyExclusions: shop.warrantyExclusions ?? DEFAULT_WARRANTY_EXCLUSIONS,
     };
   }
 
@@ -165,8 +178,14 @@ export class PublicService {
   }
 }
 
-function addMonths(start: Date, months: number): Date {
+function addDuration(
+  start: Date,
+  value: number,
+  unit: 'days' | 'months' | 'years',
+): Date {
   const d = new Date(start);
-  d.setMonth(d.getMonth() + months);
+  if (unit === 'days') d.setDate(d.getDate() + value);
+  else if (unit === 'years') d.setFullYear(d.getFullYear() + value);
+  else d.setMonth(d.getMonth() + value);
   return d;
 }

@@ -63,4 +63,49 @@ export class AnthropicLlmProvider implements LlmProvider {
       }
     }
   }
+
+  /** Claude vision: image content block + one-shot (non-streaming) call. */
+  async vision(
+    prompt: { system: string; user: string },
+    image: { base64: string; mimeType: string },
+  ): Promise<string> {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': this.apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: this.model,
+        max_tokens: 1024,
+        system: prompt.system,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: {
+                  type: 'base64',
+                  media_type: image.mimeType,
+                  data: image.base64,
+                },
+              },
+              { type: 'text', text: prompt.user },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Anthropic API failed (${res.status}): ${await res.text()}`);
+    }
+    const data = (await res.json()) as {
+      content?: Array<{ type: string; text?: string }>;
+    };
+    return (
+      data.content?.filter((c) => c.type === 'text').map((c) => c.text ?? '').join('') ?? ''
+    );
+  }
 }

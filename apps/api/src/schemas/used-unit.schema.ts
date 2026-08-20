@@ -1,11 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export type UsedUnitDocument = HydratedDocument<UsedUnit>;
 
 export const UNIT_GRADES = ['A', 'B', 'C'] as const;
 export type UnitGrade = (typeof UNIT_GRADES)[number];
+
+export const WARRANTY_UNITS = ['days', 'months', 'years'] as const;
+export type WarrantyUnit = (typeof WARRANTY_UNITS)[number];
 
 /** 9-char URL-safe token, e.g. "kX3n9_aQ2" — hard to guess, easy to print as QR. */
 function generatePublicSlug(): string {
@@ -37,6 +40,40 @@ export class UsedUnit {
   /** Warranty period comes from the parent Product's warrantyMonths. */
   @Prop()
   warrantyStart?: Date;
+
+  /**
+   * Per-unit warranty override — e.g. a 10-day warranty on one unit while
+   * the product default is 1 month. null/undefined = use the product's
+   * warrantyMonths default.
+   */
+  @Prop({
+    type: raw({
+      value: { type: Number, required: true, min: 0, validate: Number.isInteger },
+      unit: { type: String, required: true, enum: WARRANTY_UNITS },
+    }),
+    default: null,
+    _id: false,
+  })
+  warrantyOverride: { value: number; unit: WarrantyUnit } | null;
+
+  /**
+   * Serial / identification numbers of the physical unit. A combo lists one
+   * row per component (CPU, motherboard, RAM…), a single device just one.
+   */
+  @Prop({
+    type: [
+      raw({
+        label: { type: String, trim: true, default: '' },
+        value: { type: String, required: true, trim: true },
+      }),
+    ],
+    default: [],
+  })
+  serials: Array<{ label: string; value: string }>;
+
+  /** Photos of this exact physical unit (storage keys). */
+  @Prop({ type: [String], default: [] })
+  images: string[];
 
   @Prop({ unique: true, default: generatePublicSlug })
   publicSlug: string;

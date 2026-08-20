@@ -35,7 +35,13 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export default async function VerificationPage({ params }: Props) {
   const { publicSlug } = await params;
-  const { unit, product, shop } = await getVerification(publicSlug);
+  const { unit, product, shop, warrantyExclusions } = await getVerification(publicSlug);
+  // Defensive defaults: a cached API response from before a deploy may lack
+  // newer fields — a public trust page must render regardless.
+  const serials = unit.serials ?? [];
+  const photos = unit.images ?? [];
+  const warranty = unit.warranty ?? { value: product.warrantyMonths, unit: 'months' as const };
+  const exclusions = warrantyExclusions ?? [];
 
   const healthColor =
     unit.healthPercent >= 90 ? '#22c55e' : unit.healthPercent >= 70 ? '#f59e0b' : '#ef4444';
@@ -80,6 +86,23 @@ export default async function VerificationPage({ params }: Props) {
                 Grade {unit.grade}
               </p>
             </div>
+
+            {/* Photos of this exact unit */}
+            {photos.length > 0 && (
+              <div className={`grid gap-2 ${photos.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                {photos.map((src) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={src}
+                    src={src}
+                    alt={product.name}
+                    className={`w-full rounded-xl border border-slate-100 object-cover ${
+                      photos.length === 1 ? 'max-h-56' : 'aspect-square'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
 
             {/* Health ring */}
             <div className="flex items-center justify-center gap-6">
@@ -134,6 +157,25 @@ export default async function VerificationPage({ params }: Props) {
               </div>
             )}
 
+            {/* Serial / identification numbers */}
+            {serials.length > 0 && (
+              <div>
+                <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                  Serial / identification
+                </p>
+                <div className="mt-1.5 flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50 px-3.5">
+                  {serials.map((s, i) => (
+                    <div key={i} className="flex items-center justify-between gap-3 py-2.5">
+                      <span className="text-[12px] text-slate-500">{s.label || 'Serial'}</span>
+                      <span className="font-mono text-[12px] font-semibold tracking-wide text-slate-800">
+                        {s.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Warranty timeline */}
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
@@ -176,14 +218,37 @@ export default async function VerificationPage({ params }: Props) {
               ) : (
                 <p className="text-[13px] text-slate-500">Warranty তথ্য দেওয়া হয়নি</p>
               )}
-              {(product.warrantyNotes || product.warrantyMonths > 0) && (
+              {(product.warrantyNotes || warranty.value > 0) && (
                 <p className="text-[11px] text-slate-400">
                   {product.warrantyNotes ?? 'Warranty'}
-                  {product.warrantyMonths > 0 &&
-                    ` · ${toBengaliDigits(product.warrantyMonths)} মাস`}
+                  {warranty.value > 0 &&
+                    ` · ${toBengaliDigits(warranty.value)} ${
+                      warranty.unit === 'days'
+                        ? 'দিন'
+                        : warranty.unit === 'years'
+                          ? 'বছর'
+                          : 'মাস'
+                    }`}
                 </p>
               )}
             </div>
+
+            {/* When warranty does NOT apply */}
+            {exclusions.length > 0 && (
+              <div>
+                <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                  Warranty যেসব ক্ষেত্রে প্রযোজ্য নয়
+                </p>
+                <ul className="mt-1.5 flex flex-col gap-1.5 rounded-xl border border-red-100 bg-red-50/60 px-3.5 py-3">
+                  {exclusions.map((rule, i) => (
+                    <li key={i} className="flex gap-2 text-[12px] leading-[18px] text-slate-700">
+                      <span className="mt-px flex-none text-red-500">✕</span>
+                      {rule}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Shop footer */}
             <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">

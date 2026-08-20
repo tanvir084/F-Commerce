@@ -262,6 +262,25 @@ export class Engine {
     };
   }
 
+  // ---- vision (screenshot-to-order) ---------------------------------------
+
+  /**
+   * One-shot completion over an image, e.g. extracting an order from a chat
+   * screenshot. Throws when the configured LLM cannot see images.
+   */
+  vision(
+    prompt: { system: string; user: string },
+    image: { base64: string; mimeType: string },
+  ): Promise<string> {
+    if (!this.llm) {
+      throw new Error('Vision is not configured — set LLM_PROVIDER (and pull the model).');
+    }
+    if (!this.llm.vision) {
+      throw new Error(`LLM provider ${this.llm.id} does not support vision`);
+    }
+    return this.llm.vision(prompt, image);
+  }
+
   // ---- listing generator (Week 7) ----------------------------------------
 
   /**

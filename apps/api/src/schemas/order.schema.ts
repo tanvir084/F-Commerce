@@ -99,6 +99,26 @@ export class Order {
   @Prop({ trim: true })
   trackingNote?: string;
 
+  /** Set when the parcel is booked through a courier API (e.g. Steadfast). */
+  @Prop({
+    type: raw({
+      provider: { type: String, required: true },
+      consignmentId: { type: String, required: true },
+      trackingCode: { type: String, required: true },
+      trackingUrl: { type: String, required: true },
+      bookedAt: { type: Date, required: true },
+    }),
+    default: null,
+    _id: false,
+  })
+  courierBooking: {
+    provider: string;
+    consignmentId: string;
+    trackingCode: string;
+    trackingUrl: string;
+    bookedAt: Date;
+  } | null;
+
   @Prop()
   deliveredAt?: Date;
 }

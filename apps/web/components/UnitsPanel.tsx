@@ -8,30 +8,45 @@ import type { UnitGrade, UsedUnit } from '@/lib/types';
 const field =
   'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none';
 
+interface SerialRow {
+  label: string;
+  value: string;
+}
+
+type WarrantyUnit = 'days' | 'months' | 'years';
+
 const emptyUnit = {
   healthPercent: '95',
   grade: 'A' as UnitGrade,
   testNotes: '',
   warrantyStart: '',
+  warrantyValue: '',
+  warrantyUnit: 'months' as WarrantyUnit,
 };
 
 export function UnitsPanel({
   productId,
   productName,
+  defaultWarrantyMonths,
   units,
   onChange,
 }: {
   productId: string;
   productName: string;
+  defaultWarrantyMonths: number;
   units: UsedUnit[];
   onChange: () => void;
 }) {
   const [qrUnit, setQrUnit] = useState<UsedUnit | null>(null);
   const [form, setForm] = useState(emptyUnit);
+  const [serials, setSerials] = useState<SerialRow[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const editingUnit = editingId ? units.find((u) => u.id === editingId) : null;
 
   function startEdit(unit: UsedUnit) {
     setEditingId(unit.id);
@@ -41,7 +56,10 @@ export function UnitsPanel({
       grade: unit.grade,
       testNotes: unit.testNotes ?? '',
       warrantyStart: unit.warrantyStart ? unit.warrantyStart.slice(0, 10) : '',
+      warrantyValue: unit.warrantyOverride ? String(unit.warrantyOverride.value) : '',
+      warrantyUnit: unit.warrantyOverride?.unit ?? 'months',
     });
+    setSerials((unit.serials ?? []).map((s) => ({ ...s })));
   }
 
   async function submit(e: React.FormEvent) {
@@ -53,6 +71,14 @@ export function UnitsPanel({
       grade: form.grade,
       testNotes: form.testNotes.trim() || undefined,
       warrantyStart: form.warrantyStart || undefined,
+      // blank = follow the product default; a number = per-unit override
+      warrantyOverride:
+        form.warrantyValue.trim() === ''
+          ? null
+          : { value: parseInt(form.warrantyValue, 10), unit: form.warrantyUnit },
+      serials: serials
+        .filter((s) => s.value.trim())
+        .map((s) => ({ label: s.label.trim(), value: s.value.trim() })),
     };
     try {
       if (editingId) {
@@ -61,6 +87,7 @@ export function UnitsPanel({
         await api(`/products/${productId}/units`, { method: 'POST', body });
       }
       setForm(emptyUnit);
+      setSerials([]);
       setEditingId(null);
       setShowForm(false);
       onChange();
@@ -81,13 +108,41 @@ export function UnitsPanel({
     }
   }
 
+  async function uploadPhoto(file: File) {
+    if (!editingId) return;
+    setError(null);
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      await api(`/units/${editingId}/images`, { method: 'POST', formData });
+      onChange();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Upload failed');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removePhoto(key: string) {
+    if (!editingId) return;
+    try {
+      await api(`/units/${editingId}/images?key=${encodeURIComponent(key)}`, {
+        method: 'DELETE',
+      });
+      onChange();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Delete failed');
+    }
+  }
+
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-6">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="font-semibold">Pre-owned units</h2>
           <p className="text-sm text-gray-500">
-            One entry per physical unit — powers the /v/ verification page (Week 3).
+            One entry per physical unit — powers the /v/ verification page.
           </p>
         </div>
         <button
@@ -95,6 +150,7 @@ export function UnitsPanel({
             setShowForm((v) => !v);
             setEditingId(null);
             setForm(emptyUnit);
+            setSerials([]);
           }}
           className="rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium hover:bg-gray-200"
         >
@@ -145,6 +201,37 @@ export function UnitsPanel({
               className={field}
             />
           </label>
+          <div className="block">
+            <span className="mb-1 block text-sm font-medium">
+              Warranty
+              <span className="ml-1 font-normal text-gray-400">
+                — blank = product default ({defaultWarrantyMonths} mo)
+              </span>
+            </span>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min="0"
+                max="3650"
+                step="1"
+                value={form.warrantyValue}
+                onChange={(e) => setForm((f) => ({ ...f, warrantyValue: e.target.value }))}
+                placeholder={`${defaultWarrantyMonths}`}
+                className={field}
+              />
+              <select
+                value={form.warrantyUnit}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, warrantyUnit: e.target.value as WarrantyUnit }))
+                }
+                className={`${field} w-28 flex-none`}
+              >
+                <option value="days">days</option>
+                <option value="months">months</option>
+                <option value="years">years</option>
+              </select>
+            </div>
+          </div>
           <label className="block sm:col-span-2">
             <span className="mb-1 block text-sm font-medium">Test notes</span>
             <textarea
@@ -155,6 +242,111 @@ export function UnitsPanel({
               className={field}
             />
           </label>
+
+          {/* Serial / identification numbers — one row per component in a combo */}
+          <div className="sm:col-span-2">
+            <span className="mb-1 block text-sm font-medium">
+              Serial / identification numbers
+              <span className="ml-1 font-normal text-gray-400">
+                — one row per component for combos
+              </span>
+            </span>
+            <div className="flex flex-col gap-2">
+              {serials.map((row, i) => (
+                <div key={i} className="flex gap-2">
+                  <input
+                    value={row.label}
+                    onChange={(e) =>
+                      setSerials((rows) =>
+                        rows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)),
+                      )
+                    }
+                    placeholder="Component (e.g. CPU) — optional"
+                    maxLength={40}
+                    className={`${field} w-48 flex-none`}
+                  />
+                  <input
+                    value={row.value}
+                    onChange={(e) =>
+                      setSerials((rows) =>
+                        rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)),
+                      )
+                    }
+                    placeholder="Serial / identification number"
+                    maxLength={80}
+                    className={field}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSerials((rows) => rows.filter((_, j) => j !== i))}
+                    className="flex-none rounded-md px-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+            {serials.length < 10 && (
+              <button
+                type="button"
+                onClick={() => setSerials((rows) => [...rows, { label: '', value: '' }])}
+                className="mt-2 text-sm font-medium text-blue-600 hover:underline"
+              >
+                + Add serial
+              </button>
+            )}
+          </div>
+
+          {/* Photos of this exact unit — available once the unit exists */}
+          <div className="sm:col-span-2">
+            <span className="mb-1 block text-sm font-medium">
+              Unit photos
+              <span className="ml-1 font-normal text-gray-400">
+                — the exact physical unit, shown on the verification page (max 4)
+              </span>
+            </span>
+            {editingUnit ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {(editingUnit.images ?? []).map((img) => (
+                  <span key={img.key} className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={img.url}
+                      alt="Unit photo"
+                      className="h-20 w-20 rounded-lg border border-gray-200 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(img.key)}
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[11px] font-bold text-white"
+                      aria-label="Remove photo"
+                    >
+                      ✕
+                    </button>
+                  </span>
+                ))}
+                {(editingUnit.images ?? []).length < 4 && (
+                  <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-gray-300 text-2xl text-gray-400 hover:border-blue-400 hover:text-blue-500">
+                    {uploading ? '…' : '+'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) uploadPhoto(f);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-400">Save the unit first, then add photos.</p>
+            )}
+          </div>
+
           <div>
             <button
               type="submit"
@@ -175,7 +367,9 @@ export function UnitsPanel({
             <tr>
               <th className="py-2 pr-4">Health</th>
               <th className="py-2 pr-4">Grade</th>
-              <th className="py-2 pr-4">Warranty start</th>
+              <th className="py-2 pr-4">Warranty</th>
+              <th className="py-2 pr-4">Serials</th>
+              <th className="py-2 pr-4">Photos</th>
               <th className="py-2 pr-4">Verification slug</th>
               <th className="py-2" />
             </tr>
@@ -186,7 +380,30 @@ export function UnitsPanel({
                 <td className="py-2 pr-4 font-medium">{unit.healthPercent}%</td>
                 <td className="py-2 pr-4">{unit.grade}</td>
                 <td className="py-2 pr-4 text-gray-600">
-                  {unit.warrantyStart ? unit.warrantyStart.slice(0, 10) : '—'}
+                  {unit.warrantyOverride ? (
+                    <span className="font-medium text-blue-700">
+                      {unit.warrantyOverride.value}{' '}
+                      {unit.warrantyOverride.unit === 'days'
+                        ? 'd'
+                        : unit.warrantyOverride.unit === 'years'
+                          ? 'yr'
+                          : 'mo'}{' '}
+                      (custom)
+                    </span>
+                  ) : (
+                    `${defaultWarrantyMonths} mo`
+                  )}
+                  {unit.warrantyStart ? ` · ${unit.warrantyStart.slice(0, 10)}` : ''}
+                </td>
+                <td className="py-2 pr-4 font-mono text-xs text-gray-600">
+                  {(unit.serials ?? []).length === 0
+                    ? '—'
+                    : (unit.serials ?? []).length === 1
+                      ? unit.serials[0].value
+                      : `${unit.serials.length} serials`}
+                </td>
+                <td className="py-2 pr-4 text-gray-600">
+                  {(unit.images ?? []).length > 0 ? `${unit.images.length} 📷` : '—'}
                 </td>
                 <td className="py-2 pr-4 font-mono text-xs text-gray-600">
                   {unit.publicSlug}

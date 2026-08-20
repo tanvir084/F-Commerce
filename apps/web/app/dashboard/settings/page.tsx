@@ -14,6 +14,9 @@ interface ShopSettings {
   courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
   pickupDiscountRules: string | null;
   answerStyle: string | null;
+  warrantyExclusions: string[];
+  steadfastConnected: boolean;
+  pathaoConnected: boolean;
 }
 
 const field =
@@ -25,9 +28,17 @@ export default function SettingsPage() {
   const [shop, setShop] = useState<ShopSettings | null>(null);
   const [insideFee, setInsideFee] = useState('');
   const [outsideFee, setOutsideFee] = useState('');
+  const [exclusions, setExclusions] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sfKey, setSfKey] = useState('');
+  const [sfSecret, setSfSecret] = useState('');
+  const [sfStatus, setSfStatus] = useState<string | null>(null);
+  const [sfBusy, setSfBusy] = useState(false);
+  const [pt, setPt] = useState({ clientId: '', clientSecret: '', username: '', password: '', storeId: '' });
+  const [ptStatus, setPtStatus] = useState<string | null>(null);
+  const [ptBusy, setPtBusy] = useState(false);
 
   useEffect(() => {
     api<ShopSettings>('/shops/me')
@@ -35,6 +46,7 @@ export default function SettingsPage() {
         setShop(s);
         setInsideFee(poishaToTakaInput(s.courierFees.insideDhakaPoisha));
         setOutsideFee(poishaToTakaInput(s.courierFees.outsideDhakaPoisha));
+        setExclusions((s.warrantyExclusions ?? []).join('\n'));
       })
       .catch(() => setError(t('Could not load shop settings')));
   }, []);
@@ -64,6 +76,11 @@ export default function SettingsPage() {
           },
           pickupDiscountRules: shop.pickupDiscountRules || undefined,
           answerStyle: shop.answerStyle || undefined,
+          warrantyExclusions: exclusions
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .slice(0, 10),
         },
       });
       setShop(updated);
@@ -74,6 +91,83 @@ export default function SettingsPage() {
       setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveSteadfast() {
+    if (!shop) return;
+    setSfStatus(null);
+    setSfBusy(true);
+    try {
+      const updated = await api<ShopSettings>('/shops/me', {
+        method: 'PATCH',
+        body: { steadfast: { apiKey: sfKey.trim(), secretKey: sfSecret.trim() } },
+      });
+      setShop(updated);
+      setSfKey('');
+      setSfSecret('');
+      setSfStatus(t('Keys saved ✓ — now test the connection'));
+    } catch (err) {
+      setSfStatus(err instanceof ApiError ? t(err.message) : t('Could not save'));
+    } finally {
+      setSfBusy(false);
+    }
+  }
+
+  async function testSteadfast() {
+    setSfStatus(null);
+    setSfBusy(true);
+    try {
+      await api('/shops/me/courier-test', { method: 'POST', body: { provider: 'steadfast' } });
+      setSfStatus(t('Connection OK ✓'));
+    } catch (err) {
+      setSfStatus(err instanceof ApiError ? t(err.message) : t('Connection failed'));
+    } finally {
+      setSfBusy(false);
+    }
+  }
+
+  const ptComplete =
+    pt.clientId.trim() && pt.clientSecret.trim() && pt.username.trim() &&
+    pt.password.trim() && parseInt(pt.storeId, 10) > 0;
+
+  async function savePathao() {
+    if (!shop) return;
+    setPtStatus(null);
+    setPtBusy(true);
+    try {
+      const updated = await api<ShopSettings>('/shops/me', {
+        method: 'PATCH',
+        body: {
+          pathao: {
+            clientId: pt.clientId.trim(),
+            clientSecret: pt.clientSecret.trim(),
+            username: pt.username.trim(),
+            password: pt.password,
+            storeId: parseInt(pt.storeId, 10),
+          },
+        },
+      });
+      setShop(updated);
+      setPt({ clientId: '', clientSecret: '', username: '', password: '', storeId: '' });
+      setPtStatus(t('Keys saved ✓ — now test the connection'));
+    } catch (err) {
+      setPtStatus(err instanceof ApiError ? t(err.message) : t('Could not save'));
+    } finally {
+      setPtBusy(false);
+    }
+  }
+
+  async function testPathao() {
+    setPtStatus(null);
+    setPtBusy(true);
+    try {
+      await api('/shops/me/courier-test', { method: 'POST', body: { provider: 'pathao' } });
+      setPtStatus(t('Connection OK ✓'));
+    } catch (err) {
+      setPtStatus(err instanceof ApiError ? t(err.message) : t('Connection failed'));
+    } finally {
+      setPtBusy(false);
     }
   }
 
@@ -177,6 +271,18 @@ export default function SettingsPage() {
               invent prices) always win over style.
             </span>
           </label>
+          <label className="block sm:col-span-2">
+            <span className={label}>{t('Warranty void conditions')}</span>
+            <textarea
+              rows={4}
+              value={exclusions}
+              onChange={(e) => setExclusions(e.target.value)}
+              className={field}
+            />
+            <span className="mt-1 block text-xs text-gray-500">
+              {t('One rule per line — shown on every QR verification page. Clear all lines to hide the block.')}
+            </span>
+          </label>
         </div>
 
         <div className="flex items-center gap-3">
@@ -190,6 +296,121 @@ export default function SettingsPage() {
           {saved && <span className="text-sm font-medium text-green-600">{t('Saved ✓')}</span>}
         </div>
       </form>
+
+      {/* Courier (Steadfast) */}
+      <section className="mt-6 rounded-xl border border-gray-200 bg-white p-6">
+        <div className="mb-1 flex items-center gap-2">
+          <h2 className="font-semibold">Courier — Steadfast</h2>
+          {shop.steadfastConnected ? (
+            <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-700">
+              {t('Connected')}
+            </span>
+          ) : (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+              {t('Not connected')}
+            </span>
+          )}
+        </div>
+        <p className="mb-4 text-sm text-gray-500">
+          {t('Get your API keys from the Steadfast merchant portal (Settings → API), then book parcels straight from the Orders page.')}
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={label}>API Key</span>
+            <input
+              value={sfKey}
+              onChange={(e) => setSfKey(e.target.value)}
+              placeholder={shop.steadfastConnected ? '••••••••  (saved)' : ''}
+              className={field}
+            />
+          </label>
+          <label className="block">
+            <span className={label}>Secret Key</span>
+            <input
+              value={sfSecret}
+              onChange={(e) => setSfSecret(e.target.value)}
+              type="password"
+              placeholder={shop.steadfastConnected ? '••••••••  (saved)' : ''}
+              className={field}
+            />
+          </label>
+        </div>
+        {sfStatus && <p className="mt-3 text-sm font-medium text-slate-700">{sfStatus}</p>}
+        <div className="mt-4 flex gap-2">
+          <button
+            onClick={saveSteadfast}
+            disabled={sfBusy || !sfKey.trim() || !sfSecret.trim()}
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {t('Save keys')}
+          </button>
+          <button
+            onClick={testSteadfast}
+            disabled={sfBusy || !shop.steadfastConnected}
+            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          >
+            {t('Test connection')}
+          </button>
+        </div>
+      </section>
+
+      {/* Courier (Pathao) */}
+      <section className="mt-6 rounded-xl border border-gray-200 bg-white p-6">
+        <div className="mb-1 flex items-center gap-2">
+          <h2 className="font-semibold">Courier — Pathao</h2>
+          {shop.pathaoConnected ? (
+            <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-700">
+              {t('Connected')}
+            </span>
+          ) : (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+              {t('Not connected')}
+            </span>
+          )}
+        </div>
+        <p className="mb-4 text-sm text-gray-500">
+          {t('Get API credentials from merchant.pathao.com → Developer API. Booking asks for the recipient city & zone.')}
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={label}>Client ID</span>
+            <input value={pt.clientId} onChange={(e) => setPt((v) => ({ ...v, clientId: e.target.value }))} placeholder={shop.pathaoConnected ? '••••••••  (saved)' : ''} className={field} />
+          </label>
+          <label className="block">
+            <span className={label}>Client Secret</span>
+            <input value={pt.clientSecret} onChange={(e) => setPt((v) => ({ ...v, clientSecret: e.target.value }))} type="password" placeholder={shop.pathaoConnected ? '••••••••  (saved)' : ''} className={field} />
+          </label>
+          <label className="block">
+            <span className={label}>{t('Merchant email (username)')}</span>
+            <input value={pt.username} onChange={(e) => setPt((v) => ({ ...v, username: e.target.value }))} className={field} />
+          </label>
+          <label className="block">
+            <span className={label}>{t('Merchant password')}</span>
+            <input value={pt.password} onChange={(e) => setPt((v) => ({ ...v, password: e.target.value }))} type="password" className={field} />
+          </label>
+          <label className="block">
+            <span className={label}>Store ID</span>
+            <input value={pt.storeId} onChange={(e) => setPt((v) => ({ ...v, storeId: e.target.value }))} type="number" min="1" className={field} />
+          </label>
+        </div>
+        {ptStatus && <p className="mt-3 text-sm font-medium text-slate-700">{ptStatus}</p>}
+        <div className="mt-4 flex gap-2">
+          <button
+            onClick={savePathao}
+            disabled={ptBusy || !ptComplete}
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {t('Save keys')}
+          </button>
+          <button
+            onClick={testPathao}
+            disabled={ptBusy || !shop.pathaoConnected}
+            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          >
+            {t('Test connection')}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

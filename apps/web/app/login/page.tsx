@@ -7,6 +7,9 @@ import { useT } from '@/lib/i18n';
 import { api, setToken, ApiError } from '@/lib/api';
 import type { AuthResult } from '@/lib/types';
 
+const field =
+  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none';
+
 export default function LoginPage() {
   const { t } = useT();
   const router = useRouter();
@@ -34,49 +37,95 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-sm space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
-      >
-        <h1 className="text-2xl font-bold">{t('Log in')}</h1>
-        {error && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-        )}
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t('Email')}</span>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t('Password')}</span>
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-        >
-          {busy ? t('Logging in…') : t('Log in')}
-        </button>
-        <p className="text-center text-sm text-gray-600">
-          {t('New here?')}{' '}
-          <Link href="/signup" className="font-medium text-blue-600 hover:underline">
-            {t('Create your shop')}
-          </Link>
+    <main className="flex min-h-screen">
+      {/* Brand panel */}
+      <aside className="hidden flex-1 flex-col justify-between bg-slate-950 p-10 text-white lg:flex">
+        <Link href="/" className="flex items-center gap-3">
+          <span className="font-grotesk flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-lg font-bold text-slate-900">
+            F
+          </span>
+          <span className="font-grotesk font-bold">F-commerce OS</span>
+        </Link>
+        <div>
+          <h2 className="font-grotesk max-w-md text-3xl font-bold leading-snug">
+            আপনার online দোকান —{' '}
+            <span className="text-amber-400">catalogue থেকে courier</span> পর্যন্ত
+          </h2>
+          <ul className="mt-6 flex flex-col gap-3 text-sm text-slate-300">
+            <li className="flex items-center gap-2.5">
+              <span>🏬</span> Storefront + buyer order page
+            </li>
+            <li className="flex items-center gap-2.5">
+              <span>✅</span> QR verification trust layer
+            </li>
+            <li className="flex items-center gap-2.5">
+              <span>🤖</span> AI inbox assistant ও post generator
+            </li>
+            <li className="flex items-center gap-2.5">
+              <span>📦</span> COD হিসাব, fraud check, courier booking
+            </li>
+          </ul>
+        </div>
+        <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-600">
+          Built for Bangladeshi online sellers
         </p>
-      </form>
+      </aside>
+
+      {/* Form */}
+      <div className="flex flex-1 items-center justify-center bg-slate-50 p-6">
+        <form onSubmit={submit} className="w-full max-w-sm">
+          <Link href="/" className="mb-6 flex items-center gap-2.5 lg:hidden">
+            <span className="font-grotesk flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-base font-bold text-slate-900">
+              F
+            </span>
+            <span className="font-grotesk font-bold">F-commerce OS</span>
+          </Link>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+            <h1 className="font-grotesk text-2xl font-bold">{t('Log in')}</h1>
+            <p className="mt-1 text-sm text-slate-500">আবার স্বাগতম — দোকানে ফিরে যান</p>
+
+            {error && (
+              <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+            )}
+
+            <label className="mt-5 block">
+              <span className="mb-1 block text-sm font-medium">{t('Email')}</span>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={field}
+              />
+            </label>
+            <label className="mt-4 block">
+              <span className="mb-1 block text-sm font-medium">{t('Password')}</span>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={field}
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={busy}
+              className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-600/25 hover:bg-blue-700 disabled:opacity-50"
+            >
+              {busy ? t('Logging in…') : t('Log in')}
+            </button>
+          </div>
+
+          <p className="mt-5 text-center text-sm text-slate-600">
+            {t('New here?')}{' '}
+            <Link href="/signup" className="font-semibold text-blue-600 hover:underline">
+              {t('Create your shop')}
+            </Link>
+          </p>
+        </form>
+      </div>
     </main>
   );
 }

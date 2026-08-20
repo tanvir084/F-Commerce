@@ -54,4 +54,31 @@ export class OllamaLlmProvider implements LlmProvider {
       }
     }
   }
+
+  /** gemma3 is multimodal — pass the screenshot as a base64 image. */
+  async vision(
+    prompt: { system: string; user: string },
+    image: { base64: string; mimeType: string },
+  ): Promise<string> {
+    const res = await fetch(`${this.baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: this.model,
+        stream: false,
+        messages: [
+          { role: 'system', content: prompt.system },
+          { role: 'user', content: prompt.user, images: [image.base64] },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(
+        `Ollama vision failed (${res.status}): ${await res.text()}. ` +
+          `Is "${this.model}" pulled and multimodal?`,
+      );
+    }
+    const data = (await res.json()) as { message?: { content?: string } };
+    return data.message?.content ?? '';
+  }
 }

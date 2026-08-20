@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { UsedUnit, UsedUnitDocument, UnitGrade } from '../../schemas';
+import { UsedUnit, UsedUnitDocument, UnitGrade, WarrantyUnit } from '../../schemas';
 import { ShopId } from './shop.repository';
 
 export interface CreateUsedUnitInput {
@@ -10,6 +10,8 @@ export interface CreateUsedUnitInput {
   grade: UnitGrade;
   testNotes?: string;
   warrantyStart?: Date;
+  warrantyOverride?: { value: number; unit: WarrantyUnit } | null;
+  serials?: Array<{ label?: string; value: string }>;
 }
 
 @Injectable()
@@ -36,7 +38,7 @@ export class UsedUnitRepository {
   updateById(
     shopId: ShopId,
     unitId: ShopId,
-    patch: Partial<Omit<CreateUsedUnitInput, 'productId'>>,
+    patch: Partial<Omit<CreateUsedUnitInput, 'productId'>> & { images?: string[] },
   ): Promise<UsedUnitDocument | null> {
     return this.model
       .findOneAndUpdate(
