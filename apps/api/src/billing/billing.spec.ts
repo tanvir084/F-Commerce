@@ -89,7 +89,11 @@ describe('plans, roles & manual billing (e2e)', () => {
         .get('/admin/shops')
         .set(admin())
         .expect(200);
-      expect(res.body.length).toBeGreaterThanOrEqual(2); // reads across tenants
+      // Reads across tenants, but the operator's own placeholder shop is
+      // internal and never listed as a seller.
+      const slugs = res.body.map((s: { slug: string }) => s.slug);
+      expect(slugs).toContain('plan-shop');
+      expect(slugs).not.toContain('platform-hq');
     });
   });
 

@@ -138,7 +138,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
             <img
               src={cover}
               alt={shop.name.bn}
-              className="h-48 w-full object-cover sm:h-60"
+              className="h-32 w-full object-cover sm:h-40 lg:h-44"
             />
             {/* Most sellers put their name in the artwork itself, so the
                 overlay is opt-in from the design editor. */}
@@ -233,22 +233,26 @@ export default async function ShopPage({ params, searchParams }: Props) {
       {promo && (promo.image || promo.text) && (
         <div className="px-4 pt-4">
           {promo.image ? (
-            <div className="relative overflow-hidden rounded-2xl shadow-sm">
+            /* Promo artwork is designed as a whole: never crop it, never
+               cover it. The caption sits underneath if the seller wrote one. */
+            <div
+              className="overflow-hidden rounded-2xl shadow-sm"
+              style={{ background: accent }}
+            >
+              {/* object-contain + a height cap: the whole artwork is always
+                  visible, and a tall image can never swallow the screen. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={promo.image}
                 alt={promo.text ?? 'Offer'}
-                className="h-44 w-full object-cover sm:h-52"
+                className="mx-auto block max-h-60 w-full object-contain"
               />
               {promo.text && (
                 <p
-                  className="absolute inset-x-0 bottom-0 flex items-center gap-2.5 px-4 py-3 text-[15px] font-bold leading-6 text-white"
-                  style={{
-                    background:
-                      'linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.82) 100%)',
-                  }}
+                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-bold leading-5"
+                  style={{ background: accent, color: accentText }}
                 >
-                  <GiftIcon size={18} stroke="#ffffff" strokeWidth={2.2} className="flex-none" />
+                  <GiftIcon size={16} stroke={accentText} strokeWidth={2.2} className="flex-none" />
                   {promo.text}
                 </p>
               )}
@@ -503,9 +507,11 @@ function badgeFor(product: PublicProduct, theme: ShopTheme, S: StorefrontStrings
 function warrantyLine(product: PublicProduct, theme: ShopTheme, S: StorefrontStrings) {
   if (theme.cardOptions.stockStatus && !product.inStock) return S.restocking;
   if (!theme.cardOptions.warranty) return null;
-  return product.warrantyMonths > 0
-    ? S.warrantyMonths(nIn(theme.lang, product.warrantyMonths))
-    : S.noWarranty;
+  if (product.warrantyMonths <= 0) return S.noWarranty;
+  return S.warrantyFor(
+    nIn(theme.lang, product.warrantyMonths),
+    product.warrantyUnit ?? 'months',
+  );
 }
 
 function specsPreview(product: PublicProduct) {

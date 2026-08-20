@@ -26,6 +26,7 @@ export interface StorefrontStrings {
   stockOutBadge: string;
   restocking: string;
   warrantyMonths: (n: string) => string;
+  warrantyFor: (n: string, unit: 'days' | 'months' | 'years') => string;
   noWarranty: string;
   noProducts: string;
   itemsCount: (n: string) => string;
@@ -84,6 +85,8 @@ const BN: StorefrontStrings = {
   stockOutBadge: 'STOCK OUT',
   restocking: 'আবার আসছে',
   warrantyMonths: (n) => `Warranty ${n} মাস`,
+  warrantyFor: (n, unit) =>
+    `Warranty ${n} ${unit === 'days' ? 'দিন' : unit === 'years' ? 'বছর' : 'মাস'}`,
   noWarranty: 'Warranty নেই',
   noProducts: 'কোনো product এখনো যোগ করা হয়নি।',
   itemsCount: (n) => `${n}টি item`,
@@ -142,6 +145,10 @@ const EN: StorefrontStrings = {
   stockOutBadge: 'STOCK OUT',
   restocking: 'Restocking soon',
   warrantyMonths: (n) => `Warranty ${n} ${n === '1' ? 'month' : 'months'}`,
+  warrantyFor: (n, unit) => {
+    const word = n === '1' ? unit.slice(0, -1) : unit;
+    return `Warranty ${n} ${word}`;
+  },
   noWarranty: 'No warranty',
   noProducts: 'No products added yet.',
   itemsCount: (n) => `${n} items`,

@@ -247,6 +247,14 @@ export class Shop {
   @Prop({ type: Number, default: null })
   aiQuotaOverride: number | null;
 
+  /**
+   * The placeholder shop created alongside the platform operator's account.
+   * Hidden from the public sitemap and from the admin shop list — it is not
+   * a real seller.
+   */
+  @Prop({ default: false })
+  internal: boolean;
+
   /** OTP buyer login — enabled per shop by the platform admin. */
   @Prop({ default: false })
   otpLoginEnabled: boolean;

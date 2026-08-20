@@ -30,6 +30,7 @@ export interface PublicShopPage {
     discountPercent: number | null;
     inStock: boolean;
     warrantyMonths: number;
+    warrantyUnit?: 'days' | 'months' | 'years';
     warrantyNotes?: string;
     pickupDiscountPoisha: number;
     specs: Array<{ label: string; value: string }>;

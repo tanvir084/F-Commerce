@@ -51,12 +51,14 @@ export function UnitsPanel({
   productId,
   productName,
   defaultWarrantyMonths,
+  defaultWarrantyUnit = 'months',
   units,
   onChange,
 }: {
   productId: string;
   productName: string;
   defaultWarrantyMonths: number;
+  defaultWarrantyUnit?: 'days' | 'months' | 'years';
   units: UsedUnit[];
   onChange: () => void;
 }) {
@@ -229,7 +231,7 @@ export function UnitsPanel({
             <span className="mb-1 block text-sm font-medium">
               Warranty
               <span className="ml-1 font-normal text-gray-400">
-                — {t('blank = product default')} ({formatWarranty(defaultWarrantyMonths, 'months')})
+                — {t('blank = product default')} ({formatWarranty(defaultWarrantyMonths, defaultWarrantyUnit)})
               </span>
             </span>
             <div className="flex gap-2">
@@ -414,7 +416,7 @@ export function UnitsPanel({
                       ({t('custom')})
                     </span>
                   ) : (
-                    formatWarranty(defaultWarrantyMonths, 'months')
+                    formatWarranty(defaultWarrantyMonths, defaultWarrantyUnit)
                   )}
                   {unit.warrantyStart ? ` · ${formatDate(unit.warrantyStart)}` : ''}
                 </td>

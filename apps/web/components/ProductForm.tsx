@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha, toInt } from '@/lib/format';
 import type { Product, ProductCondition, Spec } from '@/lib/types';
+import { useT } from '@/lib/i18n';
 
 export interface ProductFormValues {
   name: string;
@@ -12,6 +13,7 @@ export interface ProductFormValues {
   pricePoisha: number;
   stock: number;
   warrantyMonths: number;
+  warrantyUnit: 'days' | 'months' | 'years';
   warrantyNotes?: string;
   pickupDiscountPoisha: number;
   specs: Spec[];
@@ -30,6 +32,7 @@ export function ProductForm({
   submitLabel: string;
   onSubmit: (values: ProductFormValues) => Promise<void>;
 }) {
+  const { t } = useT();
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState(initial?.category ?? '');
   const [condition, setCondition] = useState<ProductCondition>(
@@ -41,6 +44,9 @@ export function ProductForm({
   const [stock, setStock] = useState(String(initial?.stock ?? 1));
   const [warrantyMonths, setWarrantyMonths] = useState(
     String(initial?.warrantyMonths ?? 0),
+  );
+  const [warrantyUnit, setWarrantyUnit] = useState<'days' | 'months' | 'years'>(
+    initial?.warrantyUnit ?? 'months',
   );
   const [warrantyNotes, setWarrantyNotes] = useState(initial?.warrantyNotes ?? '');
   const [pickupDiscountTaka, setPickupDiscountTaka] = useState(
@@ -68,6 +74,7 @@ export function ProductForm({
         pricePoisha: takaInputToPoisha(priceTaka),
         stock: toInt(stock, 0),
         warrantyMonths: toInt(warrantyMonths, 0),
+      warrantyUnit,
         warrantyNotes: warrantyNotes.trim() || undefined,
         pickupDiscountPoisha: takaInputToPoisha(pickupDiscountTaka || '0'),
         specs: specs.filter((s) => s.label.trim() && s.value.trim()),
@@ -145,17 +152,31 @@ export function ProductForm({
           />
         </label>
 
-        <label className="block">
-          <span className={label}>Warranty (months)</span>
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={warrantyMonths}
-            onChange={(e) => setWarrantyMonths(e.target.value)}
-            className={field}
-          />
-        </label>
+        <div className="block">
+          <span className={label}>{t('Warranty')}</span>
+          <div className="flex gap-2">
+            <input
+              type="number"
+              min="0"
+              max="3650"
+              step="1"
+              value={warrantyMonths}
+              onChange={(e) => setWarrantyMonths(e.target.value)}
+              className={field}
+            />
+            <select
+              value={warrantyUnit}
+              onChange={(e) =>
+                setWarrantyUnit(e.target.value as 'days' | 'months' | 'years')
+              }
+              className={`${field} w-28 flex-none`}
+            >
+              <option value="days">{t('days')}</option>
+              <option value="months">{t('months')}</option>
+              <option value="years">{t('years')}</option>
+            </select>
+          </div>
+        </div>
 
         <label className="block">
           <span className={label}>Pickup discount (৳)</span>

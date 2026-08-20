@@ -70,6 +70,7 @@ export class PublicService {
           discountPercent: sale?.discountPercent ?? null,
           inStock: p.stock > 0,
           warrantyMonths: p.warrantyMonths,
+          warrantyUnit: p.warrantyUnit ?? 'months',
           warrantyNotes: p.warrantyNotes,
           pickupDiscountPoisha: p.pickupDiscountPoisha,
           specs: p.specs.map((s) => ({ label: s.label, value: s.value })),
@@ -138,7 +139,7 @@ export class PublicService {
     // a 10-day warranty on one unit while the product default is 1 month).
     const warranty = unit.warrantyOverride ?? {
       value: product.warrantyMonths,
-      unit: 'months' as const,
+      unit: product.warrantyUnit ?? ('months' as const),
     };
     const warrantyEnd =
       unit.warrantyStart && warranty.value > 0
@@ -164,6 +165,7 @@ export class PublicService {
         category: product.category,
         condition: product.condition,
         warrantyMonths: product.warrantyMonths,
+        warrantyUnit: product.warrantyUnit ?? 'months',
         warrantyNotes: product.warrantyNotes ?? null,
       },
       shop: {

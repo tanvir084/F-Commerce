@@ -112,7 +112,7 @@ export default async function ProductPage({ params }: Props) {
             <p className="flex items-center gap-1.5 text-[13px] text-slate-600">
               <ShieldIcon size={13} stroke="#16a34a" strokeWidth={2.4} />
               {product.warrantyMonths > 0
-                ? S.warrantyMonths(nIn(lang, product.warrantyMonths))
+                ? S.warrantyFor(nIn(lang, product.warrantyMonths), product.warrantyUnit ?? 'months')
                 : S.noWarranty}
               {product.warrantyNotes ? ` · ${product.warrantyNotes}` : ''}
             </p>

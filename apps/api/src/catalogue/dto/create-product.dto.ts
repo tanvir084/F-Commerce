@@ -7,10 +7,16 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
-import { PRODUCT_CONDITIONS, ProductCondition } from '../../schemas';
+import {
+  PRODUCT_CONDITIONS,
+  ProductCondition,
+  WARRANTY_UNITS,
+  WarrantyUnit,
+} from '../../schemas';
 
 export class SpecDto {
   @IsString()
@@ -47,7 +53,12 @@ export class CreateProductDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(3650)
   warrantyMonths?: number;
+
+  @IsOptional()
+  @IsIn(WARRANTY_UNITS)
+  warrantyUnit?: WarrantyUnit;
 
   @IsOptional()
   @IsString()

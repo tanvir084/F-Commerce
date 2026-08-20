@@ -91,6 +91,7 @@ export default function EditProductPage() {
           productId={product.id}
           productName={product.name}
           defaultWarrantyMonths={product.warrantyMonths}
+          defaultWarrantyUnit={product.warrantyUnit}
           units={product.usedUnits}
           onChange={load}
         />

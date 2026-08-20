@@ -210,6 +210,7 @@ export class CatalogueService {
       pricePoisha: p.pricePoisha,
       stock: p.stock,
       warrantyMonths: p.warrantyMonths,
+      warrantyUnit: p.warrantyUnit ?? 'months',
       warrantyNotes: p.warrantyNotes,
       pickupDiscountPoisha: p.pickupDiscountPoisha,
       specs: p.specs.map((s) => ({ label: s.label, value: s.value })),

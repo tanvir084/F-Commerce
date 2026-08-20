@@ -226,7 +226,7 @@ export default function ProductsPage() {
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     {product.warrantyMonths > 0
-                      ? formatWarranty(product.warrantyMonths, 'months')
+                      ? formatWarranty(product.warrantyMonths, product.warrantyUnit ?? 'months')
                       : '—'}
                   </td>
                   <td className="px-4 py-3 text-right">

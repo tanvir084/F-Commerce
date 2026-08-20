@@ -186,6 +186,9 @@ const BN: Record<string, string> = {
   'Too many order requests — try again in a minute':
     'অনেকবার চেষ্টা হয়েছে — এক মিনিট পরে আবার চেষ্টা করুন',
   'Reason (optional)': 'কারণ (ঐচ্ছিক)',
+  Warranty: 'Warranty',
+  days: 'দিন',
+  years: 'বছর',
   Subscription: 'সাবস্ক্রিপশন',
   'Platform admin': 'প্ল্যাটফর্ম admin',
   Platform: 'প্ল্যাটফর্ম',
@@ -196,7 +199,6 @@ const BN: Record<string, string> = {
   approved: 'অনুমোদিত',
   rejected: 'বাতিল',
   'days left': 'দিন বাকি',
-  days: 'দিন',
   month: 'মাস',
   months: 'মাস',
   Expired: 'মেয়াদ শেষ',

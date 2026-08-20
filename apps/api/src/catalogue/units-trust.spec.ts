@@ -218,4 +218,34 @@ describe('used-unit trust fields (e2e)', () => {
       .expect(200);
     expect(cleared.body.warrantyExclusions).toEqual([]);
   });
+
+  it('stores a product warranty in days and shows it on the verification page', async () => {
+    const product = await request(app.getHttpServer())
+      .post('/products')
+      .set(auth())
+      .send({
+        name: 'Refurb PSU',
+        category: 'psu',
+        condition: 'pre-owned',
+        pricePoisha: 250000,
+        stock: 1,
+        warrantyMonths: 15,
+        warrantyUnit: 'days',
+      })
+      .expect(201);
+    expect(product.body.warrantyUnit).toBe('days');
+
+    const unit = await request(app.getHttpServer())
+      .post(`/products/${product.body.id}/units`)
+      .set(auth())
+      .send({ healthPercent: 90, grade: 'B', warrantyStart: '2026-08-01' })
+      .expect(201);
+
+    const verify = await request(app.getHttpServer())
+      .get(`/public/verify/${unit.body.publicSlug}`)
+      .expect(200);
+    // No per-unit override, so the product's own 15 days applies.
+    expect(verify.body.unit.warranty).toEqual({ value: 15, unit: 'days' });
+    expect(verify.body.unit.warrantyEnd).toBe(new Date('2026-08-16').toISOString());
+  });
 });

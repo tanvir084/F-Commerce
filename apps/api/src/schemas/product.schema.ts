@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
+import { WARRANTY_UNITS, WarrantyUnit } from './used-unit.schema';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export type ProductDocument = HydratedDocument<Product>;
@@ -29,7 +30,15 @@ export class Product {
   stock: number;
 
   @Prop({ min: 0, default: 0, validate: Number.isInteger })
+  /**
+   * Warranty NUMBER. The field name is historical — `warrantyUnit` decides
+   * whether it means days, months or years. API views expose the pair as
+   * `warranty: { value, unit }`.
+   */
   warrantyMonths: number;
+
+  @Prop({ type: String, required: true, enum: WARRANTY_UNITS, default: 'months' })
+  warrantyUnit: WarrantyUnit;
 
   @Prop({ trim: true })
   warrantyNotes?: string;

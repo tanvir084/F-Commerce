@@ -37,12 +37,15 @@ export class AuthService {
       throw new ConflictException('Email already registered');
     }
 
+    const isOperator = this.isSuperAdminEmail(dto.email);
     const shop = await this.shops.create({
       name: { bn: dto.shopNameBn, en: dto.shopNameEn },
       slug: await this.uniqueSlug(dto.shopNameEn),
       contactPhone: dto.contactPhone,
       // Every new shop gets a full-featured trial.
       ...PlanService.trialDefaults(),
+      // The operator's own shop is a placeholder, not a seller.
+      internal: isOperator,
     });
 
     try {
@@ -52,7 +55,7 @@ export class AuthService {
         shopId: shop._id,
         // The platform operator is promoted by configuration, never by
         // signing up with a chosen email.
-        role: this.isSuperAdminEmail(dto.email) ? 'superadmin' : 'owner',
+        role: isOperator ? 'superadmin' : 'owner',
       });
       return this.buildAuthResult(user, shop);
     } catch (err) {

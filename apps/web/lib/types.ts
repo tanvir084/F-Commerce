@@ -19,6 +19,7 @@ export interface Product {
   pricePoisha: number;
   stock: number;
   warrantyMonths: number;
+  warrantyUnit: 'days' | 'months' | 'years';
   warrantyNotes?: string;
   pickupDiscountPoisha: number;
   specs: Spec[];

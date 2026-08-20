@@ -15,6 +15,7 @@ export interface CreateShopInput {
   plan?: 'free' | 'standard' | 'pro';
   planStatus?: 'trial' | 'active' | 'expired';
   planExpiresAt?: Date;
+  internal?: boolean;
 }
 
 @Injectable()
@@ -42,7 +43,10 @@ export class ShopRepository {
 
   /** For the public sitemap. */
   findAllSlugs(): Promise<Pick<ShopDocument, 'slug'>[]> {
-    return this.model.find({}, { slug: 1, updatedAt: 1 }).exec();
+    // Internal (platform-operator) shops never appear in the sitemap.
+    return this.model
+      .find({ internal: { $ne: true } }, { slug: 1, updatedAt: 1 })
+      .exec();
   }
 
   /**
@@ -67,6 +71,7 @@ export class ShopRepository {
    * the shopId rule — the caller is guarded by the superadmin role.
    */
   findAllForAdmin(q?: string): Promise<ShopDocument[]> {
+    const base = { internal: { $ne: true } };
     const filter = q?.trim()
       ? {
           $or: [
@@ -76,7 +81,11 @@ export class ShopRepository {
           ],
         }
       : {};
-    return this.model.find(filter).sort({ createdAt: -1 }).limit(500).exec();
+    return this.model
+      .find({ ...base, ...filter })
+      .sort({ createdAt: -1 })
+      .limit(500)
+      .exec();
   }
 
   /** Used only to roll back a half-finished signup. */
