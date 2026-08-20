@@ -239,7 +239,7 @@ stays OPTIONAL (guest checkout is never removed).
   - Coupon codes at checkout (scoped, expiring, usage-limited)
   - "Notify me when back in stock" (phone only, no login) = demand list
   - Flash-sale countdown banner
-- [ ] **D. Reach pack**
+- [x] **D. Reach pack**
   - Per-product OG images (share card: photo, name, price, brand)
   - WhatsApp/Messenger share buttons with pre-filled Bengali text
   - Printable shop QR poster for counter/packaging

@@ -6,6 +6,7 @@ import { normalizeTheme, resolveTheme } from '@/lib/theme';
 import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import { OrderForm } from '@/components/OrderForm';
 import { NotifyMe } from '@/components/NotifyMe';
+import { ShareButtons } from '@/components/ShareButtons';
 import { ShieldIcon } from '@/components/icons';
 
 interface Props {
@@ -17,9 +18,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { shop, products } = await getShopPage(shopSlug);
   const product = products.find((p) => p.id === productId);
   if (!product) return { title: shop.name.bn };
+
+  const price = product.salePricePoisha ?? product.pricePoisha;
+  const taka = `৳${Math.round(price / 100).toLocaleString('en-US')}`;
+  const title = `${product.name} — ${taka} | ${shop.name.bn}`;
+  const description = `${product.name} · ${taka}${
+    product.condition === 'pre-owned' ? ' · pre-owned, verified' : ''
+  }${
+    product.warrantyMonths > 0
+      ? ` · warranty ${product.warrantyMonths} ${product.warrantyUnit ?? 'months'}`
+      : ''
+  }. ${shop.name.en} — ${shop.contactPhone}.`;
+
+  // The card that renders when this link is pasted into a Facebook group or
+  // Messenger chat, which is how most buyers will meet the product.
   return {
-    title: `${product.name} — ${shop.name.bn}`,
-    description: `${product.name} · ${shop.name.en}. Call ${shop.contactPhone}.`,
+    title,
+    description,
+    openGraph: { title, description, type: 'website' },
+    twitter: { card: 'summary_large_image', title, description },
   };
 }
 
@@ -170,6 +187,12 @@ export default async function ProductPage({ params }: Props) {
             </a>
           </section>
         )}
+
+        <ShareButtons
+          lang={lang}
+          text={`${product.name} — ${takaIn(lang, product.salePricePoisha ?? product.pricePoisha)}`}
+          path={`/s/${shop.slug}/p/${product.id}`}
+        />
 
         <footer className="font-grotesk border-t border-slate-200 pt-4 text-center text-[11px] uppercase tracking-[0.08em] text-slate-400">
           Powered by F-commerce OS

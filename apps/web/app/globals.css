@@ -18,3 +18,35 @@ body {
 .font-grotesk {
   font-family: var(--font-grotesk), system-ui, sans-serif;
 }
+
+/*
+ * Print: only the QR poster reaches paper. Everything else — sidebar, page
+ * chrome, buttons — is hidden so a seller can hit Ctrl+P and get a clean A4.
+ */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #poster,
+  #poster * {
+    visibility: visible;
+  }
+
+  #poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+

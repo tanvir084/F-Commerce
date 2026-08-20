@@ -6,7 +6,8 @@ export const contentType = 'image/png';
 
 /**
  * OG card for shop links shared on Facebook/Messenger — where most buyers
- * will encounter them. English text only: the OG font has no Bengali glyphs.
+ * will encounter them. English text only: the OG font has no Bengali glyphs
+ * (not even ৳), so prices are written "Tk".
  */
 export default async function OgImage({
   params,
@@ -33,7 +34,7 @@ export default async function OgImage({
       >
         <div style={{ fontWeight: 700 }}>{shop.name.en}</div>
         <div style={{ fontSize: 30, marginTop: 16, opacity: 0.85 }}>
-          Live catalogue · {products.length} products · Prices in ৳
+          Live catalogue · {products.length} products · Prices in Tk
         </div>
         <div style={{ fontSize: 24, marginTop: 40, opacity: 0.6 }}>
           {shop.contactPhone}

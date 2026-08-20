@@ -186,6 +186,13 @@ const BN: Record<string, string> = {
   'Too many order requests — try again in a minute':
     'অনেকবার চেষ্টা হয়েছে — এক মিনিট পরে আবার চেষ্টা করুন',
   'Reason (optional)': 'কারণ (ঐচ্ছিক)',
+  'Shop QR poster': 'দোকানের QR পোস্টার',
+  'Print it for the counter, or stick it on every parcel — a scan opens your live catalogue.':
+    'কাউন্টারে রাখুন বা প্রতিটি parcel-এ লাগান — scan করলেই আপনার live catalogue খুলবে।',
+  Print: 'প্রিন্ট করুন',
+  'Scan to see live prices': 'Scan করে আজকের দাম দেখুন',
+  'Order or ask anything': 'Order বা যেকোনো প্রশ্নে',
+  'Could not generate the QR code': 'QR কোড তৈরি করা যায়নি',
   Coupons: 'কুপন',
   '+ New coupon': '+ নতুন কুপন',
   'Create coupon': 'কুপন তৈরি করুন',

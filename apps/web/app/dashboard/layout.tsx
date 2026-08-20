@@ -18,6 +18,7 @@ import {
   PackageIcon,
   PaletteIcon,
   PercentIcon,
+  QrIcon,
   PenIcon,
   BrushIcon,
   SettingsIcon,
@@ -47,7 +48,10 @@ const GROUPS: Array<{
   },
   {
     title: 'Storefront',
-    links: [{ href: '/dashboard/design', label: 'Storefront design', Icon: PaletteIcon }],
+    links: [
+      { href: '/dashboard/design', label: 'Storefront design', Icon: PaletteIcon },
+      { href: '/dashboard/poster', label: 'Shop QR poster', Icon: QrIcon },
+    ],
   },
   {
     title: 'AI tools',

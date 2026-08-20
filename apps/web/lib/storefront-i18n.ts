@@ -98,6 +98,9 @@ export interface StorefrontStrings {
   notifyBody: string;
   notifyButton: string;
   notifySaved: string;
+  shareTitle: string;
+  copyLink: string;
+  linkCopied: string;
 }
 
 const BN: StorefrontStrings = {
@@ -191,6 +194,9 @@ const BN: StorefrontStrings = {
   notifyBody: 'নম্বর দিন — product ফিরে এলে দোকান থেকে জানানো হবে।',
   notifyButton: 'জানান আমাকে',
   notifySaved: 'নম্বর রাখা হয়েছে — stock এলে জানানো হবে ✓',
+  shareTitle: 'বন্ধুকে পাঠান',
+  copyLink: 'Link কপি',
+  linkCopied: 'কপি হয়েছে',
 };
 
 const EN: StorefrontStrings = {
@@ -286,6 +292,9 @@ const EN: StorefrontStrings = {
   notifyBody: 'Leave your number and the shop will let you know when it returns.',
   notifyButton: 'Notify me',
   notifySaved: 'Saved — the shop will contact you when it is back ✓',
+  shareTitle: 'Share with a friend',
+  copyLink: 'Copy link',
+  linkCopied: 'Copied',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

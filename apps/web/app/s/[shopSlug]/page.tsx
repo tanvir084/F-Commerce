@@ -10,6 +10,7 @@ import {
 } from '@/lib/storefront-i18n';
 import { SortSelect } from '@/components/SortSelect';
 import { Countdown } from '@/components/Countdown';
+import { ShareButtons } from '@/components/ShareButtons';
 import {
   AlertIcon,
   GiftIcon,
@@ -400,6 +401,12 @@ export default async function ShopPage({ params, searchParams }: Props) {
               );
           }
         })}
+
+        <ShareButtons
+          lang={lang}
+          text={`${shop.name.bn} — ${S.allProducts}`}
+          path={`/s/${shop.slug}`}
+        />
 
         <footer className="font-grotesk border-t border-slate-200 pt-4 text-center text-[11px] uppercase tracking-[0.08em] text-slate-400">
           Powered by F-commerce OS
