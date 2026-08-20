@@ -33,6 +33,8 @@ import {
   CouponRedemptionSchema,
   StockAlert,
   StockAlertSchema,
+  Review,
+  ReviewSchema,
 } from '../schemas';
 import { ShopRepository } from './repositories/shop.repository';
 import { ProductRepository } from './repositories/product.repository';
@@ -49,6 +51,7 @@ import { PaymentRepository } from './repositories/payment.repository';
 import { CustomerRepository } from './repositories/customer.repository';
 import { CouponRepository } from './repositories/coupon.repository';
 import { StockAlertRepository } from './repositories/stock-alert.repository';
+import { ReviewRepository } from './repositories/review.repository';
 
 const repositories = [
   ShopRepository,
@@ -66,6 +69,7 @@ const repositories = [
   CustomerRepository,
   CouponRepository,
   StockAlertRepository,
+  ReviewRepository,
 ];
 
 /**
@@ -91,6 +95,7 @@ const repositories = [
       { name: Coupon.name, schema: CouponSchema },
       { name: CouponRedemption.name, schema: CouponRedemptionSchema },
       { name: StockAlert.name, schema: StockAlertSchema },
+      { name: Review.name, schema: ReviewSchema },
     ]),
   ],
   providers: repositories,

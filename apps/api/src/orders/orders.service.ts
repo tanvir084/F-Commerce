@@ -67,6 +67,7 @@ export class OrdersService {
         name: product.name,
         condition: product.condition,
         unitPricePoisha: sale?.salePricePoisha ?? product.pricePoisha,
+        buyPricePoisha: product.buyPricePoisha ?? 0,
         qty: line.qty,
       });
     }
@@ -302,6 +303,7 @@ export class OrdersService {
           name: product.name,
           condition: product.condition,
           unitPricePoisha,
+          buyPricePoisha: product.buyPricePoisha ?? 0,
           qty: dto.qty,
         },
       ],
@@ -473,6 +475,7 @@ export class OrdersService {
         name: i.name,
         condition: i.condition,
         unitPricePoisha: i.unitPricePoisha,
+        buyPricePoisha: i.buyPricePoisha ?? 0,
         qty: i.qty,
       })),
       subtotalPoisha: o.subtotalPoisha,

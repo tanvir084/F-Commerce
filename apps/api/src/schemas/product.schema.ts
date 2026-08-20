@@ -29,12 +29,20 @@ export class Product {
   @Prop({ required: true, min: 0, default: 0, validate: Number.isInteger })
   stock: number;
 
-  @Prop({ min: 0, default: 0, validate: Number.isInteger })
+  /**
+   * What the shop PAID for the unit, in integer poisha. Never shown to
+   * buyers — it exists so the reports can show profit rather than revenue.
+   * 0 means "not recorded", which the reports treat as unknown, not as free.
+   */
+  @Prop({ default: 0, min: 0, validate: Number.isInteger })
+  buyPricePoisha: number;
+
   /**
    * Warranty NUMBER. The field name is historical — `warrantyUnit` decides
    * whether it means days, months or years. API views expose the pair as
    * `warranty: { value, unit }`.
    */
+  @Prop({ min: 0, default: 0, validate: Number.isInteger })
   warrantyMonths: number;
 
   @Prop({ type: String, required: true, enum: WARRANTY_UNITS, default: 'months' })

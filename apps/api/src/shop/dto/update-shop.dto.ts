@@ -70,6 +70,23 @@ class NoticeDto {
   active: boolean;
 }
 
+class AdvancePaymentDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  bkash?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  nagad?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  instructions?: string;
+}
+
 class CourierFeesDto {
   /** Integer poisha — ৳80 is sent as 8000. */
   @IsInt()
@@ -114,6 +131,13 @@ export class UpdateShopDto {
   @IsString({ each: true })
   @MaxLength(200, { each: true })
   warrantyExclusions?: string[];
+
+  /** null turns advance payment off. */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => AdvancePaymentDto)
+  advancePayment?: AdvancePaymentDto | null;
 
   /** null clears the standing shop notice. */
   @IsOptional()

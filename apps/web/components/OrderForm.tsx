@@ -25,6 +25,11 @@ interface Props {
   lang: ThemeLang;
   accent: string;
   accentText: string;
+  advancePayment?: {
+    bkash: string | null;
+    nagad: string | null;
+    instructions: string | null;
+  } | null;
 }
 
 interface OrderResult {
@@ -47,6 +52,7 @@ export function OrderForm({
   lang,
   accent,
   accentText,
+  advancePayment,
 }: Props) {
   const S = storefrontStrings(lang);
   const [qty, setQty] = useState(1);
@@ -218,6 +224,30 @@ export function OrderForm({
         >
           {S.callShop} · {shopPhone}
         </a>
+
+        {advancePayment && (advancePayment.bkash || advancePayment.nagad) && (
+          <div className="mt-4 rounded-xl border border-green-200 bg-white px-4 py-3 text-left">
+            <p className="text-[13px] font-bold text-slate-800">{S.advanceTitle}</p>
+            <p className="mt-0.5 text-[12px] leading-4 text-slate-500">{S.advanceBody}</p>
+            <div className="mt-2 flex flex-col gap-1 text-[13px]">
+              {advancePayment.bkash && (
+                <a href={`tel:${advancePayment.bkash}`} className="font-semibold text-pink-700">
+                  bKash: {advancePayment.bkash}
+                </a>
+              )}
+              {advancePayment.nagad && (
+                <a href={`tel:${advancePayment.nagad}`} className="font-semibold text-orange-700">
+                  Nagad: {advancePayment.nagad}
+                </a>
+              )}
+            </div>
+            {advancePayment.instructions && (
+              <p className="mt-1.5 text-[12px] leading-4 text-slate-600">
+                {advancePayment.instructions}
+              </p>
+            )}
+          </div>
+        )}
 
         {!signedIn && (
           <p className="mt-4 border-t border-green-200 pt-3 text-[13px] text-green-900">

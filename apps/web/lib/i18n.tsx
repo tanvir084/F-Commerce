@@ -186,6 +186,42 @@ const BN: Record<string, string> = {
   'Too many order requests — try again in a minute':
     'অনেকবার চেষ্টা হয়েছে — এক মিনিট পরে আবার চেষ্টা করুন',
   'Reason (optional)': 'কারণ (ঐচ্ছিক)',
+  'Selling price (৳)': 'বিক্রির দাম (৳)',
+  'Buy price (৳)': 'কেনা দাম (৳)',
+  optional: 'ঐচ্ছিক',
+  'Never shown to buyers — it is what turns the report into profit, not just sales.':
+    'ক্রেতারা কখনো দেখবে না — এটিই রিপোর্টে বিক্রির বদলে লাভ দেখায়।',
+  'Profit this month': 'এ মাসের লাভ',
+  'Sales counted': 'যে বিক্রি হিসাবে এসেছে',
+  Cost: 'খরচ',
+  Profit: 'লাভ',
+  Margin: 'মার্জিন',
+  'Based on': 'হিসাব করা হয়েছে',
+  'of sales — add buy prices for the rest': 'বিক্রির উপর — বাকিগুলোর কেনা দাম দিন',
+  'No buy prices recorded yet — add them on a product to see real profit.':
+    'এখনো কোনো কেনা দাম নেই — product-এ যোগ করলে আসল লাভ দেখা যাবে।',
+  'Most profitable (90 days)': 'সবচেয়ে লাভজনক (৯০ দিন)',
+  'Add buy prices to see which products actually make money.':
+    'কেনা দাম দিলে বোঝা যাবে কোন product আসলে লাভ দেয়।',
+  Reviews: 'রিভিউ',
+  'Verified buyer': 'যাচাই করা ক্রেতা',
+  'Only buyers who ordered this product can review it':
+    'যাঁরা এই product order করেছেন শুধু তাঁরাই review দিতে পারবেন',
+  'You have already reviewed this product': 'আপনি আগেই এই product-এ review দিয়েছেন',
+  Hide: 'লুকান',
+  Show: 'দেখান',
+  Hidden: 'লুকানো',
+  'No reviews yet': 'এখনো কোনো review নেই',
+  'Reviews can only be written by phones that actually ordered — you can hide one, never write one.':
+    'শুধু যাঁরা সত্যিই order করেছেন তাঁরাই review দিতে পারেন — আপনি লুকাতে পারেন, লিখতে পারেন না।',
+  'Advance payment': 'অগ্রিম পেমেন্ট',
+  'e.g. Send Money করে trxID আমাদের inbox করুন':
+    'যেমন: Send Money করে trxID আমাদের inbox করুন',
+  'bKash number': 'bKash নম্বর',
+  'Nagad number': 'Nagad নম্বর',
+  'Payment instructions': 'পেমেন্টের নির্দেশনা',
+  'Shown on the order confirmation so a buyer can pay an advance. Leave both empty to turn it off.':
+    'Order confirm-এর পর ক্রেতাকে দেখানো হয় যাতে অগ্রিম দিতে পারেন। দুটোই খালি রাখলে বন্ধ থাকবে।',
   'Shop QR poster': 'দোকানের QR পোস্টার',
   'Print it for the counter, or stick it on every parcel — a scan opens your live catalogue.':
     'কাউন্টারে রাখুন বা প্রতিটি parcel-এ লাগান — scan করলেই আপনার live catalogue খুলবে।',
@@ -300,7 +336,6 @@ const BN: Record<string, string> = {
   Remove: 'সরান',
   'Storefront notice': 'দোকানের নোটিশ',
   Showing: 'দেখাচ্ছে',
-  Hidden: 'লুকানো',
   Info: 'তথ্য',
   'Good news': 'সুখবর',
   Attention: 'জরুরি',

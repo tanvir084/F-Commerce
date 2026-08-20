@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { PublicService } from './public.service';
 import {
   CouponPreviewDto,
+  CreateReviewDto,
   NotifyMeDto,
   PublicOrderDto,
 } from './dto/public-order.dto';
@@ -9,6 +10,7 @@ import {
   CouponRateLimitGuard,
   NotifyRateLimitGuard,
   OrderRateLimitGuard,
+  ReviewRateLimitGuard,
 } from './order-rate-limit.guard';
 
 @Controller('public')
@@ -46,6 +48,21 @@ export class PublicController {
     @Body() dto: NotifyMeDto,
   ) {
     return this.publicService.notifyMe(slug, productId, dto);
+  }
+
+  @Get('shops/:slug/products/:productId/reviews')
+  reviews(@Param('slug') slug: string, @Param('productId') productId: string) {
+    return this.publicService.productReviews(slug, productId);
+  }
+
+  @Post('shops/:slug/products/:productId/reviews')
+  @UseGuards(ReviewRateLimitGuard)
+  createReview(
+    @Param('slug') slug: string,
+    @Param('productId') productId: string,
+    @Body() dto: CreateReviewDto,
+  ) {
+    return this.publicService.createReview(slug, productId, dto);
   }
 
   @Get('verify/:publicSlug')

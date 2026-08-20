@@ -97,7 +97,23 @@ export class ShopController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateShopDto,
   ) {
-    const shop = await this.shops.updateById(user.shopId, dto);
+    // Advance-payment fields are individually optional in the DTO; store a
+    // complete object so the schema shape stays predictable.
+    const { advancePayment, ...rest } = dto;
+    const shop = await this.shops.updateById(user.shopId, {
+      ...rest,
+      ...(advancePayment !== undefined
+        ? {
+            advancePayment: advancePayment
+              ? {
+                  bkash: advancePayment.bkash ?? '',
+                  nagad: advancePayment.nagad ?? '',
+                  instructions: advancePayment.instructions ?? '',
+                }
+              : null,
+          }
+        : {}),
+    });
     if (!shop) throw new NotFoundException('Shop not found');
     return this.view(shop);
   }
@@ -190,6 +206,7 @@ export class ShopController {
         ? this.storage.publicUrl(shop.bannerImage)
         : null,
       notice: shop.notice ?? null,
+      advancePayment: shop.advancePayment ?? null,
       steadfastConnected: !!shop.steadfast?.apiKey,
       pathaoConnected: !!shop.pathao?.clientId,
       theme: normalizeTheme(shop.theme),

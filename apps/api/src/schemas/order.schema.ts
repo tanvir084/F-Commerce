@@ -54,6 +54,9 @@ export class Order {
           min: 0,
           validate: Number.isInteger,
         },
+        // Cost at the moment of sale, so later price changes never rewrite
+        // historic margins. 0 = the shop had not recorded a buy price.
+        buyPricePoisha: { type: Number, default: 0, min: 0 },
         qty: { type: Number, required: true, min: 1, validate: Number.isInteger },
       }),
     ],
@@ -64,6 +67,7 @@ export class Order {
     name: string;
     condition: string;
     unitPricePoisha: number;
+    buyPricePoisha: number;
     qty: number;
   }>;
 

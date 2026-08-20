@@ -22,6 +22,7 @@ import {
   PenIcon,
   BrushIcon,
   SettingsIcon,
+  ShieldCheckIcon,
   XIcon,
 } from '@/components/icons';
 
@@ -44,6 +45,7 @@ const GROUPS: Array<{
       { href: '/dashboard/discounts', label: 'Discounts', Icon: PercentIcon },
       { href: '/dashboard/coupons', label: 'Coupons', Icon: GiftIcon },
       { href: '/dashboard/reports', label: 'Sales report', Icon: TrendIcon },
+      { href: '/dashboard/reviews', label: 'Reviews', Icon: ShieldCheckIcon },
     ],
   },
   {

@@ -18,6 +18,8 @@ import { normalizeTheme } from '../shop/theme.util';
 import { computeSale } from '../discounts/pricing.util';
 import { CouponsService } from '../coupons/coupons.service';
 import { StockAlertRepository } from '../database/repositories/stock-alert.repository';
+import { ReviewRepository } from '../database/repositories/review.repository';
+import { ReviewsService } from '../reviews/reviews.service';
 import { normalizeBdPhone } from '../orders/screenshot.util';
 import { CouponPreviewDto, NotifyMeDto, PublicOrderDto } from './dto/public-order.dto';
 
@@ -38,7 +40,27 @@ export class PublicService {
     private readonly customers: CustomersService,
     private readonly coupons: CouponsService,
     private readonly stockAlerts: StockAlertRepository,
+    private readonly reviews: ReviewRepository,
+    private readonly reviewsService: ReviewsService,
   ) {}
+
+  /** Public reviews for one product. */
+  async productReviews(slug: string, productId: string) {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+    return this.reviewsService.listForProduct(shop._id.toString(), productId);
+  }
+
+  /** Write a review — refused unless this phone ordered this product here. */
+  async createReview(
+    slug: string,
+    productId: string,
+    dto: { phone: string; rating: number; text?: string },
+  ) {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+    return this.reviewsService.create(shop._id.toString(), productId, dto);
+  }
 
   /** Live check while the buyer types a code — claims nothing. */
   async previewCoupon(slug: string, dto: CouponPreviewDto) {
@@ -76,9 +98,10 @@ export class PublicService {
     const shop = await this.shops.findBySlug(slug);
     if (!shop) throw new NotFoundException('Shop not found');
 
-    const [products, campaigns] = await Promise.all([
+    const [products, campaigns, ratings] = await Promise.all([
       this.products.findAll(shop._id),
       this.discounts.findActive(shop._id),
+      this.reviews.ratings(shop._id),
     ]);
     // The first active campaign with any banner content drives the promo card.
     const promo = campaigns.find((c) => c.bannerText?.trim() || c.bannerImage);
@@ -115,6 +138,7 @@ export class PublicService {
           pickupDiscountPoisha: p.pickupDiscountPoisha,
           specs: p.specs.map((s) => ({ label: s.label, value: s.value })),
           images: p.images.map((key) => this.storage.publicUrl(key)),
+          rating: ratings.get(p._id.toString()) ?? null,
         };
       }),
     };
@@ -278,6 +302,15 @@ export class PublicService {
         outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
       },
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
+      // Only surfaced when the seller actually filled a number in.
+      advancePayment:
+        shop.advancePayment?.bkash || shop.advancePayment?.nagad
+          ? {
+              bkash: shop.advancePayment.bkash || null,
+              nagad: shop.advancePayment.nagad || null,
+              instructions: shop.advancePayment.instructions || null,
+            }
+          : null,
       bannerImage: shop.bannerImage ? this.storage.publicUrl(shop.bannerImage) : null,
       notice: shop.notice?.active ? { text: shop.notice.text, tone: shop.notice.tone } : null,
       otpLoginEnabled: shop.otpLoginEnabled ?? false,

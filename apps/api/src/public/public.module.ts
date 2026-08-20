@@ -4,6 +4,7 @@ import { StorageModule } from '../storage/storage.module';
 import { OrdersModule } from '../orders/orders.module';
 import { CustomersModule } from '../customers/customers.module';
 import { CouponsModule } from '../coupons/coupons.module';
+import { ReviewsModule } from '../reviews/reviews.module';
 import { PublicService } from './public.service';
 import { PublicController } from './public.controller';
 
@@ -15,6 +16,7 @@ import { PublicController } from './public.controller';
     OrdersModule,
     CustomersModule,
     CouponsModule,
+    ReviewsModule,
   ],
   controllers: [PublicController],
   providers: [PublicService],

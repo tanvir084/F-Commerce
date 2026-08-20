@@ -6,6 +6,7 @@ import { normalizeTheme, resolveTheme } from '@/lib/theme';
 import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import { OrderForm } from '@/components/OrderForm';
 import { NotifyMe } from '@/components/NotifyMe';
+import { Reviews } from '@/components/Reviews';
 import { ShareButtons } from '@/components/ShareButtons';
 import { ShieldIcon } from '@/components/icons';
 
@@ -165,6 +166,7 @@ export default async function ProductPage({ params }: Props) {
             lang={lang}
             accent={accent}
             accentText={accentText}
+            advancePayment={shop.advancePayment ?? null}
           />
         ) : (
           <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -187,6 +189,14 @@ export default async function ProductPage({ params }: Props) {
             </a>
           </section>
         )}
+
+        <Reviews
+          shopSlug={shop.slug}
+          productId={product.id}
+          lang={lang}
+          accent={accent}
+          accentText={accentText}
+        />
 
         <ShareButtons
           lang={lang}

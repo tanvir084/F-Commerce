@@ -78,3 +78,9 @@ export const NotifyRateLimitGuard = PublicRateLimit(
   10,
   'PUBLIC_NOTIFY_RATE_LIMIT',
 );
+/** Writing a review is a once-per-purchase act. */
+export const ReviewRateLimitGuard = PublicRateLimit(
+  'reviews',
+  5,
+  'PUBLIC_REVIEW_RATE_LIMIT',
+);

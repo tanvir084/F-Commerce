@@ -101,6 +101,16 @@ export interface StorefrontStrings {
   shareTitle: string;
   copyLink: string;
   linkCopied: string;
+  reviewsTitle: string;
+  noReviews: string;
+  writeReview: string;
+  submitReview: string;
+  reviewPlaceholder: string;
+  reviewOnlyBuyers: string;
+  reviewThanks: string;
+  verifiedBuyer: string;
+  advanceTitle: string;
+  advanceBody: string;
 }
 
 const BN: StorefrontStrings = {
@@ -197,6 +207,17 @@ const BN: StorefrontStrings = {
   shareTitle: 'বন্ধুকে পাঠান',
   copyLink: 'Link কপি',
   linkCopied: 'কপি হয়েছে',
+  reviewsTitle: 'ক্রেতাদের রিভিউ',
+  noReviews: 'এখনো কোনো review নেই',
+  writeReview: 'Review লিখুন',
+  submitReview: 'Review দিন',
+  reviewPlaceholder: 'কেমন লাগল? (ঐচ্ছিক)',
+  reviewOnlyBuyers:
+    'যে নম্বর থেকে order করেছেন সেটি দিন — শুধু প্রকৃত ক্রেতারাই review দিতে পারেন।',
+  reviewThanks: 'ধন্যবাদ! আপনার review যোগ হয়েছে ✓',
+  verifiedBuyer: 'যাচাই করা ক্রেতা',
+  advanceTitle: 'অগ্রিম দিতে চান?',
+  advanceBody: 'নিচের নম্বরে পাঠিয়ে দোকানে জানিয়ে দিন।',
 };
 
 const EN: StorefrontStrings = {
@@ -295,6 +316,17 @@ const EN: StorefrontStrings = {
   shareTitle: 'Share with a friend',
   copyLink: 'Copy link',
   linkCopied: 'Copied',
+  reviewsTitle: 'Buyer reviews',
+  noReviews: 'No reviews yet',
+  writeReview: 'Write a review',
+  submitReview: 'Submit review',
+  reviewPlaceholder: 'How was it? (optional)',
+  reviewOnlyBuyers:
+    'Use the number you ordered with — only real buyers can review.',
+  reviewThanks: 'Thank you! Your review was added ✓',
+  verifiedBuyer: 'Verified buyer',
+  advanceTitle: 'Want to pay an advance?',
+  advanceBody: 'Send it to the number below and tell the shop.',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

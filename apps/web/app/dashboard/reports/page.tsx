@@ -5,6 +5,15 @@ import { api } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { formatTaka, toBengaliDigits } from '@/lib/format';
 
+interface Margin {
+  revenuePoisha: number;
+  coveredPoisha: number;
+  costPoisha: number;
+  profitPoisha: number;
+  marginPercent: number | null;
+  coveragePercent: number;
+}
+
 interface Summary {
   tiles: {
     todayPoisha: number;
@@ -16,8 +25,22 @@ interface Summary {
     codPendingPoisha: number;
     codPendingCount: number;
   };
+  profit: { today: Margin; month: Margin };
   weeks: Array<{ weekStart: string; newPoisha: number; usedPoisha: number }>;
-  bestSellers: Array<{ name: string; qty: number; revenuePoisha: number }>;
+  bestSellers: Array<{
+    name: string;
+    qty: number;
+    revenuePoisha: number;
+    profitPoisha: number | null;
+    marginPercent: number | null;
+  }>;
+  mostProfitable: Array<{
+    name: string;
+    qty: number;
+    revenuePoisha: number;
+    profitPoisha: number | null;
+    marginPercent: number | null;
+  }>;
   unanswered: Array<{ question: string; count: number }>;
 }
 
@@ -59,8 +82,10 @@ export default function ReportsPage() {
   // Defaults keep the page alive if an older API build omits a field.
   const {
     tiles,
+    profit,
     weeks = [],
     bestSellers = [],
+    mostProfitable = [],
     unanswered = [],
   } = summary;
   const maxWeek = Math.max(1, ...weeks.map((w) => w.newPoisha + w.usedPoisha));
@@ -113,6 +138,60 @@ export default function ReportsPage() {
           sub={`${count(tiles.codPendingCount, 'parcel')} ${t('on the way')}`}
         />
       </div>
+
+      {/* Profit — only as trustworthy as the buy prices behind it */}
+      {profit && (
+        <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <span className="text-sm font-semibold">{t('Profit this month')}</span>
+            {profit.month.coveragePercent < 100 && (
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                {t('Based on')} {num(profit.month.coveragePercent)}%{' '}
+                {t('of sales — add buy prices for the rest')}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div>
+              <p className="text-xs text-slate-500">{t('Sales counted')}</p>
+              <p className="font-baloo text-lg font-bold">
+                {formatTaka(profit.month.coveredPoisha)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">{t('Cost')}</p>
+              <p className="font-baloo text-lg font-bold text-slate-600">
+                {formatTaka(profit.month.costPoisha)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">{t('Profit')}</p>
+              <p
+                className={`font-baloo text-lg font-bold ${
+                  profit.month.profitPoisha >= 0 ? 'text-green-700' : 'text-red-600'
+                }`}
+              >
+                {formatTaka(profit.month.profitPoisha)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">{t('Margin')}</p>
+              <p className="font-baloo text-lg font-bold">
+                {profit.month.marginPercent === null
+                  ? '—'
+                  : `${num(profit.month.marginPercent)}%`}
+              </p>
+            </div>
+          </div>
+
+          {profit.month.coveragePercent === 0 && (
+            <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-600">
+              {t('No buy prices recorded yet — add them on a product to see real profit.')}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Weekly chart */}
       <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -207,6 +286,30 @@ export default function ReportsPage() {
                     }}
                   />
                   <span className="font-semibold text-slate-900">{formatTaka(b.revenuePoisha)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Most profitable */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="mb-3 text-sm font-semibold">{t('Most profitable (90 days)')}</p>
+          {mostProfitable.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-400">
+              {t('Add buy prices to see which products actually make money.')}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2.5 text-xs">
+              {mostProfitable.map((p) => (
+                <div key={p.name} className="flex items-center gap-2.5">
+                  <span className="w-40 flex-none truncate text-slate-700">{p.name}</span>
+                  <span className="font-semibold text-green-700">
+                    {formatTaka(p.profitPoisha ?? 0)}
+                  </span>
+                  {p.marginPercent !== null && (
+                    <span className="text-slate-400">({num(p.marginPercent)}%)</span>
+                  )}
                 </div>
               ))}
             </div>

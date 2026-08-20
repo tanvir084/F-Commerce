@@ -209,6 +209,7 @@ export class CatalogueService {
       condition: p.condition,
       pricePoisha: p.pricePoisha,
       stock: p.stock,
+      buyPricePoisha: p.buyPricePoisha ?? 0,
       warrantyMonths: p.warrantyMonths,
       warrantyUnit: p.warrantyUnit ?? 'months',
       warrantyNotes: p.warrantyNotes,

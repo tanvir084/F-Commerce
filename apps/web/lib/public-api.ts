@@ -20,6 +20,11 @@ export interface PublicShopPage {
     bannerImage?: string | null;
     notice?: { text: string; tone: 'info' | 'success' | 'warning' } | null;
     otpLoginEnabled?: boolean;
+    advancePayment?: {
+      bkash: string | null;
+      nagad: string | null;
+      instructions: string | null;
+    } | null;
   };
   products: Array<{
     id: string;
@@ -36,6 +41,7 @@ export interface PublicShopPage {
     pickupDiscountPoisha: number;
     specs: Array<{ label: string; value: string }>;
     images: string[];
+    rating?: { average: number; count: number } | null;
   }>;
 }
 

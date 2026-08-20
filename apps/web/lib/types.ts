@@ -17,6 +17,7 @@ export interface Product {
   category: string;
   condition: ProductCondition;
   pricePoisha: number;
+  buyPricePoisha: number;
   stock: number;
   warrantyMonths: number;
   warrantyUnit: 'days' | 'months' | 'years';

@@ -23,6 +23,7 @@ interface ShopSettings {
   pickupDiscountRules: string | null;
   answerStyle: string | null;
   warrantyExclusions: string[];
+  advancePayment: { bkash: string; nagad: string; instructions: string } | null;
   steadfastConnected: boolean;
   pathaoConnected: boolean;
 }
@@ -37,6 +38,7 @@ export default function SettingsPage() {
   const [insideFee, setInsideFee] = useState('');
   const [outsideFee, setOutsideFee] = useState('');
   const [exclusions, setExclusions] = useState('');
+  const [advance, setAdvance] = useState({ bkash: '', nagad: '', instructions: '' });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,6 +67,7 @@ export default function SettingsPage() {
         setInsideFee(poishaToTakaInput(s.courierFees.insideDhakaPoisha));
         setOutsideFee(poishaToTakaInput(s.courierFees.outsideDhakaPoisha));
         setExclusions((s.warrantyExclusions ?? []).join('\n'));
+        if (s.advancePayment) setAdvance(s.advancePayment);
       })
       .catch(() => setError(t('Could not load shop settings')));
   }, []);
@@ -99,6 +102,15 @@ export default function SettingsPage() {
             .map((l) => l.trim())
             .filter(Boolean)
             .slice(0, 10),
+          // Both numbers blank turns the advance-payment block off entirely.
+          advancePayment:
+            advance.bkash.trim() || advance.nagad.trim()
+              ? {
+                  bkash: advance.bkash.trim(),
+                  nagad: advance.nagad.trim(),
+                  instructions: advance.instructions.trim(),
+                }
+              : null,
         },
       });
       setShop(updated);
@@ -318,6 +330,37 @@ export default function SettingsPage() {
               invent prices) always win over style.
             </span>
           </label>
+          <label className="block">
+            <span className={label}>{t('bKash number')}</span>
+            <input
+              value={advance.bkash}
+              onChange={(e) => setAdvance({ ...advance, bkash: e.target.value })}
+              placeholder="01XXXXXXXXX"
+              className={field}
+            />
+          </label>
+          <label className="block">
+            <span className={label}>{t('Nagad number')}</span>
+            <input
+              value={advance.nagad}
+              onChange={(e) => setAdvance({ ...advance, nagad: e.target.value })}
+              placeholder="01XXXXXXXXX"
+              className={field}
+            />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className={label}>{t('Payment instructions')}</span>
+            <input
+              value={advance.instructions}
+              onChange={(e) => setAdvance({ ...advance, instructions: e.target.value })}
+              placeholder={t('e.g. Send Money করে trxID আমাদের inbox করুন')}
+              className={field}
+            />
+            <span className="mt-1 block text-xs text-gray-500">
+              {t('Shown on the order confirmation so a buyer can pay an advance. Leave both empty to turn it off.')}
+            </span>
+          </label>
+
           <label className="block sm:col-span-2">
             <span className={label}>{t('Warranty void conditions')}</span>
             <textarea

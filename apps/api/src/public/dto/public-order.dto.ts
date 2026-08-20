@@ -67,6 +67,23 @@ export class CouponPreviewDto {
   phone?: string;
 }
 
+export class CreateReviewDto {
+  @Matches(/^01\d{9}$/, {
+    message: 'phone must be a valid BD mobile number (01XXXXXXXXX)',
+  })
+  phone: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  text?: string;
+}
+
 export class NotifyMeDto {
   @Matches(/^01\d{9}$/, {
     message: 'phone must be a valid BD mobile number (01XXXXXXXXX)',

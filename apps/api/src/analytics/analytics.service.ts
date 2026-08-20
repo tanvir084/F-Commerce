@@ -15,6 +15,28 @@ function isSale(order: OrderDocument): boolean {
   );
 }
 
+/**
+ * Revenue and cost for one order. Items with no recorded buy price are
+ * excluded from BOTH sides: reporting them as pure profit would flatter the
+ * numbers, and a seller acting on a wrong margin is worse than one seeing a
+ * partial one. `coveredPoisha` says how much of the revenue has a cost.
+ */
+function orderMargin(order: OrderDocument) {
+  let revenuePoisha = 0;
+  let coveredPoisha = 0;
+  let costPoisha = 0;
+  for (const item of order.items) {
+    const revenue = item.unitPricePoisha * item.qty;
+    revenuePoisha += revenue;
+    const buy = item.buyPricePoisha ?? 0;
+    if (buy > 0) {
+      coveredPoisha += revenue;
+      costPoisha += buy * item.qty;
+    }
+  }
+  return { revenuePoisha, coveredPoisha, costPoisha };
+}
+
 function createdAt(order: OrderDocument): Date {
   return (order as unknown as { createdAt: Date }).createdAt;
 }
@@ -88,10 +110,48 @@ export class AnalyticsService {
       });
     }
 
+    // ---- profit (only where a buy price is recorded) -----------------------
+    const marginOf = (orders: OrderDocument[]) => {
+      let revenuePoisha = 0;
+      let coveredPoisha = 0;
+      let costPoisha = 0;
+      for (const order of orders) {
+        const m = orderMargin(order);
+        revenuePoisha += m.revenuePoisha;
+        coveredPoisha += m.coveredPoisha;
+        costPoisha += m.costPoisha;
+      }
+      const profitPoisha = coveredPoisha - costPoisha;
+      return {
+        revenuePoisha,
+        coveredPoisha,
+        costPoisha,
+        profitPoisha,
+        // Margin is on covered revenue only — never on the whole basket.
+        marginPercent:
+          coveredPoisha > 0
+            ? Math.round((profitPoisha / coveredPoisha) * 100)
+            : null,
+        /** Share of revenue that has a cost recorded; 100 = complete data. */
+        coveragePercent:
+          revenuePoisha > 0
+            ? Math.round((coveredPoisha / revenuePoisha) * 100)
+            : 100,
+      };
+    };
+    const monthMargin = marginOf(monthSales);
+    const todayMargin = marginOf(todayOrders);
+
     // ---- best sellers ------------------------------------------------------
     const byProduct = new Map<
       string,
-      { name: string; qty: number; revenuePoisha: number }
+      {
+        name: string;
+        qty: number;
+        revenuePoisha: number;
+        coveredPoisha: number;
+        costPoisha: number;
+      }
     >();
     for (const order of sales) {
       for (const item of order.items) {
@@ -100,14 +160,38 @@ export class AnalyticsService {
           name: item.name,
           qty: 0,
           revenuePoisha: 0,
+          coveredPoisha: 0,
+          costPoisha: 0,
         };
+        const revenue = item.unitPricePoisha * item.qty;
         entry.qty += item.qty;
-        entry.revenuePoisha += item.unitPricePoisha * item.qty;
+        entry.revenuePoisha += revenue;
+        const buy = item.buyPricePoisha ?? 0;
+        if (buy > 0) {
+          entry.coveredPoisha += revenue;
+          entry.costPoisha += buy * item.qty;
+        }
         byProduct.set(key, entry);
       }
     }
-    const bestSellers = [...byProduct.values()]
+    const withMargin = [...byProduct.values()].map((p) => ({
+      name: p.name,
+      qty: p.qty,
+      revenuePoisha: p.revenuePoisha,
+      // null = no cost recorded, so profit is genuinely unknown here.
+      profitPoisha: p.coveredPoisha > 0 ? p.coveredPoisha - p.costPoisha : null,
+      marginPercent:
+        p.coveredPoisha > 0
+          ? Math.round(((p.coveredPoisha - p.costPoisha) / p.coveredPoisha) * 100)
+          : null,
+    }));
+    const bestSellers = [...withMargin]
       .sort((a, b) => b.revenuePoisha - a.revenuePoisha)
+      .slice(0, 5);
+    /** Where the money is actually made — often not the best seller. */
+    const mostProfitable = withMargin
+      .filter((p) => p.profitPoisha !== null)
+      .sort((a, b) => (b.profitPoisha ?? 0) - (a.profitPoisha ?? 0))
       .slice(0, 5);
 
     return {
@@ -126,8 +210,10 @@ export class AnalyticsService {
         codPendingPoisha: codPending.reduce((s, o) => s + o.codDuePoisha, 0),
         codPendingCount: codPending.length,
       },
+      profit: { today: todayMargin, month: monthMargin },
       weeks,
       bestSellers,
+      mostProfitable,
       unanswered: await this.unanswered.top(
         shopId,
         new Date(now.getTime() - 30 * DAY),

@@ -246,7 +246,7 @@ stays OPTIONAL (guest checkout is never removed).
 - [ ] **E. Come-back features (needs B)**
   - Abandoned order recovery (form filled, not submitted → reminder)
   - Wishlist + price-drop push
-- [ ] **F. Trust & money**
+- [x] **F. Trust & money**
   - Reviews only from phones that actually ordered
   - bKash/Nagad advance-payment link on order confirmation
   - Buy-price field → real profit reports (not just revenue)

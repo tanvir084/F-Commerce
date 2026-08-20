@@ -26,6 +26,7 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
     ['PUBLIC_ORDER_RATE_LIMIT', 1, 1000],
     ['PUBLIC_COUPON_RATE_LIMIT', 1, 1000],
     ['PUBLIC_NOTIFY_RATE_LIMIT', 1, 1000],
+    ['PUBLIC_REVIEW_RATE_LIMIT', 1, 1000],
   ];
   for (const [key, min, max] of numeric) {
     const raw = get(key);

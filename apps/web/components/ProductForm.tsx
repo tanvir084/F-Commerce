@@ -11,6 +11,7 @@ export interface ProductFormValues {
   category: string;
   condition: ProductCondition;
   pricePoisha: number;
+  buyPricePoisha: number;
   stock: number;
   warrantyMonths: number;
   warrantyUnit: 'days' | 'months' | 'years';
@@ -40,6 +41,9 @@ export function ProductForm({
   );
   const [priceTaka, setPriceTaka] = useState(
     initial ? poishaToTakaInput(initial.pricePoisha) : '',
+  );
+  const [buyPriceTaka, setBuyPriceTaka] = useState(
+    initial?.buyPricePoisha ? poishaToTakaInput(initial.buyPricePoisha) : '',
   );
   const [stock, setStock] = useState(String(initial?.stock ?? 1));
   const [warrantyMonths, setWarrantyMonths] = useState(
@@ -72,6 +76,7 @@ export function ProductForm({
         category: category.trim(),
         condition,
         pricePoisha: takaInputToPoisha(priceTaka),
+        buyPricePoisha: takaInputToPoisha(buyPriceTaka || '0'),
         stock: toInt(stock, 0),
         warrantyMonths: toInt(warrantyMonths, 0),
       warrantyUnit,
@@ -127,7 +132,7 @@ export function ProductForm({
         </label>
 
         <label className="block">
-          <span className={label}>Price (৳)</span>
+          <span className={label}>{t('Selling price (৳)')}</span>
           <input
             required
             type="number"
@@ -137,6 +142,22 @@ export function ProductForm({
             onChange={(e) => setPriceTaka(e.target.value)}
             className={field}
           />
+        </label>
+
+        <label className="block">
+          <span className={label}>{t('Buy price (৳)')}</span>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={buyPriceTaka}
+            onChange={(e) => setBuyPriceTaka(e.target.value)}
+            placeholder={t('optional')}
+            className={field}
+          />
+          <span className="mt-1 block text-xs text-gray-500">
+            {t('Never shown to buyers — it is what turns the report into profit, not just sales.')}
+          </span>
         </label>
 
         <label className="block">

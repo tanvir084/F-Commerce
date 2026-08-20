@@ -259,6 +259,21 @@ export class Shop {
   @Prop({ default: false })
   otpLoginEnabled: boolean;
 
+  /**
+   * Where a buyer sends an advance (bKash/Nagad personal or merchant number).
+   * Shown on the order confirmation screen; null = advances not offered.
+   */
+  @Prop({
+    type: raw({
+      bkash: { type: String, trim: true, default: '' },
+      nagad: { type: String, trim: true, default: '' },
+      instructions: { type: String, trim: true, default: '' },
+    }),
+    default: null,
+    _id: false,
+  })
+  advancePayment: { bkash: string; nagad: string; instructions: string } | null;
+
   /** Warranty-void conditions; undefined = DEFAULT_WARRANTY_EXCLUSIONS. */
   @Prop({ type: [String], default: undefined })
   warrantyExclusions?: string[];

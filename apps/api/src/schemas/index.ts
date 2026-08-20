@@ -14,3 +14,4 @@ export * from './customer.schema';
 export * from './coupon.schema';
 export * from './coupon-redemption.schema';
 export * from './stock-alert.schema';
+export * from './review.schema';

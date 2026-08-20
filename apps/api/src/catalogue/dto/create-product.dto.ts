@@ -53,6 +53,11 @@ export class CreateProductDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  buyPricePoisha?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
   @Max(3650)
   warrantyMonths?: number;
 
