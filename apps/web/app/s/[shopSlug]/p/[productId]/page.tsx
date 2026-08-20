@@ -7,8 +7,12 @@ import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import { OrderForm } from '@/components/OrderForm';
 import { NotifyMe } from '@/components/NotifyMe';
 import { Reviews } from '@/components/Reviews';
+import { JsonLd, productJsonLd } from '@/components/JsonLd';
+import { FacebookPixel } from '@/components/FacebookPixel';
 import { ShareButtons } from '@/components/ShareButtons';
 import { ShieldIcon } from '@/components/icons';
+
+const WEB_URL = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
 
 interface Props {
   params: Promise<{ shopSlug: string; productId: string }>;
@@ -36,7 +40,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    openGraph: { title, description, type: 'website' },
+    alternates: { canonical: `${WEB_URL}/s/${shopSlug}/p/${productId}` },
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      url: `${WEB_URL}/s/${shopSlug}/p/${productId}`,
+    },
     twitter: { card: 'summary_large_image', title, description },
   };
 }
@@ -57,6 +67,8 @@ export default async function ProductPage({ params }: Props) {
     product.condition === 'new'
       ? { text: S.newBadge, bg: '#16a34a' }
       : { text: S.usedBadge, bg: '#b45309' };
+
+  const canonical = `${WEB_URL}/s/${shop.slug}/p/${product.id}`;
 
   return (
     <main
@@ -81,6 +93,19 @@ export default async function ProductPage({ params }: Props) {
           {shop.name.en}
         </span>
       </header>
+
+      <JsonLd data={productJsonLd(product, shop, canonical)} />
+      <FacebookPixel
+        pixelId={shop.facebookPixelId}
+        event="ViewContent"
+        params={{
+          content_ids: [product.id],
+          content_name: product.name,
+          content_type: 'product',
+          value: (product.salePricePoisha ?? product.pricePoisha) / 100,
+          currency: 'BDT',
+        }}
+      />
 
       <div className="flex flex-col gap-5 px-4 py-5">
         {/* Product card */}

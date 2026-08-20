@@ -215,6 +215,22 @@ const BN: Record<string, string> = {
   'Reviews can only be written by phones that actually ordered — you can hide one, never write one.':
     'শুধু যাঁরা সত্যিই order করেছেন তাঁরাই review দিতে পারেন — আপনি লুকাতে পারেন, লিখতে পারেন না।',
   'Advance payment': 'অগ্রিম পেমেন্ট',
+  'Announce to subscribers': 'Subscriber-দের জানান',
+  'buyers subscribed': 'জন ক্রেতা subscribe করেছেন',
+  'A free notification straight to the phones of buyers who opted in.':
+    'যাঁরা অনুমতি দিয়েছেন তাঁদের ফোনে সরাসরি — সম্পূর্ণ ফ্রি।',
+  'Title — e.g. ঈদ অফার শুরু': 'শিরোনাম — যেমন: ঈদ অফার শুরু',
+  'Message — e.g. সব SSD-তে ১০% ছাড়': 'বার্তা — যেমন: সব SSD-তে ১০% ছাড়',
+  'Send notification': 'Notification পাঠান',
+  'Sent to': 'পাঠানো হয়েছে',
+  'Push notifications are not configured': 'Push notification চালু করা নেই',
+  'Facebook Pixel ID': 'Facebook Pixel ID',
+  'digits only — leave empty to turn it off': 'শুধু সংখ্যা — খালি রাখলে বন্ধ থাকবে',
+  'Tracks storefront visits and orders for your Facebook ads. Nothing loads for buyers if this is empty.':
+    'Facebook ad-এর জন্য storefront-এর visit ও order track করে। খালি থাকলে ক্রেতাদের কিছুই load হয় না।',
+  'Pixel id must be digits only': 'Pixel id-তে শুধু সংখ্যা হবে',
+  'From Facebook Events Manager. Leave empty and no tracking script loads at all.':
+    'Facebook Events Manager থেকে নিন। খালি রাখলে কোনো tracking script-ই লোড হবে না।',
   'e.g. Send Money করে trxID আমাদের inbox করুন':
     'যেমন: Send Money করে trxID আমাদের inbox করুন',
   'bKash number': 'bKash নম্বর',

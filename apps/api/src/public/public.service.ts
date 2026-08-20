@@ -20,6 +20,7 @@ import { CouponsService } from '../coupons/coupons.service';
 import { StockAlertRepository } from '../database/repositories/stock-alert.repository';
 import { ReviewRepository } from '../database/repositories/review.repository';
 import { ReviewsService } from '../reviews/reviews.service';
+import { PushService } from '../push/push.service';
 import { normalizeBdPhone } from '../orders/screenshot.util';
 import { CouponPreviewDto, NotifyMeDto, PublicOrderDto } from './dto/public-order.dto';
 
@@ -42,7 +43,18 @@ export class PublicService {
     private readonly stockAlerts: StockAlertRepository,
     private readonly reviews: ReviewRepository,
     private readonly reviewsService: ReviewsService,
+    private readonly push: PushService,
   ) {}
+
+  /** Browser push opt-in, scoped to this shop. */
+  async subscribePush(
+    slug: string,
+    dto: { endpoint: string; keys: { p256dh: string; auth: string }; phone?: string },
+  ) {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+    return this.push.subscribe(shop._id.toString(), dto);
+  }
 
   /** Public reviews for one product. */
   async productReviews(slug: string, productId: string) {
@@ -314,6 +326,8 @@ export class PublicService {
       bannerImage: shop.bannerImage ? this.storage.publicUrl(shop.bannerImage) : null,
       notice: shop.notice?.active ? { text: shop.notice.text, tone: shop.notice.tone } : null,
       otpLoginEnabled: shop.otpLoginEnabled ?? false,
+      facebookPixelId: shop.facebookPixelId || null,
+      pushPublicKey: this.push.enabled ? this.push.publicKey : null,
       theme: normalizeTheme(shop.theme),
     };
   }

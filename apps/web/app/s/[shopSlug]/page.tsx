@@ -11,6 +11,9 @@ import {
 import { SortSelect } from '@/components/SortSelect';
 import { Countdown } from '@/components/Countdown';
 import { ShareButtons } from '@/components/ShareButtons';
+import { JsonLd, shopJsonLd } from '@/components/JsonLd';
+import { FacebookPixel } from '@/components/FacebookPixel';
+import { PushOptIn } from '@/components/PushOptIn';
 import {
   AlertIcon,
   GiftIcon,
@@ -23,6 +26,8 @@ import {
   ShieldIcon,
   TruckIcon,
 } from '@/components/icons';
+
+const WEB_URL = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
 
 /** Notice colours by tone — readable on both light and dark presets. */
 const NOTICE_TONES: Record<'info' | 'success' | 'warning', React.CSSProperties> = {
@@ -45,6 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${shop.name.bn} (${shop.name.en})`,
     description: `${shop.name.bn} — live catalogue, prices in ৳, warranty info. Call ${shop.contactPhone}.`,
+    alternates: { canonical: `${WEB_URL}/s/${shopSlug}` },
     openGraph: {
       title: `${shop.name.bn} (${shop.name.en})`,
       description: 'Live product catalogue with prices and warranty.',
@@ -121,6 +127,11 @@ export default async function ShopPage({ params, searchParams }: Props) {
       className="mx-auto max-w-3xl sm:my-8 sm:overflow-hidden sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl"
       style={{ background: palette.pageBg }}
     >
+      <JsonLd
+        data={shopJsonLd(shop, `${WEB_URL}/s/${shop.slug}`, products.length)}
+      />
+      <FacebookPixel pixelId={shop.facebookPixelId} />
+
       {/* Identity band — always first. A cover image leads when the seller
           uploads one; the name sits on a scrim so it stays readable. */}
       <header
@@ -401,6 +412,14 @@ export default async function ShopPage({ params, searchParams }: Props) {
               );
           }
         })}
+
+        <PushOptIn
+          shopSlug={shop.slug}
+          publicKey={shop.pushPublicKey}
+          lang={lang}
+          accent={accent}
+          accentText={accentText}
+        />
 
         <ShareButtons
           lang={lang}

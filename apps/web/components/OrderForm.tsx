@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import type { ThemeLang } from '@/lib/theme';
 import { MapPinIcon, MinusIcon, PlusIcon } from '@/components/icons';
+import { trackPixel } from '@/components/FacebookPixel';
 import {
   CustomerProfile,
   customerApi,
@@ -193,6 +194,14 @@ export function OrderForm({
         return;
       }
       setDone({ orderId: body.orderId, codDuePoisha: body.codDuePoisha ?? 0 });
+      // Retargeting signal — no-op unless the shop configured a pixel.
+      trackPixel('Purchase', {
+        content_ids: [productId],
+        content_type: 'product',
+        value: (body.codDuePoisha ?? 0) / 100,
+        currency: 'BDT',
+        num_items: qty,
+      });
     } catch {
       setError(S.orderFailed);
     } finally {

@@ -7,8 +7,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      // Dashboard is private; /v/ pages are semi-private (unguessable slugs).
-      disallow: ['/dashboard', '/v/'],
+      // Dashboard is private; /v/ is semi-private; buyer account pages
+      // hold nothing a search engine should keep.
+      disallow: ['/dashboard', '/v/', '/login', '/signup'],
     },
     sitemap: `${WEB_URL}/sitemap.xml`,
   };

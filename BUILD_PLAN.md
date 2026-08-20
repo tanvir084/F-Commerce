@@ -226,10 +226,8 @@ stays OPTIONAL (guest checkout is never removed).
   - Guest checkout stays the default; password login now, OTP later, enabled
     per shop by the super admin
   - "My orders" page with live status/tracking
-- [ ] **B3. Reach: FB pixel + SEO + push** — DEFERRED by the user 2026-08-20,
-  to revisit after C. All SEO work lives here (the duplicate line under D was
-  removed); it only starts paying off once the site is publicly reachable,
-  which is the deferred hosting work.
+- [x] **B3. Reach: FB pixel + SEO + push** (SEO only starts paying off once
+  the site is publicly reachable — the deferred hosting work.)
   - Facebook Pixel id per shop (social traffic is the priority)
   - Zero-risk SEO only: per-product meta, canonical URLs, product sitemap,
     schema.org Product/Offer, Merchant feed export. No spend, no risky tactics

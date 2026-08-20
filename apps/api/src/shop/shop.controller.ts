@@ -207,6 +207,7 @@ export class ShopController {
         : null,
       notice: shop.notice ?? null,
       advancePayment: shop.advancePayment ?? null,
+      facebookPixelId: shop.facebookPixelId ?? null,
       steadfastConnected: !!shop.steadfast?.apiKey,
       pathaoConnected: !!shop.pathao?.clientId,
       theme: normalizeTheme(shop.theme),

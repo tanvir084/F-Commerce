@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api, getToken, clearToken } from '@/lib/api';
 import { useT } from '@/lib/i18n';
+import { useShopEvents } from '@/lib/use-shop-events';
 import {
   BagIcon,
   ChartIcon,
@@ -117,18 +118,25 @@ export default function DashboardLayout({
     }
   }, [router]);
 
-  // New storefront order requests: badge on the Orders link. Re-checked on
-  // navigation and every minute so the count stays honest while working.
-  useEffect(() => {
+  // New storefront order requests: badge on the Orders link. Refreshed on
+  // navigation, on every live event, and on a slow safety-net interval in
+  // case the stream is blocked by a proxy.
+  const refreshRequestCount = useCallback(() => {
     if (!getToken()) return;
-    const check = () =>
-      api<unknown[]>('/orders?status=requested')
-        .then((list) => setRequestCount(list.length))
-        .catch(() => {});
-    check();
-    const timer = setInterval(check, 60_000);
+    api<unknown[]>('/orders?status=requested')
+      .then((list) => setRequestCount(list.length))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshRequestCount();
+    const timer = setInterval(refreshRequestCount, 5 * 60_000);
     return () => clearInterval(timer);
-  }, [pathname]);
+  }, [pathname, refreshRequestCount]);
+
+  useShopEvents((type) => {
+    if (type.startsWith('order')) refreshRequestCount();
+  }, ready);
 
   // Any navigation closes the mobile drawer.
   useEffect(() => setDrawerOpen(false), [pathname]);

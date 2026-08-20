@@ -27,6 +27,8 @@ import {
 import { PhoneStats, riskLevel } from './fraud.util';
 import { BlocklistService } from './blocklist.service';
 import { PlanService } from '../billing/plan.service';
+import { ShopEventsService } from '../events/shop-events.service';
+import { PushService } from '../push/push.service';
 import {
   isValidBdPhone,
   matchProduct,
@@ -34,6 +36,28 @@ import {
   parseModelJson,
 } from './screenshot.util';
 import { CreateOrderDto, UpdateOrderDto } from './dto/order.dto';
+
+/** Buyer-facing wording for the statuses worth interrupting someone about. */
+const BUYER_STATUS_MESSAGES: Partial<
+  Record<OrderStatus, { title: string; body: string }>
+> = {
+  pending: {
+    title: 'Order confirm হয়েছে ✓',
+    body: 'আপনার order দোকান confirm করেছে।',
+  },
+  shipped: {
+    title: 'Parcel পাঠানো হয়েছে 🚚',
+    body: 'আপনার order courier-এ দেওয়া হয়েছে।',
+  },
+  delivered: {
+    title: 'Order পৌঁছে গেছে ✓',
+    body: 'ধন্যবাদ! Review দিলে আমরা খুশি হব।',
+  },
+  cancelled: {
+    title: 'Order বাতিল হয়েছে',
+    body: 'প্রয়োজনে দোকানে যোগাযোগ করুন।',
+  },
+};
 
 @Injectable()
 export class OrdersService {
@@ -49,6 +73,8 @@ export class OrdersService {
     @Inject(COURIER_PROVIDERS) private readonly couriers: CourierRegistry,
     private readonly blocklist: BlocklistService,
     private readonly plans: PlanService,
+    private readonly events: ShopEventsService,
+    private readonly push: PushService,
   ) {}
 
   async create(shopId: string, dto: CreateOrderDto) {
@@ -318,6 +344,12 @@ export class OrdersService {
       stockApplied: false,
     } as never);
 
+    // Nudge any open dashboard: a buyer is waiting for confirmation.
+    this.events.emit(shopId, 'order.created', {
+      orderId: order._id.toString(),
+      buyerName: order.buyerName,
+    });
+
     return this.view(order);
   }
 
@@ -370,6 +402,21 @@ export class OrdersService {
       },
     });
     if (!updated) throw new NotFoundException('Order not found');
+    this.events.emit(shopId, 'order.updated', { orderId, status: updated.status });
+
+    // Tell the buyer, if they opted into push. Best-effort: a notification
+    // failure must never fail the status change the seller just made.
+    if (dto.status && dto.status !== order.status) {
+      const message = BUYER_STATUS_MESSAGES[dto.status as OrderStatus];
+      if (message) {
+        void this.push
+          .sendToPhone(shopId, updated.buyerPhone, {
+            title: message.title,
+            body: message.body,
+          })
+          .catch(() => undefined);
+      }
+    }
     return this.view(updated);
   }
 
@@ -460,6 +507,16 @@ export class OrdersService {
       },
     });
     if (!updated) throw new NotFoundException('Order not found');
+    this.events.emit(shopId, 'order.updated', { orderId, status: 'shipped' });
+
+    // Booking a parcel IS a shipment — tell the buyer, with the tracking code.
+    void this.push
+      .sendToPhone(shopId, updated.buyerPhone, {
+        title: BUYER_STATUS_MESSAGES.shipped!.title,
+        body: `${BUYER_STATUS_MESSAGES.shipped!.body} Tracking: ${parcel.trackingCode}`,
+      })
+      .catch(() => undefined);
+
     return this.view(updated);
   }
 

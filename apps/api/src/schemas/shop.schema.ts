@@ -274,6 +274,13 @@ export class Shop {
   })
   advancePayment: { bkash: string; nagad: string; instructions: string } | null;
 
+  /**
+   * Facebook Pixel id for this shop's storefront. Social traffic is where
+   * these shops actually live, so retargeting matters more than SEO here.
+   */
+  @Prop({ trim: true })
+  facebookPixelId?: string;
+
   /** Warranty-void conditions; undefined = DEFAULT_WARRANTY_EXCLUSIONS. */
   @Prop({ type: [String], default: undefined })
   warrantyExclusions?: string[];

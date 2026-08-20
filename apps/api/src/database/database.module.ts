@@ -35,6 +35,8 @@ import {
   StockAlertSchema,
   Review,
   ReviewSchema,
+  PushSubscriptionRecord,
+  PushSubscriptionSchema,
 } from '../schemas';
 import { ShopRepository } from './repositories/shop.repository';
 import { ProductRepository } from './repositories/product.repository';
@@ -52,6 +54,7 @@ import { CustomerRepository } from './repositories/customer.repository';
 import { CouponRepository } from './repositories/coupon.repository';
 import { StockAlertRepository } from './repositories/stock-alert.repository';
 import { ReviewRepository } from './repositories/review.repository';
+import { PushRepository } from './repositories/push.repository';
 
 const repositories = [
   ShopRepository,
@@ -70,6 +73,7 @@ const repositories = [
   CouponRepository,
   StockAlertRepository,
   ReviewRepository,
+  PushRepository,
 ];
 
 /**
@@ -96,6 +100,10 @@ const repositories = [
       { name: CouponRedemption.name, schema: CouponRedemptionSchema },
       { name: StockAlert.name, schema: StockAlertSchema },
       { name: Review.name, schema: ReviewSchema },
+      {
+        name: PushSubscriptionRecord.name,
+        schema: PushSubscriptionSchema,
+      },
     ]),
   ],
   providers: repositories,

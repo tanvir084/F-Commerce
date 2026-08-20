@@ -111,6 +111,9 @@ export interface StorefrontStrings {
   verifiedBuyer: string;
   advanceTitle: string;
   advanceBody: string;
+  pushCta: string;
+  pushOn: string;
+  pushBlocked: string;
 }
 
 const BN: StorefrontStrings = {
@@ -218,6 +221,9 @@ const BN: StorefrontStrings = {
   verifiedBuyer: 'যাচাই করা ক্রেতা',
   advanceTitle: 'অগ্রিম দিতে চান?',
   advanceBody: 'নিচের নম্বরে পাঠিয়ে দোকানে জানিয়ে দিন।',
+  pushCta: '🔔 ছাড় ও order update জানতে চাই',
+  pushOn: 'Notification চালু আছে',
+  pushBlocked: 'Browser-এ notification বন্ধ করা আছে',
 };
 
 const EN: StorefrontStrings = {
@@ -327,6 +333,9 @@ const EN: StorefrontStrings = {
   verifiedBuyer: 'Verified buyer',
   advanceTitle: 'Want to pay an advance?',
   advanceBody: 'Send it to the number below and tell the shop.',
+  pushCta: 'Notify me about offers and my orders',
+  pushOn: 'Notifications are on',
+  pushBlocked: 'Notifications are blocked in your browser',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

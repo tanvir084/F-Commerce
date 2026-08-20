@@ -9,6 +9,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   Min,
   ValidateNested,
@@ -131,6 +132,11 @@ export class UpdateShopDto {
   @IsString({ each: true })
   @MaxLength(200, { each: true })
   warrantyExclusions?: string[];
+
+  /** Digits only — a Facebook Pixel id, or empty to remove it. */
+  @IsOptional()
+  @Matches(/^\d{0,20}$/, { message: 'Pixel id must be digits only' })
+  facebookPixelId?: string;
 
   /** null turns advance payment off. */
   @IsOptional()

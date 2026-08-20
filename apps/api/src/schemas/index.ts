@@ -15,3 +15,4 @@ export * from './coupon.schema';
 export * from './coupon-redemption.schema';
 export * from './stock-alert.schema';
 export * from './review.schema';
+export * from './push-subscription.schema';

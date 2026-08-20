@@ -8,6 +8,7 @@ import { ReviewDocument } from '../schemas';
 import { ReviewRepository } from '../database/repositories/review.repository';
 import { OrderRepository } from '../database/repositories/order.repository';
 import { isValidBdPhone, normalizeBdPhone } from '../orders/screenshot.util';
+import { ShopEventsService } from '../events/shop-events.service';
 
 /** Statuses that prove the buyer actually received (or is receiving) the item. */
 const ELIGIBLE_STATUSES = ['pending', 'shipped', 'delivered'];
@@ -17,6 +18,7 @@ export class ReviewsService {
   constructor(
     private readonly reviews: ReviewRepository,
     private readonly orders: OrderRepository,
+    private readonly events: ShopEventsService,
   ) {}
 
   private view(r: ReviewDocument) {
@@ -82,6 +84,7 @@ export class ReviewsService {
       rating: dto.rating,
       text: dto.text?.trim() || undefined,
     } as never);
+    this.events.emit(shopId, 'review.created', { productId, rating: dto.rating });
     return this.view(review);
   }
 

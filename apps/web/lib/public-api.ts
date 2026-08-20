@@ -20,6 +20,8 @@ export interface PublicShopPage {
     bannerImage?: string | null;
     notice?: { text: string; tone: 'info' | 'success' | 'warning' } | null;
     otpLoginEnabled?: boolean;
+    facebookPixelId?: string | null;
+    pushPublicKey?: string | null;
     advancePayment?: {
       bkash: string | null;
       nagad: string | null;

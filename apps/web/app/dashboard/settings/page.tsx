@@ -24,6 +24,7 @@ interface ShopSettings {
   answerStyle: string | null;
   warrantyExclusions: string[];
   advancePayment: { bkash: string; nagad: string; instructions: string } | null;
+  facebookPixelId: string | null;
   steadfastConnected: boolean;
   pathaoConnected: boolean;
 }
@@ -102,6 +103,7 @@ export default function SettingsPage() {
             .map((l) => l.trim())
             .filter(Boolean)
             .slice(0, 10),
+          facebookPixelId: shop.facebookPixelId?.trim() || '',
           // Both numbers blank turns the advance-payment block off entirely.
           advancePayment:
             advance.bkash.trim() || advance.nagad.trim()
@@ -330,6 +332,35 @@ export default function SettingsPage() {
               invent prices) always win over style.
             </span>
           </label>
+          <label className="block sm:col-span-2">
+            <span className={label}>{t('Facebook Pixel ID')}</span>
+            <input
+              value={shop.facebookPixelId ?? ''}
+              onChange={(e) => setShop({ ...shop, facebookPixelId: e.target.value })}
+              placeholder="e.g. 1234567890123456"
+              inputMode="numeric"
+              className={field}
+            />
+            <span className="mt-1 block text-xs text-gray-500">
+              {t('From Facebook Events Manager. Leave empty and no tracking script loads at all.')}
+            </span>
+          </label>
+
+          <label className="block sm:col-span-2">
+            <span className={label}>{t('Facebook Pixel ID')}</span>
+            <input
+              value={shop.facebookPixelId ?? ''}
+              onChange={(e) =>
+                setShop({ ...shop, facebookPixelId: e.target.value.replace(/\D/g, '') })
+              }
+              placeholder={t('digits only — leave empty to turn it off')}
+              className={field}
+            />
+            <span className="mt-1 block text-xs text-gray-500">
+              {t('Tracks storefront visits and orders for your Facebook ads. Nothing loads for buyers if this is empty.')}
+            </span>
+          </label>
+
           <label className="block">
             <span className={label}>{t('bKash number')}</span>
             <input

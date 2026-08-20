@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
+import { useShopEvents } from '@/lib/use-shop-events';
 import { api, ApiError } from '@/lib/api';
 import { copyText, formatDate, formatTaka, takaInputToPoisha, toInt } from '@/lib/format';
 import {
@@ -156,6 +157,11 @@ export default function OrdersPage() {
       setError(t('Could not load orders'));
     }
   }, []);
+
+  // A buyer's order appears while the seller is looking at the page.
+  useShopEvents((type) => {
+    if (type.startsWith('order')) refresh(filter);
+  });
 
   useEffect(() => {
     refresh(filter);

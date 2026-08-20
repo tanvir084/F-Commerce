@@ -5,6 +5,8 @@ import { EngineModule } from '../engine/engine.module';
 import { FraudModule } from '../fraud/fraud.module';
 import { CourierModule } from '../courier/courier.module';
 import { BillingModule } from '../billing/billing.module';
+import { EventsModule } from '../events/events.module';
+import { PushModule } from '../push/push.module';
 import { OrdersService } from './orders.service';
 import { BlocklistService } from './blocklist.service';
 import {
@@ -21,8 +23,7 @@ import {
     EngineModule,
     FraudModule,
     CourierModule,
-    BillingModule,
-  ],
+    BillingModule, EventsModule, PushModule],
   controllers: [
     OrdersController,
     BlocklistController,

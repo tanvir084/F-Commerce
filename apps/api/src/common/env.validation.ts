@@ -52,6 +52,13 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
     }
   }
 
+  // Push needs both halves of the key pair or neither.
+  const hasPublic = !!get('VAPID_PUBLIC_KEY');
+  const hasPrivate = !!get('VAPID_PRIVATE_KEY');
+  if (hasPublic !== hasPrivate) {
+    errors.push('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together');
+  }
+
   // Providers that cannot work without their key.
   if (get('LLM_PROVIDER') === 'anthropic' && !get('ANTHROPIC_API_KEY')) {
     errors.push('ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic');

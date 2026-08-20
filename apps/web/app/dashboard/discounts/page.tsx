@@ -58,6 +58,10 @@ export default function DiscountsPage() {
   const [slug, setSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [push, setPush] = useState<{ enabled: boolean; subscribers: number } | null>(null);
+  const [pushForm, setPushForm] = useState({ title: '', body: '' });
+  const [pushMsg, setPushMsg] = useState<string | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -65,6 +69,12 @@ export default function DiscountsPage() {
     } catch {
       setError(t('Could not load campaigns'));
     }
+  }, []);
+
+  useEffect(() => {
+    api<{ enabled: boolean; subscribers: number }>('/push/status')
+      .then(setPush)
+      .catch(() => setPush(null));
   }, []);
 
   useEffect(() => {
@@ -126,6 +136,25 @@ export default function DiscountsPage() {
       setError(err instanceof ApiError ? t(err.message) : t('Could not save the campaign'));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function broadcast() {
+    if (!pushForm.title.trim() || !pushForm.body.trim()) return;
+    setPushBusy(true);
+    setPushMsg(null);
+    try {
+      const res = await api<{ sent: number; total: number }>('/push/broadcast', {
+        method: 'POST',
+        body: { title: pushForm.title.trim(), body: pushForm.body.trim() },
+      });
+      setPushForm({ title: '', body: '' });
+      setPushMsg(`${t('Sent to')} ${res.sent}/${res.total}`);
+      setPush((p) => (p ? { ...p } : p));
+    } catch (err) {
+      setPushMsg(err instanceof ApiError ? t(err.message) : t('Could not save'));
+    } finally {
+      setPushBusy(false);
     }
   }
 
@@ -423,6 +452,51 @@ export default function DiscountsPage() {
           </button>
         ))}
       </div>
+
+      {push?.enabled && (
+        <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-grotesk font-semibold">{t('Announce to subscribers')}</p>
+            <span className="text-xs text-slate-500">
+              {push.subscribers} {t('buyers subscribed')}
+            </span>
+          </div>
+          <p className="mt-0.5 text-sm text-slate-500">
+            {t('A free notification straight to the phones of buyers who opted in.')}
+          </p>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <input
+              value={pushForm.title}
+              onChange={(e) => setPushForm({ ...pushForm, title: e.target.value })}
+              placeholder={t('Title — e.g. ঈদ অফার শুরু')}
+              maxLength={80}
+              className={field}
+            />
+            <input
+              value={pushForm.body}
+              onChange={(e) => setPushForm({ ...pushForm, body: e.target.value })}
+              placeholder={t('Message — e.g. সব SSD-তে ১০% ছাড়')}
+              maxLength={200}
+              className={field}
+            />
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <button
+              onClick={broadcast}
+              disabled={
+                pushBusy ||
+                push.subscribers === 0 ||
+                !pushForm.title.trim() ||
+                !pushForm.body.trim()
+              }
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+            >
+              {pushBusy ? t('Saving…') : t('Send notification')}
+            </button>
+            {pushMsg && <span className="text-sm font-medium text-slate-600">{pushMsg}</span>}
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-col gap-2.5">
         {campaigns === null ? (

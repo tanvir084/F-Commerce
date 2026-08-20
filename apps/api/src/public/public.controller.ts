@@ -5,6 +5,7 @@ import {
   CreateReviewDto,
   NotifyMeDto,
   PublicOrderDto,
+  PushSubscribeDto,
 } from './dto/public-order.dto';
 import {
   CouponRateLimitGuard,
@@ -48,6 +49,12 @@ export class PublicController {
     @Body() dto: NotifyMeDto,
   ) {
     return this.publicService.notifyMe(slug, productId, dto);
+  }
+
+  @Post('shops/:slug/push/subscribe')
+  @UseGuards(NotifyRateLimitGuard)
+  subscribePush(@Param('slug') slug: string, @Body() dto: PushSubscribeDto) {
+    return this.publicService.subscribePush(slug, dto);
   }
 
   @Get('shops/:slug/products/:productId/reviews')

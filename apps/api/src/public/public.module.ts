@@ -5,6 +5,7 @@ import { OrdersModule } from '../orders/orders.module';
 import { CustomersModule } from '../customers/customers.module';
 import { CouponsModule } from '../coupons/coupons.module';
 import { ReviewsModule } from '../reviews/reviews.module';
+import { PushModule } from '../push/push.module';
 import { PublicService } from './public.service';
 import { PublicController } from './public.controller';
 
@@ -17,6 +18,7 @@ import { PublicController } from './public.controller';
     CustomersModule,
     CouponsModule,
     ReviewsModule,
+    PushModule,
   ],
   controllers: [PublicController],
   providers: [PublicService],

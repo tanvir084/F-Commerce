@@ -23,6 +23,8 @@ import { BillingModule } from './billing/billing.module';
 import { CustomersModule } from './customers/customers.module';
 import { CouponsModule } from './coupons/coupons.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { EventsModule } from './events/events.module';
+import { PushModule } from './push/push.module';
 
 @Module({
   imports: [
@@ -68,6 +70,8 @@ import { ReviewsModule } from './reviews/reviews.module';
     CustomersModule,
     CouponsModule,
     ReviewsModule,
+    EventsModule,
+    PushModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -1,4 +1,7 @@
+import { Type } from 'class-transformer';
 import {
+  IsObject,
+  ValidateNested,
   IsIn,
   IsInt,
   IsMongoId,
@@ -82,6 +85,33 @@ export class CreateReviewDto {
   @IsString()
   @MaxLength(500)
   text?: string;
+}
+
+class PushKeysDto {
+  @IsString()
+  @IsNotEmpty()
+  p256dh: string;
+
+  @IsString()
+  @IsNotEmpty()
+  auth: string;
+}
+
+export class PushSubscribeDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  endpoint: string;
+
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PushKeysDto)
+  keys: PushKeysDto;
+
+  /** Optional: links the subscription to a buyer for order updates. */
+  @IsOptional()
+  @Matches(/^01\d{9}$/, { message: 'phone must be a valid BD mobile number' })
+  phone?: string;
 }
 
 export class NotifyMeDto {
