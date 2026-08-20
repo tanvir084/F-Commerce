@@ -7,7 +7,12 @@ import { ShopId } from './shop.repository';
 export type DiscountInput = Pick<
   DiscountCampaign,
   'name' | 'type' | 'value' | 'categories' | 'startsAt' | 'endsAt' | 'active'
-> & { productIds: ShopId[]; bannerText?: string; bannerImage?: string };
+> & {
+  productIds: ShopId[];
+  bannerText?: string;
+  bannerImage?: string;
+  showCountdown?: boolean;
+};
 
 @Injectable()
 export class DiscountRepository {
@@ -29,9 +34,15 @@ export class DiscountRepository {
   }
 
   /** Campaigns currently in force for a shop. */
+  /**
+   * Soonest-ending first: pricing takes the best discount regardless of
+   * order, but the storefront shows ONE banner — and the campaign about to
+   * expire is the urgent one worth showing.
+   */
   findActive(shopId: ShopId, now = new Date()): Promise<DiscountCampaignDocument[]> {
     return this.model
       .find({ shopId, active: true, startsAt: { $lte: now }, endsAt: { $gte: now } })
+      .sort({ endsAt: 1 })
       .exec();
   }
 

@@ -41,4 +41,40 @@ export class PublicOrderDto {
   @IsString()
   @MaxLength(400)
   address?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(24)
+  couponCode?: string;
+}
+
+export class CouponPreviewDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(24)
+  code: string;
+
+  @IsMongoId()
+  productId: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  qty: number;
+
+  @IsOptional()
+  @Matches(/^01\d{9}$/, { message: 'buyerPhone must be a valid BD mobile number' })
+  phone?: string;
+}
+
+export class NotifyMeDto {
+  @Matches(/^01\d{9}$/, {
+    message: 'phone must be a valid BD mobile number (01XXXXXXXXX)',
+  })
+  phone: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  name?: string;
 }

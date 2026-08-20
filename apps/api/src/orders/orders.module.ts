@@ -11,6 +11,7 @@ import {
   BlocklistController,
   OrdersController,
   ShopCustomersController,
+  StockAlertsController,
 } from './orders.controller';
 
 @Module({
@@ -22,7 +23,12 @@ import {
     CourierModule,
     BillingModule,
   ],
-  controllers: [OrdersController, BlocklistController, ShopCustomersController],
+  controllers: [
+    OrdersController,
+    BlocklistController,
+    ShopCustomersController,
+    StockAlertsController,
+  ],
   providers: [OrdersService, BlocklistService],
   exports: [OrdersService, BlocklistService],
 })

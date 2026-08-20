@@ -73,6 +73,13 @@ export class Order {
   @Prop({ default: 0, min: 0, validate: Number.isInteger })
   courierPoisha: number;
 
+  /** Coupon applied at checkout, snapshotted like the prices. */
+  @Prop({ trim: true, uppercase: true })
+  couponCode?: string;
+
+  @Prop({ default: 0, min: 0, validate: Number.isInteger })
+  couponDiscountPoisha: number;
+
   /** Advance already paid (e.g. bKash) — subtracted from COD due. */
   @Prop({ default: 0, min: 0, validate: Number.isInteger })
   advancePoisha: number;

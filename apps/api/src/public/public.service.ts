@@ -16,7 +16,10 @@ import { BlocklistService } from '../orders/blocklist.service';
 import { CustomersService } from '../customers/customers.service';
 import { normalizeTheme } from '../shop/theme.util';
 import { computeSale } from '../discounts/pricing.util';
-import { PublicOrderDto } from './dto/public-order.dto';
+import { CouponsService } from '../coupons/coupons.service';
+import { StockAlertRepository } from '../database/repositories/stock-alert.repository';
+import { normalizeBdPhone } from '../orders/screenshot.util';
+import { CouponPreviewDto, NotifyMeDto, PublicOrderDto } from './dto/public-order.dto';
 
 /**
  * Buyer-facing reads. No auth: everything returned here is meant to be public.
@@ -33,7 +36,40 @@ export class PublicService {
     private readonly orders: OrdersService,
     private readonly blocklist: BlocklistService,
     private readonly customers: CustomersService,
+    private readonly coupons: CouponsService,
+    private readonly stockAlerts: StockAlertRepository,
   ) {}
+
+  /** Live check while the buyer types a code — claims nothing. */
+  async previewCoupon(slug: string, dto: CouponPreviewDto) {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+    return this.coupons.preview(shop._id.toString(), dto);
+  }
+
+  /** "Tell me when it's back" — a phone number, no account. */
+  async notifyMe(slug: string, productId: string, dto: NotifyMeDto) {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+    const shopId = shop._id.toString();
+
+    const product = await this.products.findById(shopId, productId);
+    if (!product) throw new NotFoundException('Product not found');
+    if (product.stock > 0) {
+      throw new BadRequestException('This product is in stock — you can order now');
+    }
+    if (await this.blocklist.isBlocked(shopId, dto.phone)) {
+      // Same neutral treatment as a blocked order.
+      return { saved: true };
+    }
+
+    await this.stockAlerts.upsert(shopId, {
+      productId,
+      phone: normalizeBdPhone(dto.phone),
+      name: dto.name?.trim(),
+    });
+    return { saved: true };
+  }
 
   /** Storefront + price list data for /s/[slug]. */
   async shopPage(slug: string) {
@@ -50,6 +86,8 @@ export class PublicService {
       ? {
           text: promo.bannerText?.trim() || null,
           image: promo.bannerImage ? this.storage.publicUrl(promo.bannerImage) : null,
+          // Only a flash sale sets this; the storefront counts down to it.
+          endsAt: promo.showCountdown ? promo.endsAt : null,
         }
       : null;
 
@@ -102,19 +140,50 @@ export class PublicService {
       );
     }
 
-    const order = await this.orders.createRequest(shop._id.toString(), {
-      productId: dto.productId,
-      qty: dto.qty,
-      buyerName: dto.buyerName,
-      buyerPhone: dto.buyerPhone,
-      channel: dto.channel,
-      area: dto.area,
-      address: dto.address?.trim() || undefined,
-      courierFees: {
-        insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
-        outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
-      },
-    });
+    const shopId = shop._id.toString();
+
+    // Claim the coupon BEFORE creating the order so two simultaneous
+    // checkouts can never over-redeem it; released again if the order fails.
+    const applied = dto.couponCode?.trim()
+      ? await this.coupons.claim(shopId, {
+          code: dto.couponCode,
+          productId: dto.productId,
+          qty: dto.qty,
+          phone: dto.buyerPhone,
+        })
+      : null;
+
+    let order;
+    try {
+      order = await this.orders.createRequest(shopId, {
+        productId: dto.productId,
+        qty: dto.qty,
+        buyerName: dto.buyerName,
+        buyerPhone: dto.buyerPhone,
+        channel: dto.channel,
+        area: dto.area,
+        address: dto.address?.trim() || undefined,
+        courierFees: {
+          insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
+          outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
+        },
+        coupon: applied
+          ? { code: applied.code, discountPoisha: applied.discountPoisha }
+          : undefined,
+      });
+    } catch (err) {
+      if (applied) await this.coupons.release(shopId, applied);
+      throw err;
+    }
+
+    if (applied) {
+      await this.coupons.recordRedemption(
+        shopId,
+        applied,
+        order.id,
+        dto.buyerPhone,
+      );
+    }
 
     // Remember the buyer (name/phone/address) against this shop so a later
     // sign-up claims the same record instead of creating a duplicate.
@@ -131,6 +200,8 @@ export class PublicService {
       subtotalPoisha: order.subtotalPoisha,
       courierPoisha: order.courierPoisha,
       codDuePoisha: order.codDuePoisha,
+      couponCode: order.couponCode,
+      couponDiscountPoisha: order.couponDiscountPoisha,
       shop: { name: shop.name, contactPhone: shop.contactPhone },
     };
   }

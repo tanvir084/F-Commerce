@@ -12,6 +12,7 @@ import {
   TrendIcon,
   ExternalLinkIcon,
   FileTextIcon,
+  GiftIcon,
   LogoutIcon,
   MenuIcon,
   PackageIcon,
@@ -40,6 +41,7 @@ const GROUPS: Array<{
     links: [
       { href: '/dashboard/orders', label: 'Orders', Icon: BagIcon },
       { href: '/dashboard/discounts', label: 'Discounts', Icon: PercentIcon },
+      { href: '/dashboard/coupons', label: 'Coupons', Icon: GiftIcon },
       { href: '/dashboard/reports', label: 'Sales report', Icon: TrendIcon },
     ],
   },

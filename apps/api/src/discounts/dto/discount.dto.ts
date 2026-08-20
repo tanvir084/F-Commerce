@@ -58,6 +58,10 @@ export class CreateDiscountDto {
   @IsString()
   @MaxLength(200)
   bannerText?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  showCountdown?: boolean;
 }
 
 export class UpdateDiscountDto extends PartialType(CreateDiscountDto) {}

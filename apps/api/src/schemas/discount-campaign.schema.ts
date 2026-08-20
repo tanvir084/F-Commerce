@@ -45,6 +45,10 @@ export class DiscountCampaign {
   @Prop({ trim: true })
   bannerText?: string;
 
+  /** Show a live countdown to endsAt on the storefront (flash sales). */
+  @Prop({ default: false })
+  showCountdown: boolean;
+
   /** Optional promo image (storage key) shown with the banner text. */
   @Prop({ trim: true })
   bannerImage?: string;

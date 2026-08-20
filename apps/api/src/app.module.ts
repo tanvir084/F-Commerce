@@ -21,6 +21,7 @@ import { OrdersModule } from './orders/orders.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { BillingModule } from './billing/billing.module';
 import { CustomersModule } from './customers/customers.module';
+import { CouponsModule } from './coupons/coupons.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { CustomersModule } from './customers/customers.module';
     AnalyticsModule,
     BillingModule,
     CustomersModule,
+    CouponsModule,
   ],
   controllers: [HealthController],
   providers: [

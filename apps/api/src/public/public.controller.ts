@@ -1,7 +1,15 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { PublicService } from './public.service';
-import { PublicOrderDto } from './dto/public-order.dto';
-import { OrderRateLimitGuard } from './order-rate-limit.guard';
+import {
+  CouponPreviewDto,
+  NotifyMeDto,
+  PublicOrderDto,
+} from './dto/public-order.dto';
+import {
+  CouponRateLimitGuard,
+  NotifyRateLimitGuard,
+  OrderRateLimitGuard,
+} from './order-rate-limit.guard';
 
 @Controller('public')
 export class PublicController {
@@ -21,6 +29,23 @@ export class PublicController {
   @UseGuards(OrderRateLimitGuard)
   createOrder(@Param('slug') slug: string, @Body() dto: PublicOrderDto) {
     return this.publicService.createOrderRequest(slug, dto);
+  }
+
+  /** Checkout coupon preview — validates without consuming a use. */
+  @Post('shops/:slug/coupons/preview')
+  @UseGuards(CouponRateLimitGuard)
+  previewCoupon(@Param('slug') slug: string, @Body() dto: CouponPreviewDto) {
+    return this.publicService.previewCoupon(slug, dto);
+  }
+
+  @Post('shops/:slug/products/:productId/notify-me')
+  @UseGuards(NotifyRateLimitGuard)
+  notifyMe(
+    @Param('slug') slug: string,
+    @Param('productId') productId: string,
+    @Body() dto: NotifyMeDto,
+  ) {
+    return this.publicService.notifyMe(slug, productId, dto);
   }
 
   @Get('verify/:publicSlug')

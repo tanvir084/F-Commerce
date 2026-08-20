@@ -5,6 +5,7 @@ import { getShopPage } from '@/lib/public-api';
 import { normalizeTheme, resolveTheme } from '@/lib/theme';
 import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import { OrderForm } from '@/components/OrderForm';
+import { NotifyMe } from '@/components/NotifyMe';
 import { ShieldIcon } from '@/components/icons';
 
 interface Props {
@@ -149,11 +150,20 @@ export default async function ProductPage({ params }: Props) {
             accentText={accentText}
           />
         ) : (
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
-            <p className="text-sm font-semibold text-red-700">{S.stockOutNotice}</p>
+          <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-center text-sm font-semibold text-red-700">
+              {S.stockOutNotice}
+            </p>
+            <NotifyMe
+              shopSlug={shop.slug}
+              productId={product.id}
+              lang={lang}
+              accent={accent}
+              accentText={accentText}
+            />
             <a
               href={`tel:${shop.contactPhone}`}
-              className="mt-3 inline-block rounded-xl px-5 py-2.5 text-sm font-bold"
+              className="rounded-xl px-5 py-2.5 text-center text-sm font-bold"
               style={{ background: accent, color: accentText }}
             >
               {S.callShop} · {shop.contactPhone}

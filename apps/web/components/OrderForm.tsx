@@ -59,6 +59,10 @@ export function OrderForm({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<OrderResult | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState<{ code: string; discountPoisha: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
 
   // A logged-in buyer should never retype what the shop already knows.
   useEffect(() => {
@@ -75,15 +79,63 @@ export function OrderForm({
 
   const totals = useMemo(() => {
     const pickupOff = channel === 'pickup' ? pickupDiscountPoisha * qty : 0;
-    const subtotal = Math.max(0, unitPricePoisha * qty - pickupOff);
+    const couponOff = coupon?.discountPoisha ?? 0;
+    const subtotal = Math.max(0, unitPricePoisha * qty - pickupOff - couponOff);
     const courier =
       channel === 'pickup'
         ? 0
         : area === 'outside'
           ? courierFees.outsideDhakaPoisha
           : courierFees.insideDhakaPoisha;
-    return { pickupOff, subtotal, courier, cod: subtotal + courier };
-  }, [qty, channel, area, unitPricePoisha, pickupDiscountPoisha, courierFees]);
+    return { pickupOff, couponOff, subtotal, courier, cod: subtotal + courier };
+  }, [qty, channel, area, unitPricePoisha, pickupDiscountPoisha, courierFees, coupon]);
+
+  /** A coupon is quoted against the current quantity, so re-check on change. */
+  useEffect(() => {
+    if (coupon) {
+      setCoupon(null);
+      setCouponMsg(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qty]);
+
+  async function applyCoupon() {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponBusy(true);
+    setCouponMsg(null);
+    try {
+      const res = await fetch(
+        `${API_URL}/public/shops/${encodeURIComponent(shopSlug)}/coupons/preview`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code,
+            productId,
+            qty,
+            ...(/^01\d{9}$/.test(phone.trim()) ? { phone: phone.trim() } : {}),
+          }),
+        },
+      );
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body) {
+        setCouponMsg(res.status === 429 ? S.tooManyRequests : S.orderFailed);
+        return;
+      }
+      if (!body.valid) {
+        setCoupon(null);
+        setCouponMsg(body.message ?? S.orderFailed);
+        return;
+      }
+      setCoupon({ code: body.code, discountPoisha: body.discountPoisha });
+      setCouponMsg(null);
+    } catch {
+      setCouponMsg(S.orderFailed);
+    } finally {
+      setCouponBusy(false);
+    }
+  }
 
   async function submit() {
     setError(null);
@@ -106,6 +158,7 @@ export function OrderForm({
             channel,
             ...(channel === 'courier' ? { area } : {}),
             ...(address.trim() ? { address: address.trim() } : {}),
+            ...(coupon ? { couponCode: coupon.code } : {}),
           }),
         },
       );
@@ -120,7 +173,11 @@ export function OrderForm({
         else if (msg.includes('Not enough stock')) setError(S.notEnoughStock);
         else if (msg.includes('Address is required')) setError(S.addressRequired);
         else if (msg.includes('buyerPhone')) setError(S.phoneInvalid);
-        else setError(S.orderFailed);
+        else if (coupon && msg.toLowerCase().includes('coupon')) {
+          // The code stopped qualifying between preview and submit.
+          setCoupon(null);
+          setError(msg);
+        } else setError(S.orderFailed);
         return;
       }
       if (!body?.orderId) {
@@ -299,6 +356,52 @@ export function OrderForm({
           )
         )}
 
+        {/* Coupon */}
+        <div className="flex flex-col gap-1.5">
+          <span className={labelCls}>{S.couponLabel}</span>
+          {coupon ? (
+            <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-3.5 py-2.5">
+              <span className="font-mono text-[13px] font-bold text-green-800">
+                {coupon.code}
+              </span>
+              <span className="text-[13px] text-green-700">
+                −{takaIn(lang, coupon.discountPoisha)}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCoupon(null);
+                  setCouponInput('');
+                }}
+                className="ml-auto text-[12px] font-semibold text-slate-500 hover:text-red-600"
+              >
+                {S.removeCoupon}
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                value={couponInput}
+                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                placeholder={S.couponPlaceholder}
+                maxLength={24}
+                className={`${inputCls} uppercase`}
+              />
+              <button
+                type="button"
+                onClick={applyCoupon}
+                disabled={couponBusy || !couponInput.trim()}
+                className="flex-none rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              >
+                {S.applyCoupon}
+              </button>
+            </div>
+          )}
+          {couponMsg && (
+            <p className="text-[12px] font-medium text-red-600">{couponMsg}</p>
+          )}
+        </div>
+
         {/* Totals */}
         <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-[13px]">
           <p className="flex justify-between text-slate-600">
@@ -311,6 +414,14 @@ export function OrderForm({
             <p className="mt-1 flex justify-between text-green-700">
               <span>{S.pickupDiscountLabel}</span>
               <span>−{takaIn(lang, totals.pickupOff)}</span>
+            </p>
+          )}
+          {totals.couponOff > 0 && (
+            <p className="mt-1 flex justify-between text-green-700">
+              <span>
+                {S.couponDiscount} ({coupon?.code})
+              </span>
+              <span>−{takaIn(lang, totals.couponOff)}</span>
             </p>
           )}
           <p className="mt-1 flex justify-between text-slate-600">

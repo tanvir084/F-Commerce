@@ -262,6 +262,8 @@ export class OrdersService {
       area?: 'inside' | 'outside';
       address?: string;
       courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
+      /** Already validated and claimed by CouponsService. */
+      coupon?: { code: string; discountPoisha: number };
     },
   ) {
     const product = await this.products.findById(shopId, dto.productId);
@@ -277,7 +279,11 @@ export class OrdersService {
 
     const pickupDiscount =
       dto.channel === 'pickup' ? product.pickupDiscountPoisha * dto.qty : 0;
-    const subtotalPoisha = Math.max(0, unitPricePoisha * dto.qty - pickupDiscount);
+    const couponDiscount = dto.coupon?.discountPoisha ?? 0;
+    const subtotalPoisha = Math.max(
+      0,
+      unitPricePoisha * dto.qty - pickupDiscount - couponDiscount,
+    );
     const courierPoisha =
       dto.channel === 'pickup'
         ? 0
@@ -303,6 +309,8 @@ export class OrdersService {
       courierPoisha,
       advancePoisha: 0,
       codDuePoisha: subtotalPoisha + courierPoisha,
+      couponCode: dto.coupon?.code,
+      couponDiscountPoisha: couponDiscount,
       status: 'requested',
       source: 'storefront',
       stockApplied: false,
@@ -472,6 +480,8 @@ export class OrdersService {
       advancePoisha: o.advancePoisha,
       codDuePoisha: o.codDuePoisha,
       status: o.status,
+      couponCode: o.couponCode ?? null,
+      couponDiscountPoisha: o.couponDiscountPoisha ?? 0,
       source: o.source ?? 'dashboard',
       trackingNote: o.trackingNote ?? null,
       courierBooking: o.courierBooking

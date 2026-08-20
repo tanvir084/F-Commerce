@@ -23,6 +23,9 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
     ['API_PORT', 1, 65535],
     ['RATE_LIMIT_MAX', 10, 100_000],
     ['LOGIN_MAX_ATTEMPTS', 3, 100],
+    ['PUBLIC_ORDER_RATE_LIMIT', 1, 1000],
+    ['PUBLIC_COUPON_RATE_LIMIT', 1, 1000],
+    ['PUBLIC_NOTIFY_RATE_LIMIT', 1, 1000],
   ];
   for (const [key, min, max] of numeric) {
     const raw = get(key);

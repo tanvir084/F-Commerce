@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -27,6 +28,8 @@ import { ORDER_STATUSES, OrderStatus } from '../schemas';
 import { OrdersService } from './orders.service';
 import { BlocklistService } from './blocklist.service';
 import { CustomerRepository } from '../database/repositories/customer.repository';
+import { StockAlertRepository } from '../database/repositories/stock-alert.repository';
+import { ProductRepository } from '../database/repositories/product.repository';
 import { CreateOrderDto, UpdateOrderDto } from './dto/order.dto';
 
 class ListOrdersQuery {
@@ -141,6 +144,49 @@ export class ShopCustomersController {
       lastLoginAt: c.lastLoginAt ?? null,
       createdAt: (c as unknown as { createdAt: Date }).createdAt,
     }));
+  }
+}
+
+/** Restock requests — what buyers wanted while it was out of stock. */
+@Controller('stock-alerts')
+@UseGuards(JwtAuthGuard)
+export class StockAlertsController {
+  constructor(
+    private readonly alerts: StockAlertRepository,
+    private readonly products: ProductRepository,
+  ) {}
+
+  @Get()
+  async list(@CurrentUser() user: AuthenticatedUser) {
+    const [rows, products] = await Promise.all([
+      this.alerts.findPending(user.shopId),
+      this.products.findAll(user.shopId, {}),
+    ]);
+    const byId = new Map(products.map((p) => [p._id.toString(), p]));
+
+    return rows.map((a) => {
+      const product = byId.get(a.productId.toString());
+      return {
+        id: a._id.toString(),
+        productId: a.productId.toString(),
+        productName: product?.name ?? 'Deleted product',
+        // "Ready" = it is back in stock, so this buyer is worth calling now.
+        ready: (product?.stock ?? 0) > 0,
+        phone: a.phone,
+        name: a.name ?? null,
+        createdAt: (a as unknown as { createdAt: Date }).createdAt,
+      };
+    });
+  }
+
+  @Post(':id/notified')
+  async markNotified(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    const updated = await this.alerts.markNotified(user.shopId, id);
+    if (!updated) throw new NotFoundException('Request not found');
+    return { ok: true };
   }
 }
 

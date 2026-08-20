@@ -87,6 +87,17 @@ export interface StorefrontStrings {
   orderStatus: (status: string) => string;
   trackParcel: string;
   savedForNextTime: string;
+  endsIn: string;
+  couponLabel: string;
+  couponPlaceholder: string;
+  applyCoupon: string;
+  couponApplied: string;
+  removeCoupon: string;
+  couponDiscount: string;
+  notifyTitle: string;
+  notifyBody: string;
+  notifyButton: string;
+  notifySaved: string;
 }
 
 const BN: StorefrontStrings = {
@@ -169,6 +180,17 @@ const BN: StorefrontStrings = {
     })[s] ?? s,
   trackParcel: 'Parcel track করুন',
   savedForNextTime: 'পরের বার দ্রুত order করতে চান?',
+  endsIn: 'শেষ হবে',
+  couponLabel: 'Coupon code',
+  couponPlaceholder: 'কোড থাকলে লিখুন',
+  applyCoupon: 'প্রয়োগ করুন',
+  couponApplied: 'Coupon প্রয়োগ হয়েছে',
+  removeCoupon: 'সরান',
+  couponDiscount: 'Coupon ছাড়',
+  notifyTitle: 'Stock এলে জানাব',
+  notifyBody: 'নম্বর দিন — product ফিরে এলে দোকান থেকে জানানো হবে।',
+  notifyButton: 'জানান আমাকে',
+  notifySaved: 'নম্বর রাখা হয়েছে — stock এলে জানানো হবে ✓',
 };
 
 const EN: StorefrontStrings = {
@@ -253,6 +275,17 @@ const EN: StorefrontStrings = {
     })[s] ?? s,
   trackParcel: 'Track parcel',
   savedForNextTime: 'Want faster checkout next time?',
+  endsIn: 'Ends in',
+  couponLabel: 'Coupon code',
+  couponPlaceholder: 'Enter a code if you have one',
+  applyCoupon: 'Apply',
+  couponApplied: 'Coupon applied',
+  removeCoupon: 'Remove',
+  couponDiscount: 'Coupon discount',
+  notifyTitle: 'Tell me when it is back',
+  notifyBody: 'Leave your number and the shop will let you know when it returns.',
+  notifyButton: 'Notify me',
+  notifySaved: 'Saved — the shop will contact you when it is back ✓',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

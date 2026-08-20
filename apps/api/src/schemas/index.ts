@@ -11,3 +11,6 @@ export * from './unanswered-question.schema';
 export * from './blocked-buyer.schema';
 export * from './subscription-payment.schema';
 export * from './customer.schema';
+export * from './coupon.schema';
+export * from './coupon-redemption.schema';
+export * from './stock-alert.schema';

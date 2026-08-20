@@ -171,6 +171,7 @@ describe('storefront banners & notices (e2e)', () => {
     expect(page.body.shop.promo).toEqual({
       text: 'SSD-তে ১০% ছাড়',
       image: withImage.body.bannerImage,
+      endsAt: null, // no countdown unless the seller asks for one
     });
     // Older clients still get the plain text banner.
     expect(page.body.shop.activeBanner).toBe('SSD-তে ১০% ছাড়');
@@ -180,6 +181,30 @@ describe('storefront banners & notices (e2e)', () => {
       .set(auth())
       .expect(200);
     const cleared = await storefront().expect(200);
-    expect(cleared.body.shop.promo).toEqual({ text: 'SSD-তে ১০% ছাড়', image: null });
+    expect(cleared.body.shop.promo).toEqual({
+      text: 'SSD-তে ১০% ছাড়',
+      image: null,
+      endsAt: null,
+    });
+  });
+
+  it('exposes the deadline only when the seller enables a countdown', async () => {
+    const campaign = await request(app.getHttpServer())
+      .post('/discounts')
+      .set(auth())
+      .send({
+        name: 'Flash hour',
+        type: 'percent',
+        value: 20,
+        startsAt: iso(-1),
+        endsAt: iso(1),
+        bannerText: 'Flash sale',
+        showCountdown: true,
+      })
+      .expect(201);
+    expect(campaign.body.showCountdown).toBe(true);
+
+    const page = await storefront().expect(200);
+    expect(page.body.shop.promo.endsAt).toBeTruthy();
   });
 });

@@ -147,6 +147,7 @@ export class DiscountsController {
       endsAt: c.endsAt,
       active: c.active,
       bannerText: c.bannerText ?? null,
+      showCountdown: c.showCountdown ?? false,
       bannerImage: c.bannerImage ? this.storage.publicUrl(c.bannerImage) : null,
       running:
         c.active && c.startsAt.getTime() <= now && c.endsAt.getTime() >= now,

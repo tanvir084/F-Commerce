@@ -27,6 +27,12 @@ import {
   SubscriptionPaymentSchema,
   Customer,
   CustomerSchema,
+  Coupon,
+  CouponSchema,
+  CouponRedemption,
+  CouponRedemptionSchema,
+  StockAlert,
+  StockAlertSchema,
 } from '../schemas';
 import { ShopRepository } from './repositories/shop.repository';
 import { ProductRepository } from './repositories/product.repository';
@@ -41,6 +47,8 @@ import { UnansweredRepository } from './repositories/unanswered.repository';
 import { BlockedBuyerRepository } from './repositories/blocked-buyer.repository';
 import { PaymentRepository } from './repositories/payment.repository';
 import { CustomerRepository } from './repositories/customer.repository';
+import { CouponRepository } from './repositories/coupon.repository';
+import { StockAlertRepository } from './repositories/stock-alert.repository';
 
 const repositories = [
   ShopRepository,
@@ -56,6 +64,8 @@ const repositories = [
   BlockedBuyerRepository,
   PaymentRepository,
   CustomerRepository,
+  CouponRepository,
+  StockAlertRepository,
 ];
 
 /**
@@ -78,6 +88,9 @@ const repositories = [
       { name: BlockedBuyer.name, schema: BlockedBuyerSchema },
       { name: SubscriptionPayment.name, schema: SubscriptionPaymentSchema },
       { name: Customer.name, schema: CustomerSchema },
+      { name: Coupon.name, schema: CouponSchema },
+      { name: CouponRedemption.name, schema: CouponRedemptionSchema },
+      { name: StockAlert.name, schema: StockAlertSchema },
     ]),
   ],
   providers: repositories,

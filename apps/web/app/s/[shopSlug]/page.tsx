@@ -9,6 +9,7 @@ import {
   takaIn,
 } from '@/lib/storefront-i18n';
 import { SortSelect } from '@/components/SortSelect';
+import { Countdown } from '@/components/Countdown';
 import {
   AlertIcon,
   GiftIcon,
@@ -268,14 +269,28 @@ export default async function ShopPage({ params, searchParams }: Props) {
                 alt={promo.text ?? 'Offer'}
                 className="mx-auto block max-h-60 w-full object-contain"
               />
-              {promo.text && (
-                <p
-                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-bold leading-5"
+              {(promo.text || promo.endsAt) && (
+                <div
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5"
                   style={{ background: accent, color: accentText }}
                 >
-                  <GiftIcon size={16} stroke={accentText} strokeWidth={2.2} className="flex-none" />
-                  {promo.text}
-                </p>
+                  {promo.text && (
+                    <p className="flex items-center gap-2.5 text-sm font-bold leading-5">
+                      <GiftIcon size={16} stroke={accentText} strokeWidth={2.2} className="flex-none" />
+                      {promo.text}
+                    </p>
+                  )}
+                  {promo.endsAt && (
+                    <span className="ml-auto">
+                      <Countdown
+                        endsAt={promo.endsAt}
+                        lang={lang}
+                        label={S.endsIn}
+                        color={accentText}
+                      />
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           ) : (
@@ -283,10 +298,22 @@ export default async function ShopPage({ params, searchParams }: Props) {
               className="overflow-hidden rounded-2xl shadow-sm"
               style={{ background: accent, color: accentText }}
             >
-              <p className="flex items-center gap-2.5 px-4 py-3.5 text-[15px] font-bold leading-6">
-                <GiftIcon size={19} stroke={accentText} strokeWidth={2.2} className="flex-none" />
-                {promo.text}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5">
+                <p className="flex items-center gap-2.5 text-[15px] font-bold leading-6">
+                  <GiftIcon size={19} stroke={accentText} strokeWidth={2.2} className="flex-none" />
+                  {promo.text}
+                </p>
+                {promo.endsAt && (
+                  <span className="ml-auto">
+                    <Countdown
+                      endsAt={promo.endsAt}
+                      lang={lang}
+                      label={S.endsIn}
+                      color={accentText}
+                    />
+                  </span>
+                )}
+              </div>
             </div>
           )}
         </div>

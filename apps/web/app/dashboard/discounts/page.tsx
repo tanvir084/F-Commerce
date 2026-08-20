@@ -25,6 +25,7 @@ interface Campaign {
   active: boolean;
   bannerText: string | null;
   bannerImage: string | null;
+  showCountdown: boolean;
   running: boolean;
 }
 
@@ -42,6 +43,7 @@ const emptyForm = {
   endsAt: '',
   active: true,
   bannerText: '',
+  showCountdown: false,
 };
 
 export default function DiscountsPage() {
@@ -86,6 +88,7 @@ export default function DiscountsPage() {
       endsAt: c.endsAt.slice(0, 10),
       active: c.active,
       bannerText: c.bannerText ?? '',
+      showCountdown: c.showCountdown ?? false,
     });
   }
 
@@ -106,6 +109,7 @@ export default function DiscountsPage() {
       endsAt: form.endsAt,
       active: form.active,
       bannerText: form.bannerText.trim() || undefined,
+      showCountdown: form.showCountdown,
     };
     try {
       if (editingId) {
@@ -299,6 +303,18 @@ export default function DiscountsPage() {
             </label>
 
             <label className="block sm:col-span-2">
+              <button
+                type="button"
+                onClick={() => setForm((f) => ({ ...f, showCountdown: !f.showCountdown }))}
+                className={`mb-3 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
+                  form.showCountdown
+                    ? 'border border-blue-200 bg-blue-50 text-blue-700'
+                    : 'border border-slate-200 text-slate-500'
+                }`}
+              >
+                {form.showCountdown ? '✓ ' : ''}
+                {t('Show a countdown on the storefront (flash sale)')}
+              </button>
               <span className={label}>{t('Storefront banner (optional)')}</span>
               <input
                 value={form.bannerText}
