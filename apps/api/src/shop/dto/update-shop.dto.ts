@@ -113,6 +113,11 @@ export class UpdateShopDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
+  tagline?: string;
+
+  @IsOptional()
+  @IsString()
   pickupPoint?: string;
 
   @IsOptional()

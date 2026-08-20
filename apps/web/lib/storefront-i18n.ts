@@ -114,6 +114,9 @@ export interface StorefrontStrings {
   pushCta: string;
   pushOn: string;
   pushBlocked: string;
+  trackOrdersTitle: string;
+  trackOrdersBody: string;
+  notNow: string;
 }
 
 const BN: StorefrontStrings = {
@@ -224,6 +227,10 @@ const BN: StorefrontStrings = {
   pushCta: '🔔 ছাড় ও order update জানতে চাই',
   pushOn: 'Notification চালু আছে',
   pushBlocked: 'Browser-এ notification বন্ধ করা আছে',
+  trackOrdersTitle: 'Order track করতে চান?',
+  trackOrdersBody:
+    'একটি account খুললে এই order সহ সব order-এর অবস্থা যেকোনো সময় দেখতে পারবেন।',
+  notNow: 'পরে',
 };
 
 const EN: StorefrontStrings = {
@@ -336,6 +343,10 @@ const EN: StorefrontStrings = {
   pushCta: 'Notify me about offers and my orders',
   pushOn: 'Notifications are on',
   pushBlocked: 'Notifications are blocked in your browser',
+  trackOrdersTitle: 'Want to track your orders?',
+  trackOrdersBody:
+    'Create an account to follow this order — and every future one — any time.',
+  notNow: 'Not now',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

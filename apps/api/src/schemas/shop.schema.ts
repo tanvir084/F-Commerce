@@ -128,6 +128,14 @@ export class Shop {
   @Prop({ required: true, trim: true })
   contactPhone: string;
 
+  /**
+   * One line under the shop name — what this shop sells, in the seller's own
+   * words ("Router · Mini PC · SSD", "শাড়ি ও থ্রি-পিস", "মোবাইল সার্ভিসিং").
+   * Every kind of shop needs a different one, so it is never hardcoded.
+   */
+  @Prop({ trim: true })
+  tagline?: string;
+
   /** Freeform address of the physical pickup point, if any. */
   @Prop({ trim: true })
   pickupPoint?: string;

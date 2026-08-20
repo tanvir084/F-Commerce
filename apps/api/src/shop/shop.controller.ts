@@ -194,6 +194,7 @@ export class ShopController {
       name: shop.name,
       slug: shop.slug,
       contactPhone: shop.contactPhone,
+      tagline: shop.tagline ?? null,
       pickupPoint: shop.pickupPoint ?? null,
       courierFees: {
         insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,

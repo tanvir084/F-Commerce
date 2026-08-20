@@ -344,6 +344,11 @@ const BN: Record<string, string> = {
   'Delete this campaign?': 'এই campaign মুছে ফেলবেন?',
   'All products': 'সব product',
   'Shop banner': 'দোকানের banner',
+  'Shop tagline': 'দোকানের পরিচিতি',
+  'e.g. Router · Mini PC · SSD — or whatever you sell':
+    'যেমন: Router · Mini PC · SSD — আপনি যা বিক্রি করেন',
+  'Shown under your shop name on the storefront.':
+    'Storefront-এ দোকানের নামের নিচে দেখাবে।',
   'Show shop name on the banner': 'Banner-এর উপর দোকানের নাম দেখান',
   'A cover image is far more eye-catching than a plain header.':
     'সাধারণ header-এর চেয়ে banner ছবি অনেক বেশি চোখে পড়ে।',

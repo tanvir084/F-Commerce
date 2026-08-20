@@ -10,6 +10,7 @@ export interface PublicShopPage {
     name: { bn: string; en: string };
     slug: string;
     contactPhone: string;
+    tagline?: string | null;
     pickupPoint: string | null;
     courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
     pickupDiscountRules: string | null;

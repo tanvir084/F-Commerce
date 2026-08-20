@@ -116,6 +116,13 @@ export default async function ShopPage({ params, searchParams }: Props) {
   ];
 
   const cover = shop.bannerImage ?? null;
+  // What this shop sells, in the seller's words; the English name is only a
+  // fallback for shops that have not written one.
+  const subtitle =
+    shop.tagline?.trim() ||
+    `${shop.name.en}${
+      shop.pickupPoint ? ` · ${shop.pickupPoint.split(',').pop()?.trim()}` : ''
+    }`;
   const promo = shop.promo ?? (shop.activeBanner ? { text: shop.activeBanner, image: null } : null);
   const notice = shop.notice ?? null;
 
@@ -170,8 +177,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
                     {shop.name.bn}
                   </h1>
                   <p className="font-grotesk text-xs uppercase tracking-[0.14em] text-white/80">
-                    {shop.name.en}
-                    {shop.pickupPoint ? ` · ${shop.pickupPoint.split(',').pop()?.trim()}` : ''}
+                    {subtitle}
                   </p>
                 </div>
               </>
@@ -192,8 +198,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
                   className="font-grotesk text-xs uppercase tracking-[0.14em]"
                   style={{ color: palette.headerSubText }}
                 >
-                  {shop.name.en}
-                  {shop.pickupPoint ? ` · ${shop.pickupPoint.split(',').pop()?.trim()}` : ''}
+                  {subtitle}
                 </p>
               </div>
             </div>
@@ -220,15 +225,14 @@ export default async function ShopPage({ params, searchParams }: Props) {
               </Link>
               <Link
                 href={`/s/${shop.slug}/orders`}
-                aria-label={S.myOrders}
-                title={S.myOrders}
-                className="flex items-center justify-center rounded-xl px-3 py-2.5"
+                className="flex items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold"
                 style={{
                   border: `1px solid ${palette.outlineBtnBorder}`,
                   color: palette.outlineBtnText,
                 }}
               >
                 <UserIcon size={16} stroke={palette.outlineBtnText} />
+                <span className="hidden sm:inline">{S.myOrders}</span>
               </Link>
             </div>
           </>
@@ -255,11 +259,10 @@ export default async function ShopPage({ params, searchParams }: Props) {
           </Link>
           <Link
             href={`/s/${shop.slug}/orders`}
-            aria-label={S.myOrders}
-            title={S.myOrders}
-            className="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-700"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700"
           >
             <UserIcon size={16} stroke="#334155" />
+            <span className="hidden sm:inline">{S.myOrders}</span>
           </Link>
         </div>
       )}
@@ -269,39 +272,27 @@ export default async function ShopPage({ params, searchParams }: Props) {
           {promo.image ? (
             /* Promo artwork is designed as a whole: never crop it, never
                cover it. The caption sits underneath if the seller wrote one. */
-            <div
-              className="overflow-hidden rounded-2xl shadow-sm"
-              style={{ background: accent }}
-            >
-              {/* object-contain + a height cap: the whole artwork is always
-                  visible, and a tall image can never swallow the screen. */}
+            <div className="overflow-hidden rounded-2xl shadow-sm">
+              {/* The seller's artwork already carries the offer text, so it is
+                  shown alone — repeating it underneath looked like a bug. The
+                  text still serves as the alt description. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={promo.image}
                 alt={promo.text ?? 'Offer'}
-                className="mx-auto block max-h-60 w-full object-contain"
+                className="block max-h-72 w-full object-cover"
               />
-              {(promo.text || promo.endsAt) && (
+              {promo.endsAt && (
                 <div
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5"
+                  className="flex items-center justify-center px-4 py-2"
                   style={{ background: accent, color: accentText }}
                 >
-                  {promo.text && (
-                    <p className="flex items-center gap-2.5 text-sm font-bold leading-5">
-                      <GiftIcon size={16} stroke={accentText} strokeWidth={2.2} className="flex-none" />
-                      {promo.text}
-                    </p>
-                  )}
-                  {promo.endsAt && (
-                    <span className="ml-auto">
-                      <Countdown
-                        endsAt={promo.endsAt}
-                        lang={lang}
-                        label={S.endsIn}
-                        color={accentText}
-                      />
-                    </span>
-                  )}
+                  <Countdown
+                    endsAt={promo.endsAt}
+                    lang={lang}
+                    label={S.endsIn}
+                    color={accentText}
+                  />
                 </div>
               )}
             </div>

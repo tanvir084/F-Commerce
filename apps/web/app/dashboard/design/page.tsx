@@ -17,6 +17,7 @@ import {
 interface ShopMe {
   slug: string;
   theme: ShopTheme;
+  tagline: string | null;
   bannerImage: string | null;
   notice: { text: string; tone: NoticeTone; active: boolean } | null;
 }
@@ -40,6 +41,7 @@ export default function StorefrontDesignPage() {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [tagline, setTagline] = useState('');
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState({
     text: '',
@@ -53,6 +55,7 @@ export default function StorefrontDesignPage() {
         setSlug(s.slug);
         setTheme(normalizeTheme(s.theme));
         setBanner(s.bannerImage ?? null);
+        setTagline(s.tagline ?? '');
         if (s.notice) setNotice(s.notice);
       })
       .catch(() => setError(t('Could not load your shop')));
@@ -122,7 +125,10 @@ export default function StorefrontDesignPage() {
     setError(null);
     setBusy(true);
     try {
-      await api('/shops/me', { method: 'PATCH', body: { theme } });
+      await api('/shops/me', {
+        method: 'PATCH',
+        body: { theme, tagline: tagline.trim() },
+      });
       if (slug) await revalidateStorefront(slug); // buyers see it immediately
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -187,6 +193,21 @@ export default function StorefrontDesignPage() {
       <div className="flex gap-6">
         {/* Controls */}
         <div className="flex w-[430px] flex-none flex-col gap-3.5">
+          {/* Shop identity */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-4.5 shadow-sm">
+            <p className={cardTitle}>{t('Shop tagline')}</p>
+            <input
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              maxLength={80}
+              placeholder={t('e.g. Router · Mini PC · SSD — or whatever you sell')}
+              className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+            <p className="mt-1.5 text-[11px] text-slate-400">
+              {t('Shown under your shop name on the storefront.')}
+            </p>
+          </section>
+
           {/* Shop banner */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4.5 shadow-sm">
             <p className={cardTitle}>{t('Shop banner')}</p>

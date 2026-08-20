@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { copyText } from '@/lib/format';
 import { storefrontStrings } from '@/lib/storefront-i18n';
 import type { ThemeLang } from '@/lib/theme';
@@ -24,8 +24,14 @@ export function ShareButtons({
 }) {
   const S = storefrontStrings(lang);
   const [copied, setCopied] = useState(false);
+  // The absolute URL only exists in the browser. Reading window during render
+  // makes the server and client markup disagree (a hydration error), so the
+  // origin is filled in after mount instead.
+  const [origin, setOrigin] = useState('');
 
-  const url = typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  const url = `${origin}${path}`;
   const message = `${text}\n${url}`;
 
   const targets = [

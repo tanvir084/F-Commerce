@@ -9,6 +9,7 @@ export interface CreateShopInput {
   name: { bn: string; en: string };
   slug: string;
   contactPhone: string;
+  tagline?: string;
   pickupPoint?: string;
   courierFees?: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
   pickupDiscountRules?: string;

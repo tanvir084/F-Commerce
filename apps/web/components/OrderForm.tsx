@@ -66,6 +66,7 @@ export function OrderForm({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<OrderResult | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [dismissedAccount, setDismissedAccount] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState<{ code: string; discountPoisha: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
@@ -258,13 +259,29 @@ export function OrderForm({
           </div>
         )}
 
-        {!signedIn && (
-          <p className="mt-4 border-t border-green-200 pt-3 text-[13px] text-green-900">
-            {S.savedForNextTime}{' '}
-            <Link href={`/s/${shopSlug}/account`} className="font-bold underline">
-              {S.createAccount}
-            </Link>
-          </p>
+        {!signedIn && !dismissedAccount && (
+          <div className="mt-4 rounded-xl border border-green-200 bg-white px-4 py-4">
+            <p className="text-[13px] font-bold text-slate-800">{S.trackOrdersTitle}</p>
+            <p className="mt-1 text-[12px] leading-4 text-slate-500">
+              {S.trackOrdersBody}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Link
+                href={`/s/${shopSlug}/account`}
+                className="flex-1 rounded-xl px-3 py-2.5 text-center text-[13px] font-bold"
+                style={{ background: accent, color: accentText }}
+              >
+                {S.createAccount}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setDismissedAccount(true)}
+                className="rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] font-semibold text-slate-500"
+              >
+                {S.notNow}
+              </button>
+            </div>
+          </div>
         )}
         {signedIn && (
           <Link
