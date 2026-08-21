@@ -234,7 +234,7 @@ export default function StorefrontDesignPage() {
               <label className="mt-2.5 flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-500">
                 <PlusIcon size={20} />
                 <span className="text-xs font-medium">
-                  {uploading ? t('Uploading…') : t('Upload banner (JPEG/PNG, max 5 MB)')}
+                  {uploading ? t('Uploading…') : t('Upload banner — 1200×400 works best')}
                 </span>
                 <input
                   type="file"

@@ -352,7 +352,7 @@ const BN: Record<string, string> = {
   'Show shop name on the banner': 'Banner-এর উপর দোকানের নাম দেখান',
   'A cover image is far more eye-catching than a plain header.':
     'সাধারণ header-এর চেয়ে banner ছবি অনেক বেশি চোখে পড়ে।',
-  'Upload banner (JPEG/PNG, max 5 MB)': 'Banner upload করুন (JPEG/PNG, সর্বোচ্চ ৫ MB)',
+  'Upload banner — 1200×400 works best': 'Banner upload করুন — ১২০০×৪০০ হলে সবচেয়ে ভালো',
   'Uploading…': 'Upload হচ্ছে…',
   Remove: 'সরান',
   'Storefront notice': 'দোকানের নোটিশ',

@@ -538,6 +538,7 @@ export default function DiscountsPage() {
               <label className="flex h-14 w-24 flex-none cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-slate-300 text-[10px] font-medium text-slate-400 hover:border-blue-400 hover:text-blue-500">
                 <PlusIcon size={14} />
                 {t('Promo image')}
+                <span className="text-[9px] font-normal">1200×300</span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"

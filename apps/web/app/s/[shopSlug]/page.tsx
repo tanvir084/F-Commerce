@@ -277,10 +277,14 @@ export default async function ShopPage({ params, searchParams }: Props) {
                   shown alone — repeating it underneath looked like a bug. The
                   text still serves as the alt description. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* A fixed wide ratio keeps the promo a ribbon rather than a
+                  wall: it scales with the viewport and never pushes the
+                  products below the fold. Sellers are told to upload 4:1
+                  artwork so nothing important lands in the crop. */}
               <img
                 src={promo.image}
                 alt={promo.text ?? 'Offer'}
-                className="block max-h-72 w-full object-cover"
+                className="block aspect-[4/1] w-full object-cover object-center"
               />
               {promo.endsAt && (
                 <div
