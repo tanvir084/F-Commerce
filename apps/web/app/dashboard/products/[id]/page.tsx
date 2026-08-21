@@ -8,12 +8,14 @@ import { api, ApiError } from '@/lib/api';
 import { ProductForm, ProductFormValues } from '@/components/ProductForm';
 import { ImagesPanel } from '@/components/ImagesPanel';
 import { UnitsPanel } from '@/components/UnitsPanel';
+import { useFeatures } from '@/lib/shop-features';
 import type { ProductDetail } from '@/lib/types';
 
 export default function EditProductPage() {
   const { t } = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const features = useFeatures();
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -86,7 +88,7 @@ export default function EditProductPage() {
         onChange={(updated) => setProduct({ ...product, ...updated })}
       />
 
-      {product.condition === 'pre-owned' && (
+      {features.usedUnits && product.condition === 'pre-owned' && (
         <UnitsPanel
           productId={product.id}
           productName={product.name}

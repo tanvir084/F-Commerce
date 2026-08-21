@@ -24,6 +24,19 @@ describe('buildProductChunk', () => {
     expect(chunk.text).toContain('Pickup discount');
   });
 
+  it('leaves warranty and condition out for a shop that does not use them', () => {
+    // A clothing brand: indexing "no warranty" would invite the assistant to
+    // discuss a concept the shop has nothing to say about.
+    const chunk = buildProductChunk(
+      { ...baseProduct, warrantyMonths: 0, warrantyNotes: undefined },
+      { warranty: false, condition: false },
+    );
+    expect(chunk.text).not.toContain('Warranty');
+    expect(chunk.text).not.toContain('ওয়ারেন্টি');
+    expect(chunk.text).not.toContain('Condition');
+    expect(chunk.text).toContain('দাম');
+  });
+
   it('mixes Bengali and English keywords for the category and condition', () => {
     const chunk = buildProductChunk(baseProduct);
     expect(chunk.text).toContain('রাউটার'); // category keyword

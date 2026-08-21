@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useT } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import { formatTaka, formatWarranty } from '@/lib/format';
+import { useFeatures } from '@/lib/shop-features';
 import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 import type { Product, ProductCondition } from '@/lib/types';
 
@@ -12,6 +13,7 @@ export default function ProductsPage() {
   const { t } = useT();
   const [products, setProducts] = useState<Product[] | null>(null);
   const [search, setSearch] = useState('');
+  const features = useFeatures();
   const [condition, setCondition] = useState<'' | ProductCondition>('');
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState<'newest' | 'price-asc' | 'price-desc' | 'name' | 'stock'>('newest');
@@ -101,15 +103,17 @@ export default function ProductsPage() {
           placeholder={t('Search by name…')}
           className="w-64 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
         />
-        <select
-          value={condition}
-          onChange={(e) => setCondition(e.target.value as '' | ProductCondition)}
-          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
-        >
-          <option value="">{t('All conditions')}</option>
-          <option value="new">{t('New')}</option>
-          <option value="pre-owned">{t('Pre-owned')}</option>
-        </select>
+        {features.condition && (
+          <select
+            value={condition}
+            onChange={(e) => setCondition(e.target.value as '' | ProductCondition)}
+            className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+          >
+            <option value="">{t('All conditions')}</option>
+            <option value="new">{t('New')}</option>
+            <option value="pre-owned">{t('Pre-owned')}</option>
+          </select>
+        )}
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
@@ -171,10 +175,10 @@ export default function ProductsPage() {
               <tr>
                 <th className="px-4 py-3">Product</th>
                 <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Condition</th>
+                {features.condition && <th className="px-4 py-3">Condition</th>}
                 <th className="px-4 py-3">Price</th>
                 <th className="px-4 py-3">Stock</th>
-                <th className="px-4 py-3">Warranty</th>
+                {features.warranty && <th className="px-4 py-3">Warranty</th>}
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -204,9 +208,11 @@ export default function ProductsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-gray-600">{product.category}</td>
-                  <td className="px-4 py-3">
-                    <ConditionBadge condition={product.condition} />
-                  </td>
+                  {features.condition && (
+                    <td className="px-4 py-3">
+                      <ConditionBadge condition={product.condition} />
+                    </td>
+                  )}
                   <td className="font-baloo px-4 py-3 text-[15px] font-bold">
                     {formatTaka(product.pricePoisha)}
                   </td>
@@ -224,11 +230,13 @@ export default function ProductsPage() {
                       {product.stock}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-gray-600">
-                    {product.warrantyMonths > 0
-                      ? formatWarranty(product.warrantyMonths, product.warrantyUnit ?? 'months')
-                      : '—'}
-                  </td>
+                  {features.warranty && (
+                    <td className="px-4 py-3 text-gray-600">
+                      {product.warrantyMonths > 0
+                        ? formatWarranty(product.warrantyMonths, product.warrantyUnit ?? 'months')
+                        : '—'}
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/dashboard/products/${product.id}`}

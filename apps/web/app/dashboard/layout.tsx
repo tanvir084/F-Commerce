@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { api, getToken, clearToken } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShopEvents } from '@/lib/use-shop-events';
+import { ShopFeaturesProvider } from '@/lib/shop-features';
+import { ShopFeatures } from '@/lib/public-api';
 import {
   BagIcon,
   ChartIcon,
@@ -19,6 +21,7 @@ import {
   PackageIcon,
   PaletteIcon,
   PercentIcon,
+  PhoneIcon,
   QrIcon,
   PenIcon,
   BrushIcon,
@@ -43,6 +46,7 @@ const GROUPS: Array<{
     title: 'Selling',
     links: [
       { href: '/dashboard/orders', label: 'Orders', Icon: BagIcon },
+      { href: '/dashboard/follow-ups', label: 'Follow-ups', Icon: PhoneIcon },
       { href: '/dashboard/discounts', label: 'Discounts', Icon: PercentIcon },
       { href: '/dashboard/coupons', label: 'Coupons', Icon: GiftIcon },
       { href: '/dashboard/reports', label: 'Sales report', Icon: TrendIcon },
@@ -83,6 +87,7 @@ const ADMIN_GROUP = {
 interface ShopChip {
   name: { bn: string; en: string };
   slug: string;
+  features?: ShopFeatures;
 }
 
 interface PlanChip {
@@ -101,6 +106,7 @@ export default function DashboardLayout({
   const [ready, setReady] = useState(false);
   const [shop, setShop] = useState<ShopChip | null>(null);
   const [requestCount, setRequestCount] = useState(0);
+  const [followUpCount, setFollowUpCount] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [role, setRole] = useState<string>('owner');
   const [plan, setPlan] = useState<PlanChip | null>(null);
@@ -125,6 +131,17 @@ export default function DashboardLayout({
     if (!getToken()) return;
     api<unknown[]>('/orders?status=requested')
       .then((list) => setRequestCount(list.length))
+      .catch(() => {});
+
+    // Buyers waiting on a call: abandoned checkouts plus anyone whose
+    // sold-out product is back. Both are only useful if the seller sees them.
+    Promise.all([
+      api<unknown[]>('/abandoned').catch(() => []),
+      api<Array<{ ready: boolean }>>('/stock-alerts').catch(() => []),
+    ])
+      .then(([abandoned, alerts]) =>
+        setFollowUpCount(abandoned.length + alerts.filter((a) => a.ready).length),
+      )
       .catch(() => {});
   }, []);
 
@@ -206,6 +223,11 @@ export default function DashboardLayout({
                   {href === '/dashboard/orders' && requestCount > 0 && (
                     <span className="ml-auto rounded-full bg-violet-500 px-2 py-0.5 text-[11px] font-bold text-white">
                       {requestCount}
+                    </span>
+                  )}
+                  {href === '/dashboard/follow-ups' && followUpCount > 0 && (
+                    <span className="ml-auto rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                      {followUpCount}
                     </span>
                   )}
                 </Link>
@@ -316,7 +338,12 @@ export default function DashboardLayout({
           </div>
         )}
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          {/* Pages read the shop's feature switches from here. */}
+          <ShopFeaturesProvider features={shop?.features ?? null}>
+            {children}
+          </ShopFeaturesProvider>
+        </main>
       </div>
     </div>
   );

@@ -19,6 +19,8 @@ import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PlanService } from '../billing/plan.service';
 import { ProductRepository } from '../database/repositories/product.repository';
+import { ShopRepository } from '../database/repositories/shop.repository';
+import { resolveFeatures } from '../shop/features.util';
 import { StyleProfileRepository } from '../database/repositories/style-profile.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { computeSale } from '../discounts/pricing.util';
@@ -53,6 +55,7 @@ export class ListingController {
     private readonly products: ProductRepository,
     private readonly styleProfiles: StyleProfileRepository,
     private readonly discounts: DiscountRepository,
+    private readonly shops: ShopRepository,
     private readonly plans: PlanService,
   ) {}
 
@@ -128,6 +131,7 @@ export class ListingController {
 
     try {
       const campaigns = await this.discounts.findActive(user.shopId);
+      const shop = await this.shops.findById(user.shopId);
       const sale = computeSale(product, campaigns);
       const stream = this.engine.generateListing(
         product.toObject() as unknown as ProductLike,
@@ -136,6 +140,8 @@ export class ListingController {
           feedback: dto.feedback,
           previous: dto.previous,
           salePricePoisha: sale?.salePricePoisha,
+          // Never write about warranty or condition for a shop without them.
+          features: shop ? resolveFeatures(shop) : undefined,
         },
       );
       for await (const delta of stream) send({ delta });

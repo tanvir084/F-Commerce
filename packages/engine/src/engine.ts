@@ -19,7 +19,13 @@ import {
   ListingOptions,
   StyleProfileInput,
 } from './listing';
-import { buildPolicyChunk, buildProductChunk, PolicyLike, ProductLike } from './chunking';
+import {
+  buildPolicyChunk,
+  buildProductChunk,
+  PolicyLike,
+  ProductLike,
+  ShopFeaturesLike,
+} from './chunking';
 
 const CHUNKS_COLLECTION = 'chunks';
 const VECTOR_INDEX = 'chunks_vector';
@@ -135,13 +141,16 @@ export class Engine {
       policyFilter._id = { $in: only };
     }
 
-    const [products, policies] = await Promise.all([
+    const [products, policies, shop] = await Promise.all([
       this.db.collection('products').find(productFilter).toArray(),
       this.db.collection('policies').find(policyFilter).toArray(),
+      this.db.collection('shops').findOne({ _id: shopId }),
     ]);
+    // Concepts this shop does not use must not reach the index at all.
+    const features = (shop?.features ?? {}) as ShopFeaturesLike;
 
     const sources: ChunkSource[] = [
-      ...products.map((p) => buildProductChunk(p as unknown as ProductLike)),
+      ...products.map((p) => buildProductChunk(p as unknown as ProductLike, features)),
       ...policies.map((p) => buildPolicyChunk(p as unknown as PolicyLike)),
     ];
 

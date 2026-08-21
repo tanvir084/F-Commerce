@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { formatDate, formatTaka, takaInputToPoisha, toInt } from '@/lib/format';
@@ -24,28 +25,6 @@ interface Coupon {
   usageLimitPerPhone: number;
   usedCount: number;
   running: boolean;
-}
-
-interface Abandoned {
-  id: string;
-  productId: string;
-  productName: string;
-  pricePoisha: number;
-  inStock: boolean;
-  phone: string;
-  name: string | null;
-  qty: number;
-  startedAt: string;
-}
-
-interface StockAlert {
-  id: string;
-  productId: string;
-  productName: string;
-  ready: boolean;
-  phone: string;
-  name: string | null;
-  createdAt: string;
 }
 
 const field =
@@ -72,8 +51,6 @@ const emptyForm = {
 export default function CouponsPage() {
   const { t } = useT();
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
-  const [alerts, setAlerts] = useState<StockAlert[] | null>(null);
-  const [abandoned, setAbandoned] = useState<Abandoned[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
@@ -83,14 +60,7 @@ export default function CouponsPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const [c, a, ab] = await Promise.all([
-        api<Coupon[]>('/coupons'),
-        api<StockAlert[]>('/stock-alerts'),
-        api<Abandoned[]>('/abandoned'),
-      ]);
-      setCoupons(c);
-      setAlerts(a);
-      setAbandoned(ab);
+      setCoupons(await api<Coupon[]>('/coupons'));
     } catch (err) {
       setError(err instanceof ApiError ? t(err.message) : t('Could not load'));
     }
@@ -149,24 +119,6 @@ export default function CouponsPage() {
     if (!confirm(`${t('Delete this coupon?')} — ${c.code}`)) return;
     try {
       await api(`/coupons/${c.id}`, { method: 'DELETE' });
-      refresh();
-    } catch (err) {
-      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
-    }
-  }
-
-  async function markAbandonedHandled(id: string) {
-    try {
-      await api(`/abandoned/${id}/handled`, { method: 'POST' });
-      refresh();
-    } catch (err) {
-      setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
-    }
-  }
-
-  async function markNotified(id: string) {
-    try {
-      await api(`/stock-alerts/${id}/notified`, { method: 'POST' });
       refresh();
     } catch (err) {
       setError(err instanceof ApiError ? t(err.message) : t('Could not save'));
@@ -420,97 +372,6 @@ export default function CouponsPage() {
         )}
       </div>
 
-      {/* Abandoned checkouts */}
-      <section className="mt-8">
-        <h2 className="font-grotesk text-lg font-bold">{t('Almost ordered')}</h2>
-        <p className="mt-0.5 mb-3 text-sm text-slate-500">
-          {t('Buyers who filled the order form but did not finish — one phone call often closes these.')}
-        </p>
-        {abandoned === null ? (
-          <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            {t('Loading…')}
-          </p>
-        ) : abandoned.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            {t('Nobody left mid-order')}
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {abandoned.map((row) => (
-              <li
-                key={row.id}
-                className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-white p-3.5 text-sm shadow-sm"
-              >
-                <span className="font-medium">{row.productName}</span>
-                <span className="text-slate-500">×{row.qty}</span>
-                <span className="font-baloo font-semibold">{formatTaka(row.pricePoisha)}</span>
-                <a href={`tel:${row.phone}`} className="font-medium text-blue-600">
-                  {row.phone}
-                </a>
-                {row.name && <span className="text-slate-500">{row.name}</span>}
-                {!row.inStock && (
-                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
-                    {t('Out of stock')}
-                  </span>
-                )}
-                <span className="text-xs text-slate-400">{formatDate(row.startedAt)}</span>
-                <button
-                  onClick={() => markAbandonedHandled(row.id)}
-                  className="ml-auto rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  {t('Mark as called')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Restock requests */}
-      <section className="mt-8">
-        <h2 className="font-grotesk text-lg font-bold">{t('Restock requests')}</h2>
-        <p className="mt-0.5 mb-3 text-sm text-slate-500">
-          {t('Buyers who asked to be told when a sold-out product returns — call them when it is back.')}
-        </p>
-        {alerts === null ? (
-          <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            {t('Loading…')}
-          </p>
-        ) : alerts.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            {t('No restock requests')}
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {alerts.map((a) => (
-              <li
-                key={a.id}
-                className={`flex flex-wrap items-center gap-3 rounded-2xl border bg-white p-3.5 text-sm shadow-sm ${
-                  a.ready ? 'border-green-300 ring-1 ring-green-100' : 'border-slate-200'
-                }`}
-              >
-                <span className="font-medium">{a.productName}</span>
-                {a.ready && (
-                  <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-700">
-                    {t('Back in stock')}
-                  </span>
-                )}
-                <a href={`tel:${a.phone}`} className="font-medium text-blue-600">
-                  {a.phone}
-                </a>
-                {a.name && <span className="text-slate-500">{a.name}</span>}
-                <span className="text-xs text-slate-400">{formatDate(a.createdAt)}</span>
-                <button
-                  onClick={() => markNotified(a.id)}
-                  className="ml-auto rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  {t('Mark as told')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

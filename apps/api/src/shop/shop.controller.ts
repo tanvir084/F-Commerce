@@ -24,6 +24,7 @@ import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { DEFAULT_WARRANTY_EXCLUSIONS, ShopDocument } from '../schemas';
+import { mergeFeatures, resolveFeatures, resolveTrustBadges } from './features.util';
 import { UpdateShopDto } from './dto/update-shop.dto';
 import { normalizeTheme } from './theme.util';
 
@@ -99,9 +100,19 @@ export class ShopController {
   ) {
     // Advance-payment fields are individually optional in the DTO; store a
     // complete object so the schema shape stays predictable.
-    const { advancePayment, ...rest } = dto;
+    const { advancePayment, features, ...rest } = dto;
     const shop = await this.shops.updateById(user.shopId, {
       ...rest,
+      // Feature flags are individually optional in the DTO; merge over the
+      // stored set so toggling one never resets the others.
+      ...(features !== undefined
+        ? {
+            features: mergeFeatures(
+              resolveFeatures(await this.requireShop(user.shopId)),
+              features,
+            ),
+          }
+        : {}),
       ...(advancePayment !== undefined
         ? {
             advancePayment: advancePayment
@@ -188,6 +199,12 @@ export class ShopController {
     }
   }
 
+  private async requireShop(shopId: string): Promise<ShopDocument> {
+    const shop = await this.shops.findById(shopId);
+    if (!shop) throw new NotFoundException('Shop not found');
+    return shop;
+  }
+
   private view(shop: ShopDocument) {
     return {
       id: shop._id.toString(),
@@ -209,6 +226,8 @@ export class ShopController {
       notice: shop.notice ?? null,
       advancePayment: shop.advancePayment ?? null,
       facebookPixelId: shop.facebookPixelId ?? null,
+      features: resolveFeatures(shop),
+      trustBadges: resolveTrustBadges(shop),
       steadfastConnected: !!shop.steadfast?.apiKey,
       pathaoConnected: !!shop.pathao?.clientId,
       theme: normalizeTheme(shop.theme),

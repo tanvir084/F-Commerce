@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { api, ApiError } from '@/lib/api';
+import { useFeatures } from '@/lib/shop-features';
 
 interface HookStyle {
   category: string;
@@ -26,6 +27,7 @@ const hint = 'mt-1 block text-xs text-gray-500';
 
 export default function StyleProfilePage() {
   const { t } = useT();
+  const features = useFeatures();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [forbidden, setForbidden] = useState('');
   const [english, setEnglish] = useState('');
@@ -159,16 +161,18 @@ export default function StyleProfilePage() {
           />
         </label>
 
-        <label className="block">
-          <span className={label}>Used-item disclosure</span>
-          <textarea
-            rows={2}
-            value={profile.usedDisclosure ?? ''}
-            onChange={(e) => setProfile({ ...profile, usedDisclosure: e.target.value })}
-            placeholder="e.g. Used হলে সেটা স্পষ্ট লিখবে + shop warranty উল্লেখ করবে"
-            className={field}
-          />
-        </label>
+        {features.condition && (
+          <label className="block">
+            <span className={label}>Used-item disclosure</span>
+            <textarea
+              rows={2}
+              value={profile.usedDisclosure ?? ''}
+              onChange={(e) => setProfile({ ...profile, usedDisclosure: e.target.value })}
+              placeholder="e.g. Used হলে সেটা স্পষ্ট লিখবে + shop warranty উল্লেখ করবে"
+              className={field}
+            />
+          </label>
+        )}
 
         <div>
           <div className="mb-2 flex items-center justify-between">

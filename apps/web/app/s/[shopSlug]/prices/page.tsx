@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getShopPage } from '@/lib/public-api';
+import { ALL_FEATURES_ON, getShopPage } from '@/lib/public-api';
 import { normalizeTheme } from '@/lib/theme';
 import { storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import { ListIcon } from '@/components/icons';
@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PriceListPage({ params }: Props) {
   const { shopSlug } = await params;
   const { shop, products } = await getShopPage(shopSlug);
+  const showCondition = (shop.features ?? ALL_FEATURES_ON).condition;
   const lang = normalizeTheme(shop.theme).lang;
   const S = storefrontStrings(lang);
 
@@ -64,7 +65,7 @@ export default async function PriceListPage({ params }: Props) {
               <li key={product.id} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
                 <span>
                   {product.name}
-                  {product.condition === 'pre-owned' && (
+                  {showCondition && product.condition === 'pre-owned' && (
                     <span className="ml-1 text-xs text-amber-600">{S.usedTag}</span>
                   )}
                   {!product.inStock && (

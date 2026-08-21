@@ -33,6 +33,7 @@ interface ShopLike {
   slug: string;
   contactPhone: string;
   pickupPoint: string | null;
+  features?: { warranty: boolean };
 }
 
 /** schema.org/Product with an Offer, and a rating when one exists. */
@@ -77,7 +78,7 @@ export function productJsonLd(
           },
         }
       : {}),
-    ...(product.warrantyMonths > 0
+    ...(shop.features?.warranty !== false && product.warrantyMonths > 0
       ? {
           additionalProperty: {
             '@type': 'PropertyValue',

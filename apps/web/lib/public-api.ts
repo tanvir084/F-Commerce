@@ -1,3 +1,23 @@
+/** Which domain concepts a shop uses; a clothing brand turns warranty off. */
+export interface ShopFeatures {
+  warranty: boolean;
+  usedUnits: boolean;
+  condition: boolean;
+}
+
+export const ALL_FEATURES_ON: ShopFeatures = {
+  warranty: true,
+  usedUnits: true,
+  condition: true,
+};
+
+export type TrustBadgeIcon = 'shield' | 'truck' | 'qr' | 'gift' | 'check';
+
+export interface TrustBadge {
+  icon: TrustBadgeIcon;
+  text: string;
+}
+
 import { notFound } from 'next/navigation';
 import type { ShopTheme } from './theme';
 
@@ -22,6 +42,8 @@ export interface PublicShopPage {
     notice?: { text: string; tone: 'info' | 'success' | 'warning' } | null;
     otpLoginEnabled?: boolean;
     facebookPixelId?: string | null;
+    features?: ShopFeatures;
+    trustBadges?: TrustBadge[];
     pushPublicKey?: string | null;
     advancePayment?: {
       bkash: string | null;
@@ -66,7 +88,12 @@ export interface PublicVerification {
     warrantyMonths: number;
     warrantyNotes: string | null;
   };
-  shop: { name: { bn: string; en: string }; slug: string; contactPhone: string };
+  shop: {
+    name: { bn: string; en: string };
+    slug: string;
+    contactPhone: string;
+    features?: ShopFeatures;
+  };
   warrantyExclusions?: string[];
 }
 

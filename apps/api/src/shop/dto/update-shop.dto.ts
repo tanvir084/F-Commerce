@@ -12,8 +12,10 @@ import {
   Matches,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { TRUST_BADGE_ICONS, TrustBadgeIcon } from '../../schemas';
 import { ThemeDto } from './theme.dto';
 
 class ShopNameDto {
@@ -88,6 +90,30 @@ class AdvancePaymentDto {
   instructions?: string;
 }
 
+class FeaturesDto {
+  @IsOptional()
+  @IsBoolean()
+  warranty?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  usedUnits?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  condition?: boolean;
+}
+
+class TrustBadgeDto {
+  @IsIn(TRUST_BADGE_ICONS)
+  icon: TrustBadgeIcon;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  text: string;
+}
+
 class CourierFeesDto {
   /** Integer poisha — ৳80 is sent as 8000. */
   @IsInt()
@@ -142,6 +168,21 @@ export class UpdateShopDto {
   @IsOptional()
   @Matches(/^\d{0,20}$/, { message: 'Pixel id must be digits only' })
   facebookPixelId?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FeaturesDto)
+  features?: FeaturesDto;
+
+  /** [] shows no badges at all; null goes back to the feature-based defaults. */
+  @IsOptional()
+  @ValidateIf((o: UpdateShopDto) => o.trustBadges !== null)
+  @IsArray()
+  @ArrayMaxSize(4)
+  @ValidateNested({ each: true })
+  @Type(() => TrustBadgeDto)
+  trustBadges?: TrustBadgeDto[] | null;
 
   /** null turns advance payment off. */
   @IsOptional()

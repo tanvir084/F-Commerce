@@ -35,6 +35,16 @@ export interface ProductLike {
   specs: Array<{ label: string; value: string }>;
 }
 
+/**
+ * Which domain concepts the shop uses. A shop with warranty off should never
+ * have "no warranty" indexed — the assistant would then answer questions the
+ * shop does not deal in.
+ */
+export interface ShopFeaturesLike {
+  warranty?: boolean;
+  condition?: boolean;
+}
+
 export interface PolicyLike {
   _id: unknown;
   shopId: unknown;
@@ -42,7 +52,12 @@ export interface PolicyLike {
   body: string;
 }
 
-export function buildProductChunk(product: ProductLike): ChunkSource {
+export function buildProductChunk(
+  product: ProductLike,
+  features: ShopFeaturesLike = {},
+): ChunkSource {
+  const hasWarranty = features.warranty !== false;
+  const hasCondition = features.condition !== false;
   const taka = product.pricePoisha / 100;
   const conditionLine =
     product.condition === 'new'
@@ -55,14 +70,16 @@ export function buildProductChunk(product: ProductLike): ChunkSource {
   const lines = [
     product.name,
     `Category: ${product.category} ${categoryBn}`.trim(),
-    `Condition: ${conditionLine}`,
+    hasCondition ? `Condition: ${conditionLine}` : '',
     `দাম Price: ৳${taka} taka (${product.pricePoisha} poisha)`,
     `Stock: ${stockLine}`,
-    product.warrantyMonths > 0
-      ? `Warranty ওয়ারেন্টি: ${product.warrantyMonths} months মাস${
-          product.warrantyNotes ? ` — ${product.warrantyNotes}` : ''
-        }`
-      : 'Warranty ওয়ারেন্টি: নেই no warranty',
+    !hasWarranty
+      ? ''
+      : product.warrantyMonths > 0
+        ? `Warranty ওয়ারেন্টি: ${product.warrantyMonths} months মাস${
+            product.warrantyNotes ? ` — ${product.warrantyNotes}` : ''
+          }`
+        : 'Warranty ওয়ারেন্টি: নেই no warranty',
     product.pickupDiscountPoisha > 0
       ? `Pickup discount ছাড়: ৳${product.pickupDiscountPoisha / 100}`
       : '',

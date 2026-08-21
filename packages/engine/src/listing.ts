@@ -1,5 +1,5 @@
 import { formatTakaBn } from './answer';
-import { ProductLike } from './chunking';
+import { ProductLike, ShopFeaturesLike } from './chunking';
 
 /**
  * Per-shop copy rules (BUILD_PLAN Week 7). All fields optional — the
@@ -28,6 +28,8 @@ export interface ListingOptions {
   previous?: string;
   /** Active sale price (integer poisha) — the post leads with the offer. */
   salePricePoisha?: number;
+  /** Concepts the shop uses; warranty and condition are omitted when off. */
+  features?: ShopFeaturesLike;
 }
 
 /** Separates the post from the first-comment block in the streamed output. */
@@ -48,16 +50,25 @@ export function buildListingPrompt(
   );
 
   const onSale = typeof opts.salePricePoisha === 'number';
+  // A shop that does not deal in warranty or used goods must not have those
+  // words appear in its posts — not even as "নেই".
+  const hasWarranty = opts.features?.warranty !== false;
+  const hasCondition = opts.features?.condition !== false;
+  const isUsed = hasCondition && product.condition === 'pre-owned';
   const facts = [
     `Name: ${product.name}`,
     `Category: ${product.category}`,
-    `Condition: ${product.condition === 'pre-owned' ? 'pre-owned (used)' : 'new'}`,
+    hasCondition
+      ? `Condition: ${product.condition === 'pre-owned' ? 'pre-owned (used)' : 'new'}`
+      : null,
     onSale
       ? `দাম (লিখার ফরম্যাট): ${formatTakaBn(opts.salePricePoisha!)} — ছাড়ের দাম (regular দাম ${formatTakaBn(product.pricePoisha)}); post-এ offer-টা highlight করবে এবং দুটো দামই দেখাবে`
       : `দাম (লিখার ফরম্যাট): ${formatTakaBn(product.pricePoisha)}`,
-    product.warrantyMonths
-      ? `Warranty: ${product.warrantyMonths} মাস${product.warrantyNotes ? ` (${product.warrantyNotes})` : ''}`
-      : 'Warranty: নেই',
+    !hasWarranty
+      ? null
+      : product.warrantyMonths
+        ? `Warranty: ${product.warrantyMonths} মাস${product.warrantyNotes ? ` (${product.warrantyNotes})` : ''}`
+        : 'Warranty: নেই',
     product.pickupDiscountPoisha
       ? `Pickup discount: ${formatTakaBn(product.pickupDiscountPoisha)}`
       : null,
@@ -66,12 +77,14 @@ export function buildListingPrompt(
   ].filter(Boolean);
 
   const system = [
-    'তুমি একটি বাংলাদেশী Facebook electronics দোকানের post writer। নিচের PRODUCT FACTS থেকে একটি publish-ready Facebook post লিখবে।',
+    'তুমি একটি বাংলাদেশী Facebook দোকানের post writer। নিচের PRODUCT FACTS থেকে একটি publish-ready Facebook post লিখবে।',
     '',
     'কঠোর নিয়ম:',
-    '১. শুধুমাত্র PRODUCT FACTS-এর তথ্য ব্যবহার করবে — কোনো দাম, spec বা warranty বানাবে না।',
+    '১. শুধুমাত্র PRODUCT FACTS-এর তথ্য ব্যবহার করবে — কোনো দাম, spec বা তথ্য বানাবে না; FACTS-এ যা নেই তা post-এ লিখবে না।',
     '২. দাম "দাম (লিখার ফরম্যাট)"-এ যেভাবে দেওয়া আছে হুবহু সেই সংখ্যা লিখবে।',
-    '৩. FACTS-এর label বা নির্দেশের নাম (যেমন "দাম (লিখার ফরম্যাট)", "Used disclosure") post-এ কখনো লিখবে না — শুধু মানগুলো স্বাভাবিক বাক্যে ব্যবহার করবে।',
+    `৩. FACTS-এর label বা নির্দেশের নাম (যেমন "দাম (লিখার ফরম্যাট)"${
+      isUsed ? ', "Used disclosure"' : ''
+    }) post-এ কখনো লিখবে না — শুধু মানগুলো স্বাভাবিক বাক্যে ব্যবহার করবে।`,
     '৪. পোস্ট বাংলায়, কিন্তু technical term English-এ' +
       (style.englishTerms?.length ? ` (অবশ্যই English-এ: ${style.englishTerms.join(', ')})` : '') +
       '।',
@@ -89,10 +102,10 @@ export function buildListingPrompt(
         : '- ছোট এক লাইনের hook (ঐচ্ছিক)',
     '- ✅ দিয়ে প্রতিটি spec আলাদা লাইনে',
     '- "উপযুক্ত:" লাইন — কার জন্য product-টা ভালো',
-    '- দাম ও warranty/box লাইন',
-    ...(product.condition === 'pre-owned' && style.usedDisclosure
+    hasWarranty ? '- দাম ও warranty/box লাইন' : '- দামের লাইন',
+    ...(isUsed && style.usedDisclosure
       ? [`- Used disclosure (অবশ্যই): ${style.usedDisclosure}`]
-      : product.condition === 'pre-owned'
+      : isUsed
         ? ['- Used item — condition পরিষ্কারভাবে উল্লেখ করবে']
         : []),
     ...(style.footerTemplate
@@ -104,11 +117,15 @@ export function buildListingPrompt(
     'তারপর first-comment লিখবে: প্রথম লাইন "Key Specifications", তারপর প্রতিটি spec এক লাইনে এই ফরম্যাটে (উদাহরণ):',
     'CPU: Intel Core i5-6500T',
     'RAM: 8GB DDR4',
-    'পুরো comment plain English-এ — কোনো emoji, বাংলা, "Label"/"Value" শব্দ বা বিক্রির ভাষা নয়। Price ও warranty-ও এভাবে এক লাইনে দিবে।',
+    hasWarranty
+      ? 'পুরো comment plain English-এ — কোনো emoji, বাংলা, "Label"/"Value" শব্দ বা বিক্রির ভাষা নয়। Price ও warranty-ও এভাবে এক লাইনে দিবে।'
+      : 'পুরো comment plain English-এ — কোনো emoji, বাংলা, "Label"/"Value" শব্দ বা বিক্রির ভাষা নয়। Price-ও এভাবে এক লাইনে দিবে।',
     '',
     'PRODUCT FACTS:',
     ...facts,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const user = opts.feedback
     ? [

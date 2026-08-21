@@ -42,6 +42,16 @@ describe('buildListingPrompt', () => {
     expect(system).toContain('Warranty: 3 মাস (Shop warranty)');
   });
 
+  it('never mentions warranty or condition when the shop has neither', () => {
+    const plain = buildListingPrompt(product, style, {
+      features: { warranty: false, condition: false },
+    });
+    expect(plain.system).not.toContain('Warranty');
+    expect(plain.system).not.toContain('Condition:');
+    expect(plain.system).not.toContain('Used disclosure');
+    expect(plain.system).toContain('৳১৬,৫০০');
+  });
+
   it('carries every style rule', () => {
     expect(system).toContain('অসাধারণ, সেরা');
     expect(system).toContain('RAM, SSD');

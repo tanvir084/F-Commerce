@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { api, ApiError, revalidateStorefront } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha } from '@/lib/format';
+import { ShopProfilePanel } from '@/components/ShopProfilePanel';
+import { ALL_FEATURES_ON, ShopFeatures, TrustBadge } from '@/lib/public-api';
+import { useFeatures } from '@/lib/shop-features';
 
 interface BlockedBuyer {
   id: string;
@@ -27,6 +30,8 @@ interface ShopSettings {
   facebookPixelId: string | null;
   steadfastConnected: boolean;
   pathaoConnected: boolean;
+  features?: ShopFeatures;
+  trustBadges?: TrustBadge[];
 }
 
 const field =
@@ -35,6 +40,7 @@ const label = 'mb-1 block text-sm font-medium';
 
 export default function SettingsPage() {
   const { t } = useT();
+  const features = useFeatures();
   const [shop, setShop] = useState<ShopSettings | null>(null);
   const [insideFee, setInsideFee] = useState('');
   const [outsideFee, setOutsideFee] = useState('');
@@ -392,18 +398,20 @@ export default function SettingsPage() {
             </span>
           </label>
 
-          <label className="block sm:col-span-2">
-            <span className={label}>{t('Warranty void conditions')}</span>
-            <textarea
-              rows={4}
-              value={exclusions}
-              onChange={(e) => setExclusions(e.target.value)}
-              className={field}
-            />
-            <span className="mt-1 block text-xs text-gray-500">
-              {t('One rule per line — shown on every QR verification page. Clear all lines to hide the block.')}
-            </span>
-          </label>
+          {features.warranty && (
+            <label className="block sm:col-span-2">
+              <span className={label}>{t('Warranty void conditions')}</span>
+              <textarea
+                rows={4}
+                value={exclusions}
+                onChange={(e) => setExclusions(e.target.value)}
+                className={field}
+              />
+              <span className="mt-1 block text-xs text-gray-500">
+                {t('One rule per line — shown on every QR verification page. Clear all lines to hide the block.')}
+              </span>
+            </label>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -417,6 +425,12 @@ export default function SettingsPage() {
           {saved && <span className="text-sm font-medium text-green-600">{t('Saved ✓')}</span>}
         </div>
       </form>
+
+      <ShopProfilePanel
+        slug={shop.slug}
+        initialFeatures={shop.features ?? ALL_FEATURES_ON}
+        initialBadges={shop.trustBadges ?? []}
+      />
 
       {/* Courier (Steadfast) */}
       <section className="mt-6 rounded-xl border border-gray-200 bg-white p-6">

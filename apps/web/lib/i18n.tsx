@@ -170,6 +170,23 @@ const BN: Record<string, string> = {
   'Pathao rejected the credentials — check them': 'Pathao credential গুলো নেয়নি — আবার দেখুন',
   'Pick the recipient city and zone for Pathao': 'Pathao-র জন্য ক্রেতার city ও zone বাছুন',
   'Warranty void conditions': 'যেসব ক্ষেত্রে warranty প্রযোজ্য নয়',
+  'What this shop sells': 'আপনার দোকান কী বিক্রি করে',
+  'Turn off anything that does not apply to your products.':
+    'যেটা আপনার পণ্যের সাথে যায় না সেটা বন্ধ করে দিন।',
+  'New / Pre-owned': 'নতুন / ব্যবহৃত',
+  'Per-unit verification (QR)': 'প্রতি unit verification (QR)',
+  'Warranty fields on products and the warranty line buyers see. Turn off if you sell clothes, food or anything without a warranty.':
+    'Product-এ warranty ঘর ও ক্রেতার দেখা warranty লাইন। কাপড়, খাবার বা warranty ছাড়া কিছু বিক্রি করলে বন্ধ রাখুন।',
+  'Condition badges and the condition filter. Turn off if everything you sell is new.':
+    'নতুন/ব্যবহৃত badge ও filter। সব পণ্য নতুন হলে বন্ধ রাখুন।',
+  'Grading, serials and the QR verification page for individual second-hand units.':
+    'প্রতিটি second-hand unit-এর grading, serial ও QR verification পেজ।',
+  'Storefront badges': 'Storefront badge',
+  'The chips under your shop name — write your own promise, up to 4.':
+    'দোকানের নামের নিচের chip — নিজের প্রতিশ্রুতি লিখুন, সর্বোচ্চ ৪টি।',
+  'e.g. 7 day exchange': 'যেমন ৭ দিনে exchange',
+  'Add badge': 'Badge যোগ করুন',
+  'Reset badges to defaults': 'Badge গুলো ডিফল্টে ফেরান',
   Blocked: 'Blocked',
   Block: 'Block',
   Unblock: 'Unblock',
@@ -273,6 +290,11 @@ const BN: Record<string, string> = {
   'Turn on': 'চালু করুন',
   'Show a countdown on the storefront (flash sale)':
     'Storefront-এ countdown দেখান (flash sale)',
+  'Follow-ups': 'ফলো-আপ',
+  'Buyers worth a phone call today — one call closes more of these than any message.':
+    'আজ যাঁদের call করা দরকার — message-এর চেয়ে একটি ফোন কলেই বেশি order হয়।',
+  'Looking for buyers to call?': 'কাকে call করবেন খুঁজছেন?',
+  ready: 'তৈরি',
   'Almost ordered': 'প্রায় order করেছিলেন',
   'Buyers who filled the order form but did not finish — one phone call often closes these.':
     'যাঁরা order form পূরণ করেও শেষ করেননি — একটি ফোন কলেই অনেক সময় order হয়ে যায়।',

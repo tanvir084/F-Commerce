@@ -248,6 +248,17 @@ stays OPTIONAL (guest checkout is never removed).
   - Reviews only from phones that actually ordered
   - bKash/Nagad advance-payment link on order confirmation
   - Buy-price field → real profit reports (not just revenue)
+- [x] **G. Any-shop feature switches** (added 2026-08-22, after dogfooding
+  feedback that a clothing brand has no warranty)
+  - Per-shop switches for warranty, new/pre-owned condition and per-unit QR
+    verification; defaults stay on so electronics shops are unchanged
+  - Every surface follows: storefront, product page, price list, OG card,
+    schema.org, QR verification page, dashboard forms and tables
+  - Seller-written storefront trust badges (icon + text, up to 4) replacing the
+    hardcoded "Verified used units / QR warranty" strip
+  - Engine follows too: chunks and generated posts never mention a concept the
+    shop has switched off
+
 - [ ] Later: referral codes, POS with camera barcode, label printing, staff
   roles, ownership-transfer certificate for resold used units, AI photo cleanup,
   interactive QR-warranty chip

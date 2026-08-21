@@ -15,6 +15,7 @@ import { OrdersService } from '../orders/orders.service';
 import { BlocklistService } from '../orders/blocklist.service';
 import { CustomersService } from '../customers/customers.service';
 import { normalizeTheme } from '../shop/theme.util';
+import { resolveFeatures, resolveTrustBadges } from '../shop/features.util';
 import { computeSale } from '../discounts/pricing.util';
 import { CouponsService } from '../coupons/coupons.service';
 import { StockAlertRepository } from '../database/repositories/stock-alert.repository';
@@ -312,6 +313,7 @@ export class PublicService {
         name: shop.name,
         slug: shop.slug,
         contactPhone: shop.contactPhone,
+        features: resolveFeatures(shop),
       },
       warrantyExclusions: shop.warrantyExclusions ?? DEFAULT_WARRANTY_EXCLUSIONS,
     };
@@ -351,6 +353,8 @@ export class PublicService {
       notice: shop.notice?.active ? { text: shop.notice.text, tone: shop.notice.tone } : null,
       otpLoginEnabled: shop.otpLoginEnabled ?? false,
       facebookPixelId: shop.facebookPixelId || null,
+      features: resolveFeatures(shop),
+      trustBadges: resolveTrustBadges(shop),
       pushPublicKey: this.push.enabled ? this.push.publicKey : null,
       theme: normalizeTheme(shop.theme),
     };

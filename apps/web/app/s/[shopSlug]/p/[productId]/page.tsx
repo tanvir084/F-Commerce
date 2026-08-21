@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getShopPage } from '@/lib/public-api';
+import { ALL_FEATURES_ON, getShopPage } from '@/lib/public-api';
 import { normalizeTheme, resolveTheme } from '@/lib/theme';
 import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import { OrderForm } from '@/components/OrderForm';
@@ -25,13 +25,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = products.find((p) => p.id === productId);
   if (!product) return { title: shop.name.bn };
 
+  const features = shop.features ?? ALL_FEATURES_ON;
   const price = product.salePricePoisha ?? product.pricePoisha;
   const taka = `৳${Math.round(price / 100).toLocaleString('en-US')}`;
   const title = `${product.name} — ${taka} | ${shop.name.bn}`;
+  // The share card only mentions concepts this shop actually deals in.
   const description = `${product.name} · ${taka}${
-    product.condition === 'pre-owned' ? ' · pre-owned, verified' : ''
+    features.condition && product.condition === 'pre-owned' ? ' · pre-owned, verified' : ''
   }${
-    product.warrantyMonths > 0
+    features.warranty && product.warrantyMonths > 0
       ? ` · warranty ${product.warrantyMonths} ${product.warrantyUnit ?? 'months'}`
       : ''
   }. ${shop.name.en} — ${shop.contactPhone}.`;
@@ -64,8 +66,11 @@ export default async function ProductPage({ params }: Props) {
   const lang = theme.lang;
   const S = storefrontStrings(lang);
 
-  const badge =
-    product.condition === 'new'
+  const features = shop.features ?? ALL_FEATURES_ON;
+  // A shop that only sells new goods has nothing to distinguish with a badge.
+  const badge = !features.condition
+    ? null
+    : product.condition === 'new'
       ? { text: S.newBadge, bg: '#16a34a' }
       : { text: S.usedBadge, bg: '#b45309' };
 
@@ -126,12 +131,14 @@ export default async function ProductPage({ params }: Props) {
                 <line x1="12" y1="22.08" x2="12" y2="12" />
               </svg>
             )}
-            <span
-              className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide text-white"
-              style={{ background: badge.bg }}
-            >
-              {badge.text}
-            </span>
+            {badge && (
+              <span
+                className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide text-white"
+                style={{ background: badge.bg }}
+              >
+                {badge.text}
+              </span>
+            )}
             {product.salePricePoisha !== null && (
               <span className="absolute right-3 top-3 rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-extrabold text-white">
                 -{nIn(lang, product.discountPercent ?? 0)}%
@@ -154,13 +161,18 @@ export default async function ProductPage({ params }: Props) {
                 {takaIn(lang, product.pricePoisha)}
               </p>
             )}
-            <p className="flex items-center gap-1.5 text-[13px] text-slate-600">
-              <ShieldIcon size={13} stroke="#16a34a" strokeWidth={2.4} />
-              {product.warrantyMonths > 0
-                ? S.warrantyFor(nIn(lang, product.warrantyMonths), product.warrantyUnit ?? 'months')
-                : S.noWarranty}
-              {product.warrantyNotes ? ` · ${product.warrantyNotes}` : ''}
-            </p>
+            {features.warranty && (
+              <p className="flex items-center gap-1.5 text-[13px] text-slate-600">
+                <ShieldIcon size={13} stroke="#16a34a" strokeWidth={2.4} />
+                {product.warrantyMonths > 0
+                  ? S.warrantyFor(
+                      nIn(lang, product.warrantyMonths),
+                      product.warrantyUnit ?? 'months',
+                    )
+                  : S.noWarranty}
+                {product.warrantyNotes ? ` · ${product.warrantyNotes}` : ''}
+              </p>
+            )}
             {product.specs.length > 0 && (
               <div className="mt-2 border-t border-slate-100 pt-3">
                 <p className="font-grotesk text-[11px] uppercase tracking-[0.12em] text-slate-400">

@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { getShopPage } from '@/lib/public-api';
+import { ALL_FEATURES_ON, getShopPage } from '@/lib/public-api';
 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -48,6 +48,7 @@ export default async function ProductOgImage({
   const price = product.salePricePoisha ?? product.pricePoisha;
   const taka = (poisha: number) =>
     `Tk ${Math.round(poisha / 100).toLocaleString('en-US')}`;
+  const features = shop.features ?? ALL_FEATURES_ON;
   const isUsed = product.condition === 'pre-owned';
   const image = product.images[0];
 
@@ -98,18 +99,20 @@ export default async function ProductOgImage({
           }}
         >
           <div style={{ display: 'flex', gap: 12 }}>
-            <div
-              style={{
-                display: 'flex',
-                background: isUsed ? '#b45309' : '#16a34a',
-                borderRadius: 999,
-                padding: '8px 20px',
-                fontSize: 22,
-                fontWeight: 700,
-              }}
-            >
-              {isUsed ? 'PRE-OWNED' : 'NEW'}
-            </div>
+            {features.condition && (
+              <div
+                style={{
+                  display: 'flex',
+                  background: isUsed ? '#b45309' : '#16a34a',
+                  borderRadius: 999,
+                  padding: '8px 20px',
+                  fontSize: 22,
+                  fontWeight: 700,
+                }}
+              >
+                {isUsed ? 'PRE-OWNED' : 'NEW'}
+              </div>
+            )}
             {product.salePricePoisha !== null && (
               <div
                 style={{
@@ -158,7 +161,7 @@ export default async function ProductOgImage({
             </div>
           </div>
 
-          {product.warrantyMonths > 0 && (
+          {features.warranty && product.warrantyMonths > 0 && (
             <div style={{ fontSize: 26, color: '#cbd5e1', marginTop: 14, display: 'flex' }}>
               Warranty {product.warrantyMonths} {product.warrantyUnit ?? 'months'}
             </div>

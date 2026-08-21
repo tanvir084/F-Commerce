@@ -45,7 +45,10 @@ export default async function VerificationPage({ params }: Props) {
   const serials = unit.serials ?? [];
   const photos = unit.images ?? [];
   const warranty = unit.warranty ?? { value: product.warrantyMonths, unit: 'months' as const };
-  const exclusions = warrantyExclusions ?? [];
+  // A shop can sell verified used goods without offering any warranty; then
+  // the timeline and the exclusion list are noise, not trust.
+  const showWarranty = shop.features?.warranty !== false;
+  const exclusions = showWarranty ? (warrantyExclusions ?? []) : [];
 
   const healthColor =
     unit.healthPercent >= 90 ? '#22c55e' : unit.healthPercent >= 70 ? '#f59e0b' : '#ef4444';
@@ -185,61 +188,63 @@ export default async function VerificationPage({ params }: Props) {
             )}
 
             {/* Warranty timeline */}
-            <div className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between">
-                <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
-                  Warranty
-                </p>
-                {unit.warrantyEnd && (
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      warrantyActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
-                    }`}
-                  >
-                    {warrantyActive ? 'চলমান' : 'শেষ'}
-                  </span>
+            {showWarranty && (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                    Warranty
+                  </p>
+                  {unit.warrantyEnd && (
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        warrantyActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
+                      }`}
+                    >
+                      {warrantyActive ? 'চলমান' : 'শেষ'}
+                    </span>
+                  )}
+                </div>
+                {unit.warrantyEnd ? (
+                  <>
+                    <div className="relative h-2 rounded-full bg-slate-100">
+                      <div
+                        className="absolute left-0 top-0 h-2 rounded-full bg-blue-600"
+                        style={{ width: `${progress}%` }}
+                      />
+                      <div
+                        className="absolute -top-[3px] h-3.5 w-3.5 rounded-full border-[3px] border-blue-600 bg-white shadow"
+                        style={{ left: `calc(${progress}% - 7px)` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="flex flex-col">
+                        <span className="text-slate-400">শুরু</span>
+                        <span className="font-semibold">{formatDate(unit.warrantyStart)}</span>
+                      </span>
+                      <span className="flex flex-col text-right">
+                        <span className="text-slate-400">শেষ</span>
+                        <span className="font-semibold">{formatDate(unit.warrantyEnd)}</span>
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-[13px] text-slate-500">Warranty তথ্য দেওয়া হয়নি</p>
+                )}
+                {(product.warrantyNotes || warranty.value > 0) && (
+                  <p className="text-[11px] text-slate-400">
+                    {product.warrantyNotes ?? 'Warranty'}
+                    {warranty.value > 0 &&
+                      ` · ${toBengaliDigits(warranty.value)} ${
+                        warranty.unit === 'days'
+                          ? 'দিন'
+                          : warranty.unit === 'years'
+                            ? 'বছর'
+                            : 'মাস'
+                      }`}
+                  </p>
                 )}
               </div>
-              {unit.warrantyEnd ? (
-                <>
-                  <div className="relative h-2 rounded-full bg-slate-100">
-                    <div
-                      className="absolute left-0 top-0 h-2 rounded-full bg-blue-600"
-                      style={{ width: `${progress}%` }}
-                    />
-                    <div
-                      className="absolute -top-[3px] h-3.5 w-3.5 rounded-full border-[3px] border-blue-600 bg-white shadow"
-                      style={{ left: `calc(${progress}% - 7px)` }}
-                    />
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="flex flex-col">
-                      <span className="text-slate-400">শুরু</span>
-                      <span className="font-semibold">{formatDate(unit.warrantyStart)}</span>
-                    </span>
-                    <span className="flex flex-col text-right">
-                      <span className="text-slate-400">শেষ</span>
-                      <span className="font-semibold">{formatDate(unit.warrantyEnd)}</span>
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <p className="text-[13px] text-slate-500">Warranty তথ্য দেওয়া হয়নি</p>
-              )}
-              {(product.warrantyNotes || warranty.value > 0) && (
-                <p className="text-[11px] text-slate-400">
-                  {product.warrantyNotes ?? 'Warranty'}
-                  {warranty.value > 0 &&
-                    ` · ${toBengaliDigits(warranty.value)} ${
-                      warranty.unit === 'days'
-                        ? 'দিন'
-                        : warranty.unit === 'years'
-                          ? 'বছর'
-                          : 'মাস'
-                    }`}
-                </p>
-              )}
-            </div>
+            )}
 
             {/* When warranty does NOT apply */}
             {exclusions.length > 0 && (

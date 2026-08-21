@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { api, ApiError, revalidateStorefront } from '@/lib/api';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from '@/components/icons';
+import { useFeatures } from '@/lib/shop-features';
 import {
   DEFAULT_THEME,
   normalizeTheme,
@@ -35,6 +36,7 @@ const cardTitle = 'font-grotesk text-[11px] uppercase tracking-[0.12em] text-sla
 export default function StorefrontDesignPage() {
   const { t } = useT();
   const [slug, setSlug] = useState<string | null>(null);
+  const features = useFeatures();
   const [theme, setTheme] = useState<ShopTheme>(DEFAULT_THEME);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -158,9 +160,16 @@ export default function StorefrontDesignPage() {
     }));
   }
 
+  // Only offer card lines the shop's products actually have.
   const cardOptionLabels: Array<[keyof ShopTheme['cardOptions'], string]> = [
-    ['warranty', 'Warranty'],
-    ['conditionBadge', 'Condition badge'],
+    ...(features.warranty
+      ? ([['warranty', 'Warranty']] as Array<[keyof ShopTheme['cardOptions'], string]>)
+      : []),
+    ...(features.condition
+      ? ([['conditionBadge', 'Condition badge']] as Array<
+          [keyof ShopTheme['cardOptions'], string]
+        >)
+      : []),
     ['stockStatus', 'Stock status'],
     ['specsPreview', 'Specs preview'],
   ];

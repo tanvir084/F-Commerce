@@ -105,6 +105,30 @@ export const PLAN_LIMITS: Record<
 
 export const TRIAL_DAYS = 14;
 
+/** Icons a seller can pick for a trust badge — a small, safe set. */
+export const TRUST_BADGE_ICONS = ['shield', 'truck', 'qr', 'gift', 'check'] as const;
+export type TrustBadgeIcon = (typeof TRUST_BADGE_ICONS)[number];
+
+export interface ShopFeatures {
+  /** Warranty fields and displays. Off for shops that sell clothes, food… */
+  warranty: boolean;
+  /** Per-unit grading and the QR verification pages. */
+  usedUnits: boolean;
+  /** New / pre-owned condition badges. */
+  condition: boolean;
+}
+
+/**
+ * Everything an electronics shop needs is on by default — that is what this
+ * platform was first built for — but no shop is forced to carry a concept it
+ * does not use.
+ */
+export const DEFAULT_FEATURES: ShopFeatures = {
+  warranty: true,
+  usedUnits: true,
+  condition: true,
+};
+
 @Schema({ timestamps: true })
 export class Shop {
   @Prop(
@@ -281,6 +305,28 @@ export class Shop {
     _id: false,
   })
   advancePayment: { bkash: string; nagad: string; instructions: string } | null;
+
+  /**
+   * Which concepts this shop actually uses. Undefined = the electronics
+   * defaults, so existing shops keep behaving exactly as before.
+   */
+  @Prop({ type: Object, default: null })
+  features: ShopFeatures | null;
+
+  /**
+   * The badges above the product grid. undefined = a sensible default built
+   * from the shop's features; [] = the seller chose to show none.
+   */
+  @Prop({
+    type: [
+      raw({
+        icon: { type: String, required: true, enum: TRUST_BADGE_ICONS },
+        text: { type: String, required: true, trim: true },
+      }),
+    ],
+    default: undefined,
+  })
+  trustBadges?: Array<{ icon: TrustBadgeIcon; text: string }> | null;
 
   /**
    * Facebook Pixel id for this shop's storefront. Social traffic is where

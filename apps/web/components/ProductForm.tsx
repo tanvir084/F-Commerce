@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha, toInt } from '@/lib/format';
 import type { Product, ProductCondition, Spec } from '@/lib/types';
+import { useFeatures } from '@/lib/shop-features';
 import { useT } from '@/lib/i18n';
 
 export interface ProductFormValues {
@@ -36,6 +37,7 @@ export function ProductForm({
   const { t } = useT();
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState(initial?.category ?? '');
+  const features = useFeatures();
   const [condition, setCondition] = useState<ProductCondition>(
     initial?.condition ?? 'new',
   );
@@ -119,17 +121,20 @@ export function ProductForm({
           />
         </label>
 
-        <label className="block">
-          <span className={label}>Condition</span>
-          <select
-            value={condition}
-            onChange={(e) => setCondition(e.target.value as ProductCondition)}
-            className={field}
-          >
-            <option value="new">New</option>
-            <option value="pre-owned">Pre-owned</option>
-          </select>
-        </label>
+        {/* Only shops that actually resell used goods choose a condition. */}
+        {features.condition && (
+          <label className="block">
+            <span className={label}>Condition</span>
+            <select
+              value={condition}
+              onChange={(e) => setCondition(e.target.value as ProductCondition)}
+              className={field}
+            >
+              <option value="new">New</option>
+              <option value="pre-owned">Pre-owned</option>
+            </select>
+          </label>
+        )}
 
         <label className="block">
           <span className={label}>{t('Selling price (৳)')}</span>
@@ -173,31 +178,33 @@ export function ProductForm({
           />
         </label>
 
-        <div className="block">
-          <span className={label}>{t('Warranty')}</span>
-          <div className="flex gap-2">
-            <input
-              type="number"
-              min="0"
-              max="3650"
-              step="1"
-              value={warrantyMonths}
-              onChange={(e) => setWarrantyMonths(e.target.value)}
-              className={field}
-            />
-            <select
-              value={warrantyUnit}
-              onChange={(e) =>
-                setWarrantyUnit(e.target.value as 'days' | 'months' | 'years')
-              }
-              className={`${field} w-28 flex-none`}
-            >
-              <option value="days">{t('days')}</option>
-              <option value="months">{t('months')}</option>
-              <option value="years">{t('years')}</option>
-            </select>
+        {features.warranty && (
+          <div className="block">
+            <span className={label}>{t('Warranty')}</span>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min="0"
+                max="3650"
+                step="1"
+                value={warrantyMonths}
+                onChange={(e) => setWarrantyMonths(e.target.value)}
+                className={field}
+              />
+              <select
+                value={warrantyUnit}
+                onChange={(e) =>
+                  setWarrantyUnit(e.target.value as 'days' | 'months' | 'years')
+                }
+                className={`${field} w-28 flex-none`}
+              >
+                <option value="days">{t('days')}</option>
+                <option value="months">{t('months')}</option>
+                <option value="years">{t('years')}</option>
+              </select>
+            </div>
           </div>
-        </div>
+        )}
 
         <label className="block">
           <span className={label}>Pickup discount (৳)</span>
@@ -211,15 +218,17 @@ export function ProductForm({
           />
         </label>
 
-        <label className="block sm:col-span-2">
-          <span className={label}>Warranty notes</span>
-          <input
-            value={warrantyNotes}
-            onChange={(e) => setWarrantyNotes(e.target.value)}
-            placeholder="e.g. Official 12 months / shop warranty 3 months"
-            className={field}
-          />
-        </label>
+        {features.warranty && (
+          <label className="block sm:col-span-2">
+            <span className={label}>Warranty notes</span>
+            <input
+              value={warrantyNotes}
+              onChange={(e) => setWarrantyNotes(e.target.value)}
+              placeholder="e.g. Official 12 months / shop warranty 3 months"
+              className={field}
+            />
+          </label>
+        )}
       </div>
 
       <div>

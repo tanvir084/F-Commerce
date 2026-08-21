@@ -1,6 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getShopPage, PublicShopPage } from '@/lib/public-api';
+import {
+  ALL_FEATURES_ON,
+  getShopPage,
+  PublicShopPage,
+  ShopFeatures,
+  TrustBadge,
+} from '@/lib/public-api';
 import { normalizeTheme, resolveTheme, ShopTheme } from '@/lib/theme';
 import {
   nIn,
@@ -16,6 +22,7 @@ import { FacebookPixel } from '@/components/FacebookPixel';
 import { PushOptIn } from '@/components/PushOptIn';
 import {
   AlertIcon,
+  CheckIcon,
   GiftIcon,
   UserIcon,
   ListIcon,
@@ -88,7 +95,9 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const lang = theme.lang;
   const S = storefrontStrings(lang);
 
-  const hasUsed = products.some((p) => p.condition === 'pre-owned');
+  // Concepts this shop actually uses; older API responses default to on.
+  const features = shop.features ?? ALL_FEATURES_ON;
+  const trustBadges = shop.trustBadges ?? [];
   const categories = [...new Set(products.map((p) => p.category))];
   const visible = (category
     ? products.filter((p) => p.category === category)
@@ -347,7 +356,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
         {sections.map(({ key }) => {
           switch (key) {
             case 'trust':
-              return <TrustStrip key={key} hasUsed={hasUsed} S={S} />;
+              return <TrustStrip key={key} badges={trustBadges} />;
             case 'delivery':
               return (
                 <DeliveryCard
@@ -398,6 +407,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
                     <ProductList
                       products={visible}
                       theme={theme}
+                      features={features}
                       priceColor={palette.priceColor}
                       S={S}
                       slug={shop.slug}
@@ -432,26 +442,38 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
 // ---------------------------------------------------------------------------
 
-function TrustStrip({ hasUsed, S }: { hasUsed: boolean; S: StorefrontStrings }) {
+/** Icon set a seller can choose from for their own badges. */
+const BADGE_ICONS = {
+  shield: { Icon: ShieldCheckIcon, color: '#16a34a' },
+  truck: { Icon: TruckIcon, color: '#d97706' },
+  qr: { Icon: QrIcon, color: '#2563eb' },
+  gift: { Icon: GiftIcon, color: '#db2777' },
+  check: { Icon: CheckIcon, color: '#0f766e' },
+} as const;
+
+/**
+ * The badges are the shop's own words, not ours: an electronics shop keeps
+ * "Verified used units", a clothing shop writes whatever it actually offers.
+ */
+function TrustStrip({ badges }: { badges: TrustBadge[] }) {
+  if (badges.length === 0) return null;
   const style = { border: '1px solid #e2e8f0', background: '#ffffff', color: '#334155' };
+
   return (
     <div className="flex flex-wrap gap-2">
-      {hasUsed && (
-        <span className="flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium" style={style}>
-          <ShieldCheckIcon size={17} stroke="#16a34a" strokeWidth={2.2} />
-          {S.verifiedUnits}
-        </span>
-      )}
-      <span className="flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium" style={style}>
-        <TruckIcon size={17} stroke="#d97706" strokeWidth={2} />
-        {S.nationwide}
-      </span>
-      {hasUsed && (
-        <span className="flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium" style={style}>
-          <QrIcon size={17} stroke="#2563eb" strokeWidth={2} />
-          {S.qrWarranty}
-        </span>
-      )}
+      {badges.map((badge) => {
+        const { Icon, color } = BADGE_ICONS[badge.icon] ?? BADGE_ICONS.check;
+        return (
+          <span
+            key={`${badge.icon}-${badge.text}`}
+            className="flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium"
+            style={style}
+          >
+            <Icon size={17} stroke={color} strokeWidth={2.2} />
+            {badge.text}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -533,12 +555,14 @@ function CategoryTab({
 function ProductList({
   products,
   theme,
+  features,
   priceColor,
   S,
   slug,
 }: {
   products: PublicProduct[];
   theme: ShopTheme;
+  features: ShopFeatures;
   priceColor: string;
   S: StorefrontStrings;
   slug: string;
@@ -547,7 +571,15 @@ function ProductList({
     return (
       <div className="flex flex-col gap-2.5">
         {products.map((p) => (
-          <ListCard key={p.id} product={p} theme={theme} priceColor={priceColor} S={S} slug={slug} />
+          <ListCard
+            key={p.id}
+            product={p}
+            theme={theme}
+            features={features}
+            priceColor={priceColor}
+            S={S}
+            slug={slug}
+          />
         ))}
       </div>
     );
@@ -557,25 +589,44 @@ function ProductList({
   return (
     <div className={`grid gap-3 ${grid}`}>
       {products.map((p) => (
-        <GridCard key={p.id} product={p} theme={theme} priceColor={priceColor} S={S} slug={slug} />
+        <GridCard
+          key={p.id}
+          product={p}
+          theme={theme}
+          features={features}
+          priceColor={priceColor}
+          S={S}
+          slug={slug}
+        />
       ))}
     </div>
   );
 }
 
-function badgeFor(product: PublicProduct, theme: ShopTheme, S: StorefrontStrings) {
+function badgeFor(
+  product: PublicProduct,
+  theme: ShopTheme,
+  S: StorefrontStrings,
+  showCondition: boolean,
+) {
   if (theme.cardOptions.stockStatus && !product.inStock) {
     return { text: S.stockOutBadge, bg: '#dc2626' };
   }
-  if (!theme.cardOptions.conditionBadge) return null;
+  // A shop that does not sell used goods has no "new vs pre-owned" to show.
+  if (!showCondition || !theme.cardOptions.conditionBadge) return null;
   return product.condition === 'new'
     ? { text: S.newBadge, bg: '#16a34a' }
     : { text: S.usedBadge, bg: '#b45309' };
 }
 
-function warrantyLine(product: PublicProduct, theme: ShopTheme, S: StorefrontStrings) {
+function warrantyLine(
+  product: PublicProduct,
+  theme: ShopTheme,
+  S: StorefrontStrings,
+  showWarranty: boolean,
+) {
   if (theme.cardOptions.stockStatus && !product.inStock) return S.restocking;
-  if (!theme.cardOptions.warranty) return null;
+  if (!showWarranty || !theme.cardOptions.warranty) return null;
   if (product.warrantyMonths <= 0) return S.noWarranty;
   return S.warrantyFor(
     nIn(theme.lang, product.warrantyMonths),
@@ -626,19 +677,21 @@ function Price({
 function GridCard({
   product,
   theme,
+  features,
   priceColor,
   S,
   slug,
 }: {
   product: PublicProduct;
   theme: ShopTheme;
+  features: ShopFeatures;
   priceColor: string;
   S: StorefrontStrings;
   slug: string;
 }) {
   const dim = theme.cardOptions.stockStatus && !product.inStock;
-  const badge = badgeFor(product, theme, S);
-  const warranty = warrantyLine(product, theme, S);
+  const badge = badgeFor(product, theme, S, features.condition);
+  const warranty = warrantyLine(product, theme, S, features.warranty);
   return (
     <Link
       href={`/s/${slug}/p/${product.id}`}
@@ -685,19 +738,21 @@ function GridCard({
 function ListCard({
   product,
   theme,
+  features,
   priceColor,
   S,
   slug,
 }: {
   product: PublicProduct;
   theme: ShopTheme;
+  features: ShopFeatures;
   priceColor: string;
   S: StorefrontStrings;
   slug: string;
 }) {
   const dim = theme.cardOptions.stockStatus && !product.inStock;
-  const badge = badgeFor(product, theme, S);
-  const warranty = warrantyLine(product, theme, S);
+  const badge = badgeFor(product, theme, S, features.condition);
+  const warranty = warrantyLine(product, theme, S, features.warranty);
   const sub = [
     theme.cardOptions.specsPreview && product.specs.length > 0 ? specsPreview(product) : null,
     warranty,
