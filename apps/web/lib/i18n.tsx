@@ -273,6 +273,12 @@ const BN: Record<string, string> = {
   'Turn on': 'চালু করুন',
   'Show a countdown on the storefront (flash sale)':
     'Storefront-এ countdown দেখান (flash sale)',
+  'Almost ordered': 'প্রায় order করেছিলেন',
+  'Buyers who filled the order form but did not finish — one phone call often closes these.':
+    'যাঁরা order form পূরণ করেও শেষ করেননি — একটি ফোন কলেই অনেক সময় order হয়ে যায়।',
+  'Nobody left mid-order': 'কেউ order অসম্পূর্ণ রেখে যাননি',
+  'Mark as called': 'Call করা হয়েছে',
+  'Out of stock': 'Stock এ নেই',
   'Restock requests': 'Stock-এর অনুরোধ',
   'Buyers who asked to be told when a sold-out product returns — call them when it is back.':
     'যে ক্রেতারা stock এলে জানতে চেয়েছেন — ফিরে এলে তাঁদের call করুন।',

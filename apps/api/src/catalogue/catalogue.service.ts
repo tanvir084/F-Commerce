@@ -13,6 +13,7 @@ import {
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import { PlanService } from '../billing/plan.service';
+import { ComebackService } from '../comeback/comeback.service';
 import { ReembedService } from '../engine/reembed.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -35,6 +36,7 @@ export class CatalogueService {
     private readonly usedUnits: UsedUnitRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     private readonly plans: PlanService,
+    private readonly comeback: ComebackService,
     private readonly reembed: ReembedService,
   ) {}
 
@@ -67,9 +69,19 @@ export class CatalogueService {
   }
 
   async updateProduct(shopId: string, productId: string, dto: UpdateProductDto) {
+    // Read the old price first so a genuine drop can be told apart from a
+    // rise or an unrelated edit.
+    const before = await this.products.findById(shopId, productId);
     const product = await this.products.updateById(shopId, productId, dto);
     if (!product) throw new NotFoundException('Product not found');
     this.reembed.entityChanged(shopId, productId);
+
+    if (before && product.pricePoisha < before.pricePoisha) {
+      // Best-effort: nobody's price edit should fail because a push did.
+      void this.comeback
+        .notifyPriceDrop(shopId, productId, product.pricePoisha)
+        .catch(() => undefined);
+    }
     return this.productView(product);
   }
 

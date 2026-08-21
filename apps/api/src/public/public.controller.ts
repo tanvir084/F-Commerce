@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { PublicService } from './public.service';
 import {
+  AbandonedDto,
   CouponPreviewDto,
   CreateReviewDto,
   NotifyMeDto,
@@ -49,6 +50,12 @@ export class PublicController {
     @Body() dto: NotifyMeDto,
   ) {
     return this.publicService.notifyMe(slug, productId, dto);
+  }
+
+  @Post('shops/:slug/abandoned')
+  @UseGuards(NotifyRateLimitGuard)
+  recordAbandoned(@Param('slug') slug: string, @Body() dto: AbandonedDto) {
+    return this.publicService.recordAbandoned(slug, dto);
   }
 
   @Post('shops/:slug/push/subscribe')

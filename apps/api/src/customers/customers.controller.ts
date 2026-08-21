@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -20,6 +21,7 @@ import {
 import { CustomersService } from './customers.service';
 import { CustomerAuthGuard, AuthenticatedCustomer } from './customer-auth.guard';
 import { CurrentCustomer } from './current-customer.decorator';
+import { ComebackService } from '../comeback/comeback.service';
 
 class RegisterDto {
   @IsString()
@@ -102,7 +104,10 @@ class UpdateMeDto {
  */
 @Controller('public/shops/:slug/account')
 export class CustomersController {
-  constructor(private readonly customers: CustomersService) {}
+  constructor(
+    private readonly customers: CustomersService,
+    private readonly comeback: ComebackService,
+  ) {}
 
   // Credential endpoints get their own tight limit.
   @Post('register')
@@ -142,6 +147,38 @@ export class CustomersController {
     @Body() dto: UpdateMeDto,
   ) {
     return this.customers.updateMe(customer.shopId, customer.customerId, dto);
+  }
+
+  @Get('wishlist')
+  @UseGuards(CustomerAuthGuard)
+  wishlist(@CurrentCustomer() customer: AuthenticatedCustomer) {
+    return this.comeback.listWishlist(customer.shopId, customer.customerId);
+  }
+
+  @Post('wishlist/:productId')
+  @UseGuards(CustomerAuthGuard)
+  addWishlist(
+    @CurrentCustomer() customer: AuthenticatedCustomer,
+    @Param('productId') productId: string,
+  ) {
+    return this.comeback.addToWishlist(
+      customer.shopId,
+      customer.customerId,
+      productId,
+    );
+  }
+
+  @Delete('wishlist/:productId')
+  @UseGuards(CustomerAuthGuard)
+  removeWishlist(
+    @CurrentCustomer() customer: AuthenticatedCustomer,
+    @Param('productId') productId: string,
+  ) {
+    return this.comeback.removeFromWishlist(
+      customer.shopId,
+      customer.customerId,
+      productId,
+    );
   }
 
   @Get('orders')

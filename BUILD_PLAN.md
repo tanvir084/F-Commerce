@@ -241,7 +241,7 @@ stays OPTIONAL (guest checkout is never removed).
   - Per-product OG images (share card: photo, name, price, brand)
   - WhatsApp/Messenger share buttons with pre-filled Bengali text
   - Printable shop QR poster for counter/packaging
-- [ ] **E. Come-back features (needs B)**
+- [x] **E. Come-back features (needs B)**
   - Abandoned order recovery (form filled, not submitted → reminder)
   - Wishlist + price-drop push
 - [x] **F. Trust & money**

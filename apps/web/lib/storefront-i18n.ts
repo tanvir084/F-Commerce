@@ -117,6 +117,11 @@ export interface StorefrontStrings {
   trackOrdersTitle: string;
   trackOrdersBody: string;
   notNow: string;
+  saveForLater: string;
+  savedToWishlist: string;
+  wishlistTitle: string;
+  wishlistEmpty: string;
+  priceDropped: string;
 }
 
 const BN: StorefrontStrings = {
@@ -231,6 +236,11 @@ const BN: StorefrontStrings = {
   trackOrdersBody:
     'একটি account খুললে এই order সহ সব order-এর অবস্থা যেকোনো সময় দেখতে পারবেন।',
   notNow: 'পরে',
+  saveForLater: 'পরে কিনব',
+  savedToWishlist: 'সেভ করা আছে',
+  wishlistTitle: 'সেভ করা product',
+  wishlistEmpty: 'এখনো কিছু সেভ করা হয়নি।',
+  priceDropped: 'দাম কমেছে',
 };
 
 const EN: StorefrontStrings = {
@@ -347,6 +357,11 @@ const EN: StorefrontStrings = {
   trackOrdersBody:
     'Create an account to follow this order — and every future one — any time.',
   notNow: 'Not now',
+  saveForLater: 'Save for later',
+  savedToWishlist: 'Saved',
+  wishlistTitle: 'Saved products',
+  wishlistEmpty: 'Nothing saved yet.',
+  priceDropped: 'Price dropped',
 };
 
 export function storefrontStrings(lang: ThemeLang): StorefrontStrings {

@@ -16,3 +16,5 @@ export * from './coupon-redemption.schema';
 export * from './stock-alert.schema';
 export * from './review.schema';
 export * from './push-subscription.schema';
+export * from './abandoned-checkout.schema';
+export * from './wishlist.schema';

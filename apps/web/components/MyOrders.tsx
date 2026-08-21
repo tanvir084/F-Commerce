@@ -13,6 +13,16 @@ import { storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import type { ThemeLang } from '@/lib/theme';
 import { ExternalLinkIcon, TruckIcon } from '@/components/icons';
 
+interface WishlistEntry {
+  productId: string;
+  name: string;
+  pricePoisha: number;
+  priceAtAddPoisha: number;
+  droppedByPoisha: number;
+  inStock: boolean;
+  image: string | null;
+}
+
 interface Props {
   slug: string;
   lang: ThemeLang;
@@ -34,6 +44,7 @@ export function MyOrders({ slug, lang, accent, accentText, shopPhone }: Props) {
   const S = storefrontStrings(lang);
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
+  const [wishlist, setWishlist] = useState<WishlistEntry[]>([]);
   const [needsLogin, setNeedsLogin] = useState(false);
 
   useEffect(() => {
@@ -50,6 +61,11 @@ export function MyOrders({ slug, lang, accent, accentText, shopPhone }: Props) {
         setOrders(list);
       })
       .catch(() => setNeedsLogin(true));
+
+    // Saved products are a bonus panel — a failure here must not blank orders.
+    customerApi<WishlistEntry[]>(slug, '/wishlist')
+      .then(setWishlist)
+      .catch(() => setWishlist([]));
   }, [slug]);
 
   if (needsLogin) {
@@ -142,6 +158,54 @@ export function MyOrders({ slug, lang, accent, accentText, shopPhone }: Props) {
           </article>
         ))
       )}
+
+      {/* Saved products, with any drop since they were saved */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p className="font-baloo text-[15px] font-bold">{S.wishlistTitle}</p>
+        {wishlist.length === 0 ? (
+          <p className="mt-2 text-[13px] text-slate-500">{S.wishlistEmpty}</p>
+        ) : (
+          <ul className="mt-2.5 flex flex-col divide-y divide-slate-100">
+            {wishlist.map((item) => (
+              <li key={item.productId} className="flex items-center gap-3 py-2.5">
+                {item.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="h-11 w-11 flex-none rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="h-11 w-11 flex-none rounded-lg bg-slate-100" />
+                )}
+                <Link
+                  href={`/s/${slug}/p/${item.productId}`}
+                  className="min-w-0 flex-1"
+                >
+                  <span className="block truncate text-[13px] font-semibold">
+                    {item.name}
+                  </span>
+                  <span className="flex items-center gap-2 text-[12px]">
+                    <span className="font-baloo font-bold">
+                      {takaIn(lang, item.pricePoisha)}
+                    </span>
+                    {item.droppedByPoisha > 0 && (
+                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
+                        {S.priceDropped} −{takaIn(lang, item.droppedByPoisha)}
+                      </span>
+                    )}
+                    {!item.inStock && (
+                      <span className="text-[10px] font-semibold text-red-600">
+                        {S.stockOutBadge}
+                      </span>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <a
         href={`tel:${shopPhone}`}

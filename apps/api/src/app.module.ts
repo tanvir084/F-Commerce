@@ -25,6 +25,7 @@ import { CouponsModule } from './coupons/coupons.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { EventsModule } from './events/events.module';
 import { PushModule } from './push/push.module';
+import { ComebackModule } from './comeback/comeback.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { PushModule } from './push/push.module';
     ReviewsModule,
     EventsModule,
     PushModule,
+    ComebackModule,
   ],
   controllers: [HealthController],
   providers: [

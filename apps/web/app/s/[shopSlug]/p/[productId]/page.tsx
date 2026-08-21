@@ -7,6 +7,7 @@ import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import { OrderForm } from '@/components/OrderForm';
 import { NotifyMe } from '@/components/NotifyMe';
 import { Reviews } from '@/components/Reviews';
+import { WishlistButton } from '@/components/WishlistButton';
 import { JsonLd, productJsonLd } from '@/components/JsonLd';
 import { FacebookPixel } from '@/components/FacebookPixel';
 import { ShareButtons } from '@/components/ShareButtons';
@@ -214,6 +215,8 @@ export default async function ProductPage({ params }: Props) {
             </a>
           </section>
         )}
+
+        <WishlistButton shopSlug={shop.slug} productId={product.id} lang={lang} />
 
         <Reviews
           shopSlug={shop.slug}

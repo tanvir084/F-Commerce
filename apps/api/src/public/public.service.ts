@@ -21,6 +21,7 @@ import { StockAlertRepository } from '../database/repositories/stock-alert.repos
 import { ReviewRepository } from '../database/repositories/review.repository';
 import { ReviewsService } from '../reviews/reviews.service';
 import { PushService } from '../push/push.service';
+import { ComebackService } from '../comeback/comeback.service';
 import { normalizeBdPhone } from '../orders/screenshot.util';
 import { CouponPreviewDto, NotifyMeDto, PublicOrderDto } from './dto/public-order.dto';
 
@@ -44,7 +45,24 @@ export class PublicService {
     private readonly reviews: ReviewRepository,
     private readonly reviewsService: ReviewsService,
     private readonly push: PushService,
+    private readonly comeback: ComebackService,
   ) {}
+
+  /** A checkout the buyer started but did not finish. */
+  async recordAbandoned(
+    slug: string,
+    dto: { productId: string; phone: string; name?: string; qty?: number },
+  ) {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+    const shopId = shop._id.toString();
+
+    // A buyer this shop blocked is not a lead worth chasing.
+    if (await this.blocklist.isBlocked(shopId, dto.phone)) {
+      return { saved: false };
+    }
+    return this.comeback.recordAbandoned(shopId, dto);
+  }
 
   /** Browser push opt-in, scoped to this shop. */
   async subscribePush(
@@ -211,6 +229,11 @@ export class PublicService {
       if (applied) await this.coupons.release(shopId, applied);
       throw err;
     }
+
+    // The buyer came back and finished — take them off the follow-up list.
+    // Awaited so the seller never sees a lead that has already converted;
+    // settleAbandoned swallows its own errors, so this cannot fail the order.
+    await this.comeback.settleAbandoned(shopId, dto.buyerPhone, [dto.productId]);
 
     if (applied) {
       await this.coupons.recordRedemption(

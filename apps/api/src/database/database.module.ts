@@ -37,6 +37,10 @@ import {
   ReviewSchema,
   PushSubscriptionRecord,
   PushSubscriptionSchema,
+  AbandonedCheckout,
+  AbandonedCheckoutSchema,
+  WishlistItem,
+  WishlistSchema,
 } from '../schemas';
 import { ShopRepository } from './repositories/shop.repository';
 import { ProductRepository } from './repositories/product.repository';
@@ -55,6 +59,10 @@ import { CouponRepository } from './repositories/coupon.repository';
 import { StockAlertRepository } from './repositories/stock-alert.repository';
 import { ReviewRepository } from './repositories/review.repository';
 import { PushRepository } from './repositories/push.repository';
+import {
+  AbandonedCheckoutRepository,
+  WishlistRepository,
+} from './repositories/comeback.repository';
 
 const repositories = [
   ShopRepository,
@@ -74,6 +82,8 @@ const repositories = [
   StockAlertRepository,
   ReviewRepository,
   PushRepository,
+  AbandonedCheckoutRepository,
+  WishlistRepository,
 ];
 
 /**
@@ -104,6 +114,8 @@ const repositories = [
         name: PushSubscriptionRecord.name,
         schema: PushSubscriptionSchema,
       },
+      { name: AbandonedCheckout.name, schema: AbandonedCheckoutSchema },
+      { name: WishlistItem.name, schema: WishlistSchema },
     ]),
   ],
   providers: repositories,

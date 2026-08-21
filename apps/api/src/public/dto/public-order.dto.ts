@@ -114,6 +114,25 @@ export class PushSubscribeDto {
   phone?: string;
 }
 
+export class AbandonedDto {
+  @IsMongoId()
+  productId: string;
+
+  @Matches(/^01\d{9}$/, { message: 'phone must be a valid BD mobile number' })
+  phone: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  name?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  qty?: number;
+}
+
 export class NotifyMeDto {
   @Matches(/^01\d{9}$/, {
     message: 'phone must be a valid BD mobile number (01XXXXXXXXX)',

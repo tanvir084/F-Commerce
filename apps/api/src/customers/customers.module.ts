@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { DatabaseModule } from '../database/database.module';
+import { ComebackModule } from '../comeback/comeback.module';
 import { CustomersService } from './customers.service';
 import { CustomersController } from './customers.controller';
 import { CustomerAuthGuard } from './customer-auth.guard';
@@ -11,6 +12,7 @@ import { LogSmsProvider } from './log-sms.provider';
 @Module({
   imports: [
     DatabaseModule,
+    ComebackModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

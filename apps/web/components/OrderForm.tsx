@@ -98,6 +98,44 @@ export function OrderForm({
     return { pickupOff, couponOff, subtotal, courier, cod: subtotal + courier };
   }, [qty, channel, area, unitPricePoisha, pickupDiscountPoisha, courierFees, coupon]);
 
+  /**
+   * If the buyer typed a valid phone but leaves without ordering, tell the
+   * shop so they can follow up with a call. Sent on page-hide (the only event
+   * that reliably fires on mobile) and only while the order is unfinished.
+   */
+  useEffect(() => {
+    const capture = () => {
+      if (done || busy) return;
+      if (!/^01\d{9}$/.test(phone.trim())) return;
+
+      const payload = JSON.stringify({
+        productId,
+        phone: phone.trim(),
+        qty,
+        ...(name.trim() ? { name: name.trim() } : {}),
+      });
+      const url = `${API_URL}/public/shops/${encodeURIComponent(shopSlug)}/abandoned`;
+
+      // sendBeacon survives the page going away; fetch often does not.
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+      } else {
+        void fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true,
+        }).catch(() => undefined);
+      }
+    };
+
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') capture();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [shopSlug, productId, phone, name, qty, done, busy]);
+
   /** A coupon is quoted against the current quantity, so re-check on change. */
   useEffect(() => {
     if (coupon) {
