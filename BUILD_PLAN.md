@@ -332,6 +332,11 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     advance amount; order card shows "verified ✓ / awaiting confirmation"
   - Never auto-cancel — an unconfirmed request just stays in a holding state
     the seller can see and call
+  - External cross-courier fraud check behind the existing FRAUD_PROVIDER
+    interface: BD services (Fraud BD-style APIs) return a phone's delivery
+    success/return counts across Steadfast/Pathao/RedX — so a serial
+    parcel-refuser is flagged on their FIRST order here, not their fourth.
+    Adapter + env key only; provider stays swappable, "none" stays default
 - [ ] **B. Delivery success analytics + structured addresses**
   - Aggregate what orders already store: success/RTO rate per courier and per
     district from this shop's own history ("Pathao 92% in Chattogram"), plus
@@ -357,6 +362,20 @@ SMS/OTP, advances, per-phone fraud signals, order history.
   - Products without variants behave exactly as today (single implicit
     variant) — no migration for existing catalogues
 
+- [ ] **D. Chat, payment & tracking quick wins** (each ~a day, no APIs needed)
+  - Click-to-chat: configurable WhatsApp/Messenger button on storefront and
+    product pages, opening with the product name + price pre-filled in
+    Bengali — the buyers who never fill forms still chat
+  - Send-order-summary: one tap on an order builds a wa.me link to the buyer
+    with a Bengali order summary + tracking link pre-filled, replacing the
+    message sellers currently type by hand for every order
+  - Advance trxID ledger: the trxID becomes a structured field; the system
+    flags the same trxID claimed on two orders (the reused-payment-screenshot
+    scam) and lists unverified advances as a morning checklist
+  - Guest tracking link: tokenized per-order status page, no login — the
+    ~90% who check out as guests currently get nothing after the
+    confirmation screen; this closes it and cuts "order kothay?" calls
+
 Deferred with this phase (picked from the same research, buildable later):
 COD payout reconciliation + expense ledger (true monthly P&L), multi-item
 storefront cart (checkout is single-product today), storefront search box,
@@ -365,7 +384,22 @@ outcomes), duplicate-order merge (same phone twice in an hour → one parcel),
 size-exchange workflow (pairs with variants), pre-orders (notify-me → paid
 commitment), store credit + loyalty points, per-district courier fee table,
 wholesale quantity pricing, trade-in intake form for used-goods shops,
-invoice/packing-slip PDF, live-sale mode with per-product short codes.
+invoice/packing-slip PDF, live-sale mode with per-product short codes,
+spin-the-wheel coupon (one spin per phone; prizes ride the existing coupon
+engine — gamified popups convert 8–15% vs 3–5% plain), buyer-side digital
+warranty card with expiry-reminder push (warranty data + delivery date +
+push all exist), WhatsApp Business catalog export alongside the FB feed,
+opt-in platform shop directory ("mall" page), consumable reorder reminders,
+platform-wide cross-shop fraud signals (privacy-aware aggregate of the
+per-shop history this platform already holds), Eid/festival toolkit
+(order-by-X-for-Eid delivery-deadline countdown, holiday shipping notice,
+pre-peak stock checklist — pre-Eid delivery volume runs ~25% above normal),
+bulk product import from CSV/Excel (onboarding + migration from other
+platforms), public product Q&A on the storefront (trust + SEO, no AI),
+courier claim tracker for lost/damaged parcels (compensation follow-ups die
+in Messenger threads today), installable dashboard PWA (manifest + the
+existing service worker → home-screen app without a Play Store release),
+and accountant-friendly CSV export of orders and expenses.
 
 ---
 
