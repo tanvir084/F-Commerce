@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
+import { useConfirm } from '@/components/ConfirmDialog';
 import { api, ApiError, revalidateStorefront } from '@/lib/api';
 import { PlusIcon, XIcon } from '@/components/icons';
 import {
@@ -47,6 +48,7 @@ const emptyForm = {
 };
 
 export default function DiscountsPage() {
+  const { confirm, dialog } = useConfirm();
   const { t } = useT();
   // null = loading, [] = none yet (see the orders page for the same pattern).
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
@@ -183,7 +185,7 @@ export default function DiscountsPage() {
   }
 
   async function remove(c: Campaign) {
-    if (!confirm(`${t('Delete this campaign?')} — ${c.name}`)) return;
+    if (!(await confirm(`${t('Delete this campaign?')} — ${c.name}`, { danger: true }))) return;
     try {
       await api(`/discounts/${c.id}`, { method: 'DELETE' });
       if (slug) revalidateStorefront(slug);
@@ -587,6 +589,7 @@ export default function DiscountsPage() {
           </div>
         ))}
       </div>
+      {dialog}
     </div>
   );
 }

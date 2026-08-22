@@ -4,28 +4,51 @@ import { createContext, useContext } from 'react';
 import { ALL_FEATURES_ON, ShopFeatures } from '@/lib/public-api';
 
 /**
- * Which domain concepts the signed-in shop uses. An electronics seller keeps
- * warranty, grading and condition badges; a clothing brand turns them off and
- * the dashboard stops asking for fields it will never fill.
+ * The signed-in shop's own settings, shared with every dashboard page so a
+ * form never has to re-fetch /shops/me just to know how this shop works.
  *
- * Defaults to everything on so a page still renders while `/shops/me` loads.
+ * `features` says which domain concepts the shop uses — an electronics seller
+ * keeps warranty, grading and condition badges; a clothing brand turns them
+ * off and the dashboard stops asking for fields it will never fill.
  */
-const FeaturesContext = createContext<ShopFeatures>(ALL_FEATURES_ON);
+export interface ShopConfig {
+  features: ShopFeatures;
+  /** Shop-wide pickup discount in poisha; a product may override it. */
+  pickupDiscountPoisha: number;
+}
+
+const DEFAULT_CONFIG: ShopConfig = {
+  features: ALL_FEATURES_ON,
+  pickupDiscountPoisha: 0,
+};
+
+const ShopConfigContext = createContext<ShopConfig>(DEFAULT_CONFIG);
 
 export function ShopFeaturesProvider({
   features,
+  pickupDiscountPoisha,
   children,
 }: {
   features: ShopFeatures | null;
+  pickupDiscountPoisha?: number | null;
   children: React.ReactNode;
 }) {
   return (
-    <FeaturesContext.Provider value={features ?? ALL_FEATURES_ON}>
+    <ShopConfigContext.Provider
+      value={{
+        features: features ?? ALL_FEATURES_ON,
+        pickupDiscountPoisha: pickupDiscountPoisha ?? 0,
+      }}
+    >
       {children}
-    </FeaturesContext.Provider>
+    </ShopConfigContext.Provider>
   );
 }
 
+export function useShopConfig(): ShopConfig {
+  return useContext(ShopConfigContext);
+}
+
 export function useFeatures(): ShopFeatures {
-  return useContext(FeaturesContext);
+  return useContext(ShopConfigContext).features;
 }

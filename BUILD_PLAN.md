@@ -143,6 +143,17 @@
 - [ ] Wire image storage interface to S3-compatible storage (e.g. Cloudflare R2) — cheap hosts have ephemeral disks
   - S3 adapter built and selectable via `STORAGE_DRIVER=s3` + `S3_*` env vars; flip + verify on deploy day
 - [ ] Backups: Atlas tier with auto-backup, or nightly `mongodump` cron — real shop data lives here
+- [ ] **Security items that need the deployed environment** (from the 2026-08-22 audit;
+      everything else found there is already fixed)
+  - Move seller/customer JWTs from `localStorage` to `httpOnly` + `Secure` +
+    `SameSite` cookies, with CSRF tokens on state-changing routes. Needs HTTPS
+    to exist first — a `Secure` cookie cannot be exercised over plain
+    `http://localhost`, so doing it before deploy would ship untested auth.
+    (The XSS hole that made localStorage dangerous is closed; this is
+    defence-in-depth for the next one.)
+  - Move rate limiting and the login-attempt cooldown to a shared store
+    (Redis) — both are in-memory today, so they reset on every restart and
+    would not be enforced across more than one API instance.
 - [x] Onboarding flow: signup → create shop → add first product → see storefront (under 10 minutes for a non-technical seller)
 - [x] Error handling & empty states across dashboard; loading/streaming states audited
 - [x] Bengali output QA pass: numerals, ৳ placement, no broken conjuncts (e.g. write "RAM" in English)
@@ -258,6 +269,45 @@ stays OPTIONAL (guest checkout is never removed).
     hardcoded "Verified used units / QR warranty" strip
   - Engine follows too: chunks and generated posts never mention a concept the
     shop has switched off
+
+- [x] **H. Manual order bookkeeping** (added 2026-08-22)
+  - Sale date on a manually entered order, so a Facebook sale typed in the next
+    morning lands on the day it happened (max one year back, never in the
+    future); reports and list ordering follow the sale date
+  - Free-text note per order (advance trxID, delivery instruction), editable
+    after creation
+  - Orders list filters by where the order came from — typed in vs storefront —
+    and every card says which it was
+
+- [x] **I. QR units on every product** (added 2026-08-22)
+  - A QR-tagged unit can be attached to any product, not only pre-owned ones —
+    a sealed item still has a serial, a warranty start and a scannable page
+  - Health and grade became optional: asked for on second-hand products,
+    omitted (and hidden on the verification page) for units sold as new
+  - Panel wording follows the shop's features: "Warranty QR units", or
+    "Verification QR units" where warranty is switched off
+
+- [x] **J. Shop-wide pickup discount** (added 2026-08-22)
+  - One flat ৳ amount in Shop settings, taken off any order the buyer collects
+  - A product may override it (blank = follow the shop, 0 = opt this product
+    out); one resolver so storefront, product page and manual orders agree
+  - Manual orders finally apply it too — previously only storefront orders did
+
+- [x] **K. Security & UI audit** (2026-08-22)
+  - Stored XSS closed: seller-written text in the storefront's JSON-LD is now
+    escaped, so a product name can no longer break out of the script tag
+  - Manual orders no longer 400 before midday (sale date is only sent when
+    actually backdating; the server clamps timezone skew instead of rejecting)
+  - Push endpoints allowlisted to the real push services — no SSRF via a
+    forged "subscription"; uploads identified by magic bytes, not the header
+  - Reports: coupon/pickup discounts now spread across items, so the chart,
+    best-sellers and profit agree with the stat tiles
+  - SSE no longer carries the 7-day seller JWT in the URL — a 60-second
+    stream-only token is exchanged for it; legacy `typ`-less tokens rejected
+  - Dependency advisories cleared (postcss, sharp) via workspace overrides
+  - UI: styled `useConfirm()` dialog replaces all 10 native `confirm()` calls,
+    units table scrolls on mobile, one wrapping order-filter bar, and the
+    remaining untranslated dashboard strings now go through `t()`
 
 - [ ] Later: referral codes, POS with camera barcode, label printing, staff
   roles, ownership-transfer certificate for resold used units, AI photo cleanup,

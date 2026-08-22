@@ -24,7 +24,12 @@ import {
 } from 'class-validator';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { ORDER_STATUSES, OrderStatus } from '../schemas';
+import {
+  ORDER_SOURCES,
+  ORDER_STATUSES,
+  OrderSource,
+  OrderStatus,
+} from '../schemas';
 import { OrdersService } from './orders.service';
 import { BlocklistService } from './blocklist.service';
 import { CustomerRepository } from '../database/repositories/customer.repository';
@@ -36,6 +41,11 @@ class ListOrdersQuery {
   @IsOptional()
   @IsIn(ORDER_STATUSES)
   status?: OrderStatus;
+
+  /** dashboard = orders the seller typed in (Facebook/phone sales). */
+  @IsOptional()
+  @IsIn(ORDER_SOURCES)
+  source?: OrderSource;
 }
 
 class BlockBuyerDto {
@@ -81,7 +91,7 @@ export class OrdersController {
 
   @Get()
   list(@CurrentUser() user: AuthenticatedUser, @Query() query: ListOrdersQuery) {
-    return this.orders.list(user.shopId, query.status);
+    return this.orders.list(user.shopId, query.status, query.source);
   }
 
   @Post('parse-screenshot')

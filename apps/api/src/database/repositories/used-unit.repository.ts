@@ -6,8 +6,9 @@ import { ShopId } from './shop.repository';
 
 export interface CreateUsedUnitInput {
   productId: ShopId;
-  healthPercent: number;
-  grade: UnitGrade;
+  /** Unset for a unit sold as new — there is nothing to grade. */
+  healthPercent?: number;
+  grade?: UnitGrade;
   testNotes?: string;
   warrantyStart?: Date;
   warrantyOverride?: { value: number; unit: WarrantyUnit } | null;

@@ -22,7 +22,8 @@ export interface Product {
   warrantyMonths: number;
   warrantyUnit: 'days' | 'months' | 'years';
   warrantyNotes?: string;
-  pickupDiscountPoisha: number;
+  /** null = follow the shop's pickup discount. */
+  pickupDiscountPoisha: number | null;
   specs: Spec[];
   images: ProductImage[];
   createdAt: string;
@@ -31,8 +32,9 @@ export interface Product {
 export interface UsedUnit {
   id: string;
   productId: string;
-  healthPercent: number;
-  grade: UnitGrade;
+  /** null on a unit sold as new — there is nothing to grade. */
+  healthPercent: number | null;
+  grade: UnitGrade | null;
   testNotes?: string;
   warrantyStart?: string;
   warrantyOverride: { value: number; unit: 'days' | 'months' | 'years' } | null;

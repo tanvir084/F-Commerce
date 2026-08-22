@@ -22,7 +22,7 @@ export interface AuthTokenPayload {
   shopId: string;
   role?: UserRole;
   /** Distinguishes seller tokens from customer tokens (same secret). */
-  typ?: 'seller';
+  typ: 'seller';
 }
 
 @Injectable()

@@ -9,6 +9,7 @@ import {
   IsString,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -69,10 +70,12 @@ export class CreateProductDto {
   @IsString()
   warrantyNotes?: string;
 
+  /** null clears the override so the product follows the shop default. */
   @IsOptional()
+  @ValidateIf((o: CreateProductDto) => o.pickupDiscountPoisha !== null)
   @IsInt()
   @Min(0)
-  pickupDiscountPoisha?: number;
+  pickupDiscountPoisha?: number | null;
 
   @IsOptional()
   @IsArray()

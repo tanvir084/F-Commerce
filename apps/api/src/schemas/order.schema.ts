@@ -19,6 +19,10 @@ export const TERMINAL_STATUSES: OrderStatus[] = ['returned', 'cancelled'];
 export const ORDER_CHANNELS = ['courier', 'pickup'] as const;
 export type OrderChannel = (typeof ORDER_CHANNELS)[number];
 
+/** Where an order came from: typed in by the seller, or placed by a buyer. */
+export const ORDER_SOURCES = ['dashboard', 'storefront'] as const;
+export type OrderSource = (typeof ORDER_SOURCES)[number];
+
 /**
  * Minimal order tracking (Phase 2): enough to power daily cash numbers, COD
  * pending, and the sales report. Item prices are SNAPSHOTS taken at order
@@ -95,8 +99,8 @@ export class Order {
   status: OrderStatus;
 
   /** Where the order came from: seller dashboard or the public storefront. */
-  @Prop({ type: String, enum: ['dashboard', 'storefront'], default: 'dashboard' })
-  source: 'dashboard' | 'storefront';
+  @Prop({ type: String, enum: ORDER_SOURCES, default: 'dashboard' })
+  source: OrderSource;
 
   /**
    * Whether stock has been decremented for this order. Storefront requests
@@ -105,6 +109,19 @@ export class Order {
    */
   @Prop({ default: true })
   stockApplied: boolean;
+
+  /**
+   * When the sale actually happened. Same as createdAt for storefront orders,
+   * but a seller entering yesterday's Messenger sale can backdate it so the
+   * reports put the money on the right day.
+   */
+  // Indexed via the compound { shopId, placedAt } below.
+  @Prop({ type: Date, required: true, default: () => new Date() })
+  placedAt: Date;
+
+  /** Free-form note from the seller, e.g. "advance 500 bKash trxID ...". */
+  @Prop({ trim: true })
+  note?: string;
 
   /** Courier consignment id / any tracking note. */
   @Prop({ trim: true })
@@ -138,3 +155,4 @@ export const OrderSchema = SchemaFactory.createForClass(Order);
 
 OrderSchema.index({ shopId: 1, status: 1 });
 OrderSchema.index({ shopId: 1, createdAt: -1 });
+OrderSchema.index({ shopId: 1, placedAt: -1 });

@@ -515,6 +515,16 @@ function DeliveryCard({
             </span>
           </p>
         )}
+        {/* The flat amount first — it is the concrete promise; the seller's
+            own wording follows for anything more specific. */}
+        {(shop.pickupDiscountPoisha ?? 0) > 0 && (
+          <p className="flex items-center gap-2.5">
+            <GiftIcon size={15} stroke="#2563eb" />
+            <span className="font-semibold">
+              {S.pickupSaveLine(takaIn(lang, shop.pickupDiscountPoisha))}
+            </span>
+          </p>
+        )}
         {shop.pickupDiscountRules && (
           <p className="flex items-center gap-2.5">
             <GiftIcon size={15} stroke="#2563eb" />

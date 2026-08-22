@@ -9,6 +9,7 @@ import { ProductForm, ProductFormValues } from '@/components/ProductForm';
 import { ImagesPanel } from '@/components/ImagesPanel';
 import { UnitsPanel } from '@/components/UnitsPanel';
 import { useFeatures } from '@/lib/shop-features';
+import { useConfirm } from '@/components/ConfirmDialog';
 import type { ProductDetail } from '@/lib/types';
 
 export default function EditProductPage() {
@@ -16,6 +17,7 @@ export default function EditProductPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const features = useFeatures();
+  const { confirm, dialog } = useConfirm();
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -40,9 +42,11 @@ export default function EditProductPage() {
   }
 
   async function remove() {
-    if (!confirm(`Delete "${product?.name}"? It will disappear from the catalogue.`)) {
-      return;
-    }
+    const ok = await confirm(
+      t('Delete this product? It will disappear from the catalogue.'),
+      { danger: true },
+    );
+    if (!ok) return;
     try {
       await api(`/products/${id}`, { method: 'DELETE' });
     } catch (err) {
@@ -88,16 +92,19 @@ export default function EditProductPage() {
         onChange={(updated) => setProduct({ ...product, ...updated })}
       />
 
-      {features.usedUnits && product.condition === 'pre-owned' && (
+      {/* Any product can carry QR-tagged units, not just second-hand ones. */}
+      {features.usedUnits && (
         <UnitsPanel
           productId={product.id}
           productName={product.name}
+          condition={product.condition}
           defaultWarrantyMonths={product.warrantyMonths}
           defaultWarrantyUnit={product.warrantyUnit}
           units={product.usedUnits}
           onChange={load}
         />
       )}
+      {dialog}
     </div>
   );
 }

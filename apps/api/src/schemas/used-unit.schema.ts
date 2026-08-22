@@ -16,8 +16,10 @@ function generatePublicSlug(): string {
 }
 
 /**
- * One physical pre-owned unit of a Product. The public verification page
- * (Week 3) lives at /v/[publicSlug].
+ * One physical unit of a Product, identified by a QR sticker. Second-hand
+ * units carry a health score and a grade; a brand-new unit usually carries
+ * only its serial and warranty start, so both are optional. The public
+ * verification page lives at /v/[publicSlug].
  */
 @Schema({ timestamps: true })
 export class UsedUnit {
@@ -28,11 +30,13 @@ export class UsedUnit {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Shop', required: true, index: true })
   shopId: Types.ObjectId;
 
-  @Prop({ required: true, min: 0, max: 100, validate: Number.isInteger })
-  healthPercent: number;
+  /** Tested condition, 0-100. Left unset for units sold as new. */
+  @Prop({ min: 0, max: 100, validate: Number.isInteger })
+  healthPercent?: number;
 
-  @Prop({ type: String, required: true, enum: UNIT_GRADES })
-  grade: UnitGrade;
+  /** Condition grade. Left unset for units sold as new. */
+  @Prop({ type: String, enum: UNIT_GRADES })
+  grade?: UnitGrade;
 
   @Prop({ trim: true })
   testNotes?: string;

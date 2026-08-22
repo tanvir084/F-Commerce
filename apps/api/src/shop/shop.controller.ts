@@ -27,12 +27,10 @@ import { DEFAULT_WARRANTY_EXCLUSIONS, ShopDocument } from '../schemas';
 import { mergeFeatures, resolveFeatures, resolveTrustBadges } from './features.util';
 import { UpdateShopDto } from './dto/update-shop.dto';
 import { normalizeTheme } from './theme.util';
-
-const BANNER_MIME_EXT: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
+import {
+  SNIFFED_IMAGE_EXT,
+  sniffImageType,
+} from '../common/image-sniff.util';
 
 /** The seller's own shop settings (slug is immutable — it's the public URL). */
 @Controller('shops/me')
@@ -52,10 +50,12 @@ export class ShopController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Attach an image file');
-    const ext = BANNER_MIME_EXT[file.mimetype];
-    if (!ext) {
+    // Content check by magic bytes — the client's mimetype header is forgeable.
+    const sniffed = sniffImageType(file.buffer);
+    if (!sniffed) {
       throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
     }
+    const ext = SNIFFED_IMAGE_EXT[sniffed];
     if (file.size > 5 * 1024 * 1024) {
       throw new BadRequestException('Image exceeds the 5 MB limit');
     }
@@ -64,7 +64,7 @@ export class ShopController {
     if (!shop) throw new NotFoundException('Shop not found');
 
     const key = `banners/${user.shopId}/${randomBytes(8).toString('base64url')}.${ext}`;
-    await this.storage.put(key, file.buffer, file.mimetype);
+    await this.storage.put(key, file.buffer, sniffed);
     // Replacing an existing banner should not leave the old file behind.
     if (shop.bannerImage) {
       await this.storage.delete(shop.bannerImage).catch(() => undefined);
@@ -217,6 +217,7 @@ export class ShopController {
         insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
         outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
       },
+      pickupDiscountPoisha: shop.pickupDiscountPoisha ?? 0,
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
       answerStyle: shop.answerStyle ?? null,
       warrantyExclusions: shop.warrantyExclusions ?? DEFAULT_WARRANTY_EXCLUSIONS,

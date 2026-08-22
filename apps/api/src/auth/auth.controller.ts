@@ -28,6 +28,8 @@ export class AuthController {
     private readonly attempts: LoginAttemptsService,
   ) {}
 
+  // Each signup creates a whole shop — keep tenant-spam slow.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('signup')
   signup(@Body() dto: SignupDto) {
     return this.auth.signup(dto);

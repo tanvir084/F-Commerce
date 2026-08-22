@@ -23,12 +23,10 @@ import {
 } from '../database/repositories/discount.repository';
 import { DiscountCampaignDocument } from '../schemas';
 import { CreateDiscountDto, UpdateDiscountDto } from './dto/discount.dto';
-
-const BANNER_MIME_EXT: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
+import {
+  SNIFFED_IMAGE_EXT,
+  sniffImageType,
+} from '../common/image-sniff.util';
 
 function checkRules(dto: { type?: string; value?: number; startsAt?: Date; endsAt?: Date }) {
   if (dto.type === 'percent' && dto.value !== undefined && dto.value > 90) {
@@ -56,15 +54,17 @@ export class DiscountsController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Attach an image file');
-    const ext = BANNER_MIME_EXT[file.mimetype];
-    if (!ext) {
+    // Content check by magic bytes — the client's mimetype header is forgeable.
+    const sniffed = sniffImageType(file.buffer);
+    if (!sniffed) {
       throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
     }
+    const ext = SNIFFED_IMAGE_EXT[sniffed];
     const campaign = await this.discounts.findById(user.shopId, id);
     if (!campaign) throw new NotFoundException('Campaign not found');
 
     const key = `banners/${user.shopId}/promo-${randomBytes(6).toString('base64url')}.${ext}`;
-    await this.storage.put(key, file.buffer, file.mimetype);
+    await this.storage.put(key, file.buffer, sniffed);
     if (campaign.bannerImage) {
       await this.storage.delete(campaign.bannerImage).catch(() => undefined);
     }

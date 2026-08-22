@@ -156,6 +156,12 @@ export class UpdateShopDto {
   @IsString()
   pickupDiscountRules?: string;
 
+  /** Flat ৳ discount (in poisha) for any order the buyer picks up. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  pickupDiscountPoisha?: number;
+
   /** Warranty-void conditions shown on verification pages; [] hides the block. */
   @IsOptional()
   @IsArray()

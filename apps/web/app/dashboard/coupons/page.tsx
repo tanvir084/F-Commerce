@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
 import { useT } from '@/lib/i18n';
+import { useConfirm } from '@/components/ConfirmDialog';
 import { formatDate, formatTaka, takaInputToPoisha, toInt } from '@/lib/format';
 import { CopyIcon, CheckIcon } from '@/components/icons';
 import { copyText } from '@/lib/format';
@@ -49,6 +49,7 @@ const emptyForm = {
 };
 
 export default function CouponsPage() {
+  const { confirm, dialog } = useConfirm();
   const { t } = useT();
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -116,7 +117,7 @@ export default function CouponsPage() {
   }
 
   async function remove(c: Coupon) {
-    if (!confirm(`${t('Delete this coupon?')} — ${c.code}`)) return;
+    if (!(await confirm(`${t('Delete this coupon?')} — ${c.code}`, { danger: true }))) return;
     try {
       await api(`/coupons/${c.id}`, { method: 'DELETE' });
       refresh();
@@ -372,6 +373,7 @@ export default function CouponsPage() {
         )}
       </div>
 
+      {dialog}
     </div>
   );
 }

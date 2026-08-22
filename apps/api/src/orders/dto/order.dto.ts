@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsDateString,
   IsIn,
   IsInt,
   IsMongoId,
@@ -65,6 +66,19 @@ export class CreateOrderDto {
   @IsInt()
   @Min(0)
   advancePoisha?: number;
+
+  /**
+   * When the sale happened (ISO date). Defaults to now; a seller catching up
+   * on yesterday's chat orders can backdate, but never into the future.
+   */
+  @IsOptional()
+  @IsDateString()
+  placedAt?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  note?: string;
 }
 
 export class UpdateOrderDto {
@@ -76,4 +90,9 @@ export class UpdateOrderDto {
   @IsString()
   @MaxLength(300)
   trackingNote?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  note?: string;
 }

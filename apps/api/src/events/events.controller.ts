@@ -1,8 +1,23 @@
-import { Controller, Query, Res, UnauthorizedException, Get } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Response } from 'express';
-import { AuthTokenPayload } from '../auth/auth.service';
+import { AuthenticatedUser, JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../auth/current-user.decorator';
 import { ShopEventsService } from './shop-events.service';
+
+/** Short-lived, stream-only token; see /events/token below. */
+interface StreamTokenPayload {
+  sub: string;
+  shopId: string;
+  typ: 'stream';
+}
 
 const HEARTBEAT_MS = 25_000;
 
@@ -18,18 +33,35 @@ export class EventsController {
     private readonly jwt: JwtService,
   ) {}
 
+  /**
+   * EventSource cannot send an Authorization header, so the stream token has
+   * to travel in the URL — where proxies and access logs see it. Never put
+   * the real 7-day seller JWT there: this endpoint swaps it (sent normally,
+   * in the header) for a 60-second token that can ONLY open the stream.
+   */
+  @Get('token')
+  @UseGuards(JwtAuthGuard)
+  streamToken(@CurrentUser() user: AuthenticatedUser) {
+    const payload: StreamTokenPayload = {
+      sub: user.userId,
+      shopId: user.shopId,
+      typ: 'stream',
+    };
+    return { token: this.jwt.sign(payload, { expiresIn: '60s' }) };
+  }
+
   @Get('stream')
   stream(@Query('token') token: string, @Res() res: Response) {
-    // EventSource cannot send an Authorization header, so the token arrives
-    // as a query parameter and is verified exactly the same way.
-    let payload: AuthTokenPayload;
+    let payload: StreamTokenPayload;
     try {
-      payload = this.jwt.verify<AuthTokenPayload>(token ?? '');
+      payload = this.jwt.verify<StreamTokenPayload>(token ?? '');
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }
-    if (payload.typ !== undefined && payload.typ !== 'seller') {
-      throw new UnauthorizedException('Not a seller token');
+    // A leaked stream URL is worth 60 seconds of order notifications, not a
+    // week of full dashboard access — seller tokens are rejected here.
+    if (payload.typ !== 'stream') {
+      throw new UnauthorizedException('Not a stream token');
     }
 
     res.setHeader('Content-Type', 'text/event-stream');

@@ -1,5 +1,5 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, normalize, sep } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FileStorage } from './storage.interface';
@@ -36,7 +36,9 @@ export class LocalDiskStorage implements FileStorage {
   /** Keys come from our own code, but never allow escaping the upload root. */
   private safePath(key: string): string {
     const path = normalize(join(this.root, key));
-    if (!path.startsWith(this.root)) {
+    // Compare against root + separator: a bare prefix check would accept a
+    // SIBLING directory like "<root>-evil".
+    if (path !== this.root && !path.startsWith(this.root + sep)) {
       throw new Error(`Storage key escapes upload root: ${key}`);
     }
     return path;

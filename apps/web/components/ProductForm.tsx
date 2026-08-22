@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha, toInt } from '@/lib/format';
 import type { Product, ProductCondition, Spec } from '@/lib/types';
-import { useFeatures } from '@/lib/shop-features';
+import { useShopConfig } from '@/lib/shop-features';
 import { useT } from '@/lib/i18n';
 
 export interface ProductFormValues {
@@ -17,7 +17,8 @@ export interface ProductFormValues {
   warrantyMonths: number;
   warrantyUnit: 'days' | 'months' | 'years';
   warrantyNotes?: string;
-  pickupDiscountPoisha: number;
+  /** null = follow the shop's pickup discount. */
+  pickupDiscountPoisha: number | null;
   specs: Spec[];
 }
 
@@ -37,7 +38,7 @@ export function ProductForm({
   const { t } = useT();
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState(initial?.category ?? '');
-  const features = useFeatures();
+  const { features, pickupDiscountPoisha: shopPickupDiscountPoisha } = useShopConfig();
   const [condition, setCondition] = useState<ProductCondition>(
     initial?.condition ?? 'new',
   );
@@ -55,8 +56,12 @@ export function ProductForm({
     initial?.warrantyUnit ?? 'months',
   );
   const [warrantyNotes, setWarrantyNotes] = useState(initial?.warrantyNotes ?? '');
+  // Blank = follow the shop's pickup discount; a number overrides it, and 0
+  // deliberately excludes this product from the offer.
   const [pickupDiscountTaka, setPickupDiscountTaka] = useState(
-    initial ? poishaToTakaInput(initial.pickupDiscountPoisha) : '0',
+    initial?.pickupDiscountPoisha == null
+      ? ''
+      : poishaToTakaInput(initial.pickupDiscountPoisha),
   );
   const [specs, setSpecs] = useState<Spec[]>(initial?.specs ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +88,10 @@ export function ProductForm({
         warrantyMonths: toInt(warrantyMonths, 0),
       warrantyUnit,
         warrantyNotes: warrantyNotes.trim() || undefined,
-        pickupDiscountPoisha: takaInputToPoisha(pickupDiscountTaka || '0'),
+        pickupDiscountPoisha:
+          pickupDiscountTaka.trim() === ''
+            ? null
+            : takaInputToPoisha(pickupDiscountTaka),
         specs: specs.filter((s) => s.label.trim() && s.value.trim()),
       });
     } catch (err) {
@@ -106,12 +114,12 @@ export function ProductForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block sm:col-span-2">
-          <span className={label}>Name</span>
+          <span className={label}>{t('Name')}</span>
           <input required value={name} onChange={(e) => setName(e.target.value)} className={field} />
         </label>
 
         <label className="block">
-          <span className={label}>Category</span>
+          <span className={label}>{t('Category')}</span>
           <input
             required
             value={category}
@@ -124,14 +132,14 @@ export function ProductForm({
         {/* Only shops that actually resell used goods choose a condition. */}
         {features.condition && (
           <label className="block">
-            <span className={label}>Condition</span>
+            <span className={label}>{t('Condition')}</span>
             <select
               value={condition}
               onChange={(e) => setCondition(e.target.value as ProductCondition)}
               className={field}
             >
-              <option value="new">New</option>
-              <option value="pre-owned">Pre-owned</option>
+              <option value="new">{t('New')}</option>
+              <option value="pre-owned">{t('Pre-owned')}</option>
             </select>
           </label>
         )}
@@ -166,7 +174,7 @@ export function ProductForm({
         </label>
 
         <label className="block">
-          <span className={label}>Stock</span>
+          <span className={label}>{t('Stock')}</span>
           <input
             required
             type="number"
@@ -207,20 +215,30 @@ export function ProductForm({
         )}
 
         <label className="block">
-          <span className={label}>Pickup discount (৳)</span>
+          <span className={label}>
+            {t('Pickup discount (৳)')}
+            <span className="ml-1 font-normal text-gray-400">
+              — {t('blank = shop default')}
+            </span>
+          </span>
           <input
             type="number"
             min="0"
             step="0.01"
             value={pickupDiscountTaka}
             onChange={(e) => setPickupDiscountTaka(e.target.value)}
+            placeholder={
+              shopPickupDiscountPoisha > 0
+                ? poishaToTakaInput(shopPickupDiscountPoisha)
+                : '0'
+            }
             className={field}
           />
         </label>
 
         {features.warranty && (
           <label className="block sm:col-span-2">
-            <span className={label}>Warranty notes</span>
+            <span className={label}>{t('Warranty notes')}</span>
             <input
               value={warrantyNotes}
               onChange={(e) => setWarrantyNotes(e.target.value)}

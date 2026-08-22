@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useT } from '@/lib/i18n';
+import { useConfirm } from '@/components/ConfirmDialog';
 
 interface Policy {
   id: string;
@@ -14,6 +15,7 @@ const field =
   'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none';
 
 export default function PoliciesPage() {
+  const { confirm, dialog } = useConfirm();
   const { t } = useT();
   const [policies, setPolicies] = useState<Policy[] | null>(null);
   const [title, setTitle] = useState('');
@@ -56,7 +58,7 @@ export default function PoliciesPage() {
   }
 
   async function remove(policy: Policy) {
-    if (!confirm(`${t('Delete this policy?')} — ${policy.title}`)) return;
+    if (!(await confirm(`${t('Delete this policy?')} — ${policy.title}`, { danger: true }))) return;
     try {
       await api(`/policies/${policy.id}`, { method: 'DELETE' });
       load();
@@ -157,6 +159,7 @@ export default function PoliciesPage() {
           </div>
         ))}
       </div>
+      {dialog}
     </div>
   );
 }

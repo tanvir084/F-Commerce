@@ -19,7 +19,6 @@ import {
   IsIn,
   IsInt,
   IsMongoId,
-  IsNotEmpty,
   IsOptional,
   IsString,
   Matches,

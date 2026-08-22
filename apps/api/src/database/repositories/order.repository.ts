@@ -1,14 +1,36 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, UpdateQuery } from 'mongoose';
-import { Order, OrderDocument, OrderStatus } from '../../schemas';
+import { Order, OrderDocument, OrderSource, OrderStatus } from '../../schemas';
 import { ShopId } from './shop.repository';
 
 @Injectable()
-export class OrderRepository {
+export class OrderRepository implements OnModuleInit {
+  private readonly logger = new Logger(OrderRepository.name);
+
   constructor(
     @InjectModel(Order.name) private readonly model: Model<Order>,
   ) {}
+
+  /**
+   * Orders written before sale-date backdating existed have no placedAt, and
+   * would sort below everything else. Copy createdAt into it once; the filter
+   * makes re-runs free.
+   */
+  async onModuleInit(): Promise<void> {
+    try {
+      const res = await this.model.updateMany({ placedAt: { $exists: false } }, [
+        { $set: { placedAt: '$createdAt' } },
+      ]);
+      if (res.modifiedCount > 0) {
+        this.logger.log(`Backfilled placedAt on ${res.modifiedCount} orders`);
+      }
+    } catch (err) {
+      // A failed backfill must never stop the API from booting; the view
+      // layer already falls back to createdAt.
+      this.logger.warn(`Could not backfill placedAt: ${(err as Error).message}`);
+    }
+  }
 
   create(shopId: ShopId, data: Omit<Order, 'shopId'>): Promise<OrderDocument> {
     return this.model.create({ ...data, shopId });
@@ -21,11 +43,18 @@ export class OrderRepository {
   findAll(
     shopId: ShopId,
     status?: OrderStatus,
+    source?: OrderSource,
     limit = 100,
   ): Promise<OrderDocument[]> {
     return this.model
-      .find({ shopId, ...(status ? { status } : {}) })
-      .sort({ createdAt: -1 })
+      .find({
+        shopId,
+        ...(status ? { status } : {}),
+        ...(source ? { source } : {}),
+      })
+      // Newest sale first — which is not the same as newest row once a
+      // seller backdates an order they are catching up on.
+      .sort({ placedAt: -1, createdAt: -1 })
       .limit(limit)
       .exec();
   }
@@ -51,11 +80,11 @@ export class OrderRepository {
       .exec() as Promise<Array<{ buyerPhone: string; status: OrderStatus }>>;
   }
 
-  /** Orders created since a date — the analytics window. */
+  /** Orders placed since a date — the analytics window. */
   findSince(shopId: ShopId, since: Date, limit = 2000): Promise<OrderDocument[]> {
     return this.model
-      .find({ shopId, createdAt: { $gte: since } })
-      .sort({ createdAt: 1 })
+      .find({ shopId, placedAt: { $gte: since } })
+      .sort({ placedAt: 1 })
       .limit(limit)
       .exec();
   }

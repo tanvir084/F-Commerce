@@ -186,6 +186,13 @@ export class Shop {
   )
   courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
 
+  /**
+   * Flat discount in poisha for any pickup order, e.g. ৳50 off for collecting
+   * from the shop. A product can override it with its own amount.
+   */
+  @Prop({ min: 0, default: 0, validate: Number.isInteger })
+  pickupDiscountPoisha: number;
+
   /** Freeform description, e.g. "৳200 off on pickup for SSDs". */
   @Prop({ trim: true })
   pickupDiscountRules?: string;

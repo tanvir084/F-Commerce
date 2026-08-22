@@ -88,6 +88,7 @@ interface ShopChip {
   name: { bn: string; en: string };
   slug: string;
   features?: ShopFeatures;
+  pickupDiscountPoisha?: number;
 }
 
 interface PlanChip {
@@ -340,7 +341,10 @@ export default function DashboardLayout({
 
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           {/* Pages read the shop's feature switches from here. */}
-          <ShopFeaturesProvider features={shop?.features ?? null}>
+          <ShopFeaturesProvider
+            features={shop?.features ?? null}
+            pickupDiscountPoisha={shop?.pickupDiscountPoisha}
+          >
             {children}
           </ShopFeaturesProvider>
         </main>

@@ -140,15 +140,40 @@ describe('live shop events (e2e)', () => {
   });
 
   describe('stream authentication', () => {
-    it('refuses a missing, malformed or customer token', async () => {
+    it('mints a stream token for a seller, never for a buyer', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/events/token')
+        .set(auth())
+        .expect(200);
+      expect(typeof res.body.token).toBe('string');
+
+      await request(app.getHttpServer()).get('/events/token').expect(401);
+
+      const customer = await request(app.getHttpServer())
+        .post(`/public/shops/${slug}/account/register`)
+        .send({ name: 'Rahim', phone: '01911111111', password: 'buyer-pass' })
+        .expect(201);
+      await request(app.getHttpServer())
+        .get('/events/token')
+        .set({ Authorization: `Bearer ${customer.body.token}` })
+        .expect(401);
+    });
+
+    it('refuses a missing, malformed, customer or full seller token', async () => {
       await request(app.getHttpServer()).get('/events/stream').expect(401);
       await request(app.getHttpServer())
         .get('/events/stream?token=not-a-jwt')
         .expect(401);
 
+      // The 7-day seller JWT must never work in a URL — that is the whole
+      // point of the short-lived exchange.
+      await request(app.getHttpServer())
+        .get(`/events/stream?token=${token}`)
+        .expect(401);
+
       const customer = await request(app.getHttpServer())
         .post(`/public/shops/${slug}/account/register`)
-        .send({ name: 'Rahim', phone: '01911111111', password: 'buyer-pass' })
+        .send({ name: 'Karim', phone: '01922222222', password: 'buyer-pass' })
         .expect(201);
       await request(app.getHttpServer())
         .get(`/events/stream?token=${customer.body.token}`)

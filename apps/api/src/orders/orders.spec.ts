@@ -176,6 +176,82 @@ describe('orders + analytics (e2e)', () => {
     expect(bestSellers[0].revenuePoisha).toBe(342000 * 2);
   });
 
+  it('backdates a sale entered later and keeps it off today\'s numbers', async () => {
+    // The seller closed this on Facebook three days ago and is only now
+    // typing it in; the money belongs to that day, not to today.
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    const created = await request(app.getHttpServer())
+      .post('/orders')
+      .set(auth())
+      .send({
+        buyerName: 'Sumon',
+        buyerPhone: '01933333333',
+        items: [{ productId: ssdId, qty: 1 }],
+        placedAt: threeDaysAgo.toISOString(),
+        note: 'bKash advance 500, trxID 9F2K',
+      })
+      .expect(201);
+
+    expect(created.body.placedAt).toContain(threeDaysAgo.toISOString().slice(0, 10));
+    expect(created.body.note).toBe('bKash advance 500, trxID 9F2K');
+
+    const res = await request(app.getHttpServer())
+      .get('/analytics/summary')
+      .set(auth())
+      .expect(200);
+    // Today's tile still shows only the sale that actually happened today.
+    expect(res.body.tiles.todayOrders).toBe(1);
+  });
+
+  it('refuses a future date and one older than a year', async () => {
+    const base = {
+      buyerName: 'Sumon',
+      buyerPhone: '01933333333',
+      items: [{ productId: ssdId, qty: 1 }],
+    };
+    await request(app.getHttpServer())
+      .post('/orders')
+      .set(auth())
+      .send({ ...base, placedAt: new Date(Date.now() + 86_400_000).toISOString() })
+      .expect(400);
+
+    // "Later today" from a clock/timezone ahead of the server is not a future
+    // order — it clamps to now instead of failing the seller's entry.
+    const clamped = await request(app.getHttpServer())
+      .post('/orders')
+      .set(auth())
+      .send({ ...base, placedAt: new Date(Date.now() + 3 * 3_600_000).toISOString() })
+      .expect(201);
+    expect(new Date(clamped.body.placedAt).getTime()).toBeLessThanOrEqual(Date.now());
+
+    await request(app.getHttpServer())
+      .post('/orders')
+      .set(auth())
+      .send({ ...base, placedAt: new Date('2000-01-01').toISOString() })
+      .expect(400);
+  });
+
+  it('filters the list by where the order came from', async () => {
+    const manual = await request(app.getHttpServer())
+      .get('/orders?source=dashboard')
+      .set(auth())
+      .expect(200);
+    expect(manual.body.length).toBeGreaterThan(0);
+    expect(manual.body.every((o: { source: string }) => o.source === 'dashboard')).toBe(true);
+
+    // Nothing has been ordered from the storefront in this suite.
+    const storefront = await request(app.getHttpServer())
+      .get('/orders?source=storefront')
+      .set(auth())
+      .expect(200);
+    expect(storefront.body).toEqual([]);
+
+    await request(app.getHttpServer())
+      .get('/orders?source=facebook')
+      .set(auth())
+      .expect(400);
+  });
+
   it('rejects an advance larger than the total and enforces tenancy', async () => {
     await request(app.getHttpServer())
       .post('/orders')

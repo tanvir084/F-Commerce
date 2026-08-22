@@ -47,6 +47,34 @@ export class PushService {
     }
   }
 
+  /**
+   * Push endpoints are URLs WE later POST to (web-push delivery). Left
+   * unchecked, a "subscription" pointing at an internal address would turn
+   * the API into an SSRF proxy. Real browser subscriptions only ever point
+   * at the vendors' push services, so allowlist those hosts.
+   */
+  private static readonly PUSH_HOSTS = [
+    /(^|\.)push\.services\.mozilla\.com$/,
+    /(^|\.)googleapis\.com$/, // fcm.googleapis.com and regional variants
+    /(^|\.)notify\.windows\.com$/, // Edge (WNS)
+    /(^|\.)push\.apple\.com$/, // Safari
+  ];
+
+  private assertValidEndpoint(endpoint: string): void {
+    let url: URL;
+    try {
+      url = new URL(endpoint);
+    } catch {
+      throw new BadRequestException('Invalid push endpoint');
+    }
+    const allowed =
+      url.protocol === 'https:' &&
+      PushService.PUSH_HOSTS.some((re) => re.test(url.hostname));
+    if (!allowed) {
+      throw new BadRequestException('Unrecognized push service');
+    }
+  }
+
   async subscribe(
     shopId: string,
     dto: {
@@ -56,6 +84,7 @@ export class PushService {
     },
   ) {
     this.assertEnabled();
+    this.assertValidEndpoint(dto.endpoint);
     await this.subscriptions.upsert(shopId, {
       endpoint: dto.endpoint,
       keys: dto.keys,

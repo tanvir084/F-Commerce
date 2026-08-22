@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import type { ShopTheme } from './theme';
+
 /** Which domain concepts a shop uses; a clothing brand turns warranty off. */
 export interface ShopFeatures {
   warranty: boolean;
@@ -18,9 +21,6 @@ export interface TrustBadge {
   text: string;
 }
 
-import { notFound } from 'next/navigation';
-import type { ShopTheme } from './theme';
-
 /** Server-side fetches for public pages. Revalidates every 60s. */
 const API_URL =
   process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -33,6 +33,7 @@ export interface PublicShopPage {
     tagline?: string | null;
     pickupPoint: string | null;
     courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
+    pickupDiscountPoisha: number;
     pickupDiscountRules: string | null;
     theme: ShopTheme;
     /** Legacy text-only banner; prefer `promo`. */
@@ -72,8 +73,9 @@ export interface PublicShopPage {
 
 export interface PublicVerification {
   unit: {
-    healthPercent: number;
-    grade: 'A' | 'B' | 'C';
+    /** null on a unit sold as new — nothing was graded. */
+    healthPercent: number | null;
+    grade: 'A' | 'B' | 'C' | null;
     testNotes: string | null;
     warrantyStart: string | null;
     warrantyEnd: string | null;

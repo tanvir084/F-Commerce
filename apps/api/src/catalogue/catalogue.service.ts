@@ -1,5 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import {
+  SNIFFED_IMAGE_EXT,
+  sniffImageType,
+} from '../common/image-sniff.util';
+import {
   BadRequestException,
   Inject,
   Injectable,
@@ -20,11 +24,6 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { CreateUsedUnitDto } from './dto/create-used-unit.dto';
 import { UpdateUsedUnitDto } from './dto/update-used-unit.dto';
 
-const IMAGE_MIME_EXT: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGES_PER_PRODUCT = 8;
 const MAX_IMAGES_PER_UNIT = 4;
@@ -101,10 +100,13 @@ export class CatalogueService {
     file: { buffer: Buffer; mimetype: string; size: number },
   ) {
     if (!file) throw new BadRequestException('Attach an image file');
-    const ext = IMAGE_MIME_EXT[file.mimetype];
-    if (!ext) {
+    // Sniff the content, never the client's header — a text/HTML payload
+    // renamed to .png must not land in a publicly served directory.
+    const sniffed = sniffImageType(file.buffer);
+    if (!sniffed) {
       throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
     }
+    const ext = SNIFFED_IMAGE_EXT[sniffed];
     if (file.size > MAX_IMAGE_BYTES) {
       throw new BadRequestException('Image exceeds the 5 MB limit');
     }
@@ -118,7 +120,7 @@ export class CatalogueService {
     }
 
     const key = `products/${productId}/${randomBytes(8).toString('base64url')}.${ext}`;
-    await this.storage.put(key, file.buffer, file.mimetype);
+    await this.storage.put(key, file.buffer, sniffed);
 
     const updated = await this.products.updateById(shopId, productId, {
       images: [...product.images, key],
@@ -165,10 +167,13 @@ export class CatalogueService {
     file: { buffer: Buffer; mimetype: string; size: number },
   ) {
     if (!file) throw new BadRequestException('Attach an image file');
-    const ext = IMAGE_MIME_EXT[file.mimetype];
-    if (!ext) {
+    // Sniff the content, never the client's header — a text/HTML payload
+    // renamed to .png must not land in a publicly served directory.
+    const sniffed = sniffImageType(file.buffer);
+    if (!sniffed) {
       throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
     }
+    const ext = SNIFFED_IMAGE_EXT[sniffed];
     if (file.size > MAX_IMAGE_BYTES) {
       throw new BadRequestException('Image exceeds the 5 MB limit');
     }
@@ -182,7 +187,7 @@ export class CatalogueService {
     }
 
     const key = `units/${unitId}/${randomBytes(8).toString('base64url')}.${ext}`;
-    await this.storage.put(key, file.buffer, file.mimetype);
+    await this.storage.put(key, file.buffer, sniffed);
 
     const updated = await this.usedUnits.updateById(shopId, unitId, {
       images: [...unit.images, key],
@@ -225,7 +230,8 @@ export class CatalogueService {
       warrantyMonths: p.warrantyMonths,
       warrantyUnit: p.warrantyUnit ?? 'months',
       warrantyNotes: p.warrantyNotes,
-      pickupDiscountPoisha: p.pickupDiscountPoisha,
+      // null = follow the shop default; the form renders that as blank.
+      pickupDiscountPoisha: p.pickupDiscountPoisha ?? null,
       specs: p.specs.map((s) => ({ label: s.label, value: s.value })),
       images: p.images.map((key) => ({
         key,
@@ -239,8 +245,8 @@ export class CatalogueService {
     return {
       id: u._id.toString(),
       productId: u.productId.toString(),
-      healthPercent: u.healthPercent,
-      grade: u.grade,
+      healthPercent: u.healthPercent ?? null,
+      grade: u.grade ?? null,
       testNotes: u.testNotes,
       warrantyStart: u.warrantyStart,
       warrantyOverride: u.warrantyOverride

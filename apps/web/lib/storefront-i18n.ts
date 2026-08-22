@@ -55,6 +55,8 @@ export interface StorefrontStrings {
   subtotal: string;
   courierFee: string;
   pickupDiscountLabel: string;
+  /** e.g. "Pickup নিলে ৳৫০ ছাড়" — shown in the delivery section. */
+  pickupSaveLine: (amount: string) => string;
   codTotal: string;
   placeOrder: string;
   placing: string;
@@ -164,6 +166,7 @@ const BN: StorefrontStrings = {
   subtotal: 'Subtotal',
   courierFee: 'Courier চার্জ',
   pickupDiscountLabel: 'Pickup ছাড়',
+  pickupSaveLine: (amount: string) => `নিজে এসে নিলে ${amount} ছাড়`,
   codTotal: 'Cash on delivery',
   placeOrder: 'Order request পাঠান',
   placing: 'পাঠানো হচ্ছে…',
@@ -285,6 +288,7 @@ const EN: StorefrontStrings = {
   subtotal: 'Subtotal',
   courierFee: 'Courier fee',
   pickupDiscountLabel: 'Pickup discount',
+  pickupSaveLine: (amount: string) => `Save ${amount} when you pick up`,
   codTotal: 'Cash on delivery',
   placeOrder: 'Send order request',
   placing: 'Sending…',

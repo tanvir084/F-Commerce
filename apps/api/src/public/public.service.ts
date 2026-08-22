@@ -17,6 +17,7 @@ import { CustomersService } from '../customers/customers.service';
 import { normalizeTheme } from '../shop/theme.util';
 import { resolveFeatures, resolveTrustBadges } from '../shop/features.util';
 import { computeSale } from '../discounts/pricing.util';
+import { resolvePickupDiscount } from '../discounts/pickup.util';
 import { CouponsService } from '../coupons/coupons.service';
 import { StockAlertRepository } from '../database/repositories/stock-alert.repository';
 import { ReviewRepository } from '../database/repositories/review.repository';
@@ -166,7 +167,8 @@ export class PublicService {
           warrantyMonths: p.warrantyMonths,
           warrantyUnit: p.warrantyUnit ?? 'months',
           warrantyNotes: p.warrantyNotes,
-          pickupDiscountPoisha: p.pickupDiscountPoisha,
+          // Resolved: the product's own amount, else the shop default.
+          pickupDiscountPoisha: resolvePickupDiscount(p, shop),
           specs: p.specs.map((s) => ({ label: s.label, value: s.value })),
           images: p.images.map((key) => this.storage.publicUrl(key)),
           rating: ratings.get(p._id.toString()) ?? null,
@@ -289,8 +291,8 @@ export class PublicService {
 
     return {
       unit: {
-        healthPercent: unit.healthPercent,
-        grade: unit.grade,
+        healthPercent: unit.healthPercent ?? null,
+        grade: unit.grade ?? null,
         testNotes: unit.testNotes ?? null,
         warrantyStart: unit.warrantyStart ?? null,
         warrantyEnd,
@@ -339,6 +341,7 @@ export class PublicService {
         insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
         outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
       },
+      pickupDiscountPoisha: shop.pickupDiscountPoisha ?? 0,
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
       // Only surfaced when the seller actually filled a number in.
       advancePayment:

@@ -112,6 +112,61 @@ describe('used-unit trust fields (e2e)', () => {
     expect(res.body.images).toEqual([]);
   });
 
+  it('tags a brand-new product with a QR unit, no grading required', async () => {
+    // A sealed router still deserves a serial, a warranty start and a QR —
+    // health and grade are the only second-hand-only fields.
+    const newProduct = await request(app.getHttpServer())
+      .post('/products')
+      .set(auth())
+      .send({
+        name: 'TP-Link Archer C6',
+        category: 'router',
+        condition: 'new',
+        pricePoisha: 289900,
+        stock: 5,
+        warrantyMonths: 12,
+      })
+      .expect(201);
+
+    const unit = await request(app.getHttpServer())
+      .post(`/products/${newProduct.body.id}/units`)
+      .set(auth())
+      .send({
+        warrantyStart: '2026-08-10',
+        serials: [{ value: 'ARCH-C6-77219' }],
+      })
+      .expect(201);
+
+    expect(unit.body.healthPercent).toBeNull();
+    expect(unit.body.grade).toBeNull();
+    expect(unit.body.publicSlug).toHaveLength(9);
+
+    const page = await request(app.getHttpServer())
+      .get(`/public/verify/${unit.body.publicSlug}`)
+      .expect(200);
+
+    expect(page.body.unit.healthPercent).toBeNull();
+    expect(page.body.unit.grade).toBeNull();
+    expect(page.body.unit.serials).toEqual([{ label: '', value: 'ARCH-C6-77219' }]);
+    // The product's own 12-month warranty still drives the timeline.
+    expect(page.body.unit.warranty).toEqual({ value: 12, unit: 'months' });
+    expect(page.body.unit.warrantyEnd).toContain('2027-08-10');
+  });
+
+  it('still rejects a grade outside A/B/C and health over 100', async () => {
+    await request(app.getHttpServer())
+      .post(`/products/${productId}/units`)
+      .set(auth())
+      .send({ grade: 'D' })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post(`/products/${productId}/units`)
+      .set(auth())
+      .send({ healthPercent: 140 })
+      .expect(400);
+  });
+
   it('verification page uses the override (10 days, not the product 3 months)', async () => {
     const res = await request(app.getHttpServer())
       .get(`/public/verify/${publicSlug}`)
@@ -179,6 +234,17 @@ describe('used-unit trust fields (e2e)', () => {
       .attach('file', Buffer.from('plain text'), {
         filename: 'notes.txt',
         contentType: 'text/plain',
+      })
+      .expect(400);
+
+    // A forged header is not enough — the CONTENT must be an image. An HTML
+    // payload named .png would otherwise land in a publicly served folder.
+    await request(app.getHttpServer())
+      .post(`/units/${unitId}/images`)
+      .set(auth())
+      .attach('file', Buffer.from('<html><script>alert(1)</script></html>'), {
+        filename: 'fake.png',
+        contentType: 'image/png',
       })
       .expect(400);
 

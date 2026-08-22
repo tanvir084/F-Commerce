@@ -39,13 +39,16 @@ class UnitSerialDto {
 }
 
 export class CreateUsedUnitDto {
+  /** Only meaningful for a second-hand unit; a new one is left ungraded. */
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(100)
-  healthPercent: number;
+  healthPercent?: number;
 
+  @IsOptional()
   @IsIn(UNIT_GRADES)
-  grade: UnitGrade;
+  grade?: UnitGrade;
 
   @IsOptional()
   @IsString()

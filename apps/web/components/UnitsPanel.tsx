@@ -6,6 +6,8 @@ import { QrModal } from '@/components/QrModal';
 import { CameraIcon, XIcon } from '@/components/icons';
 import { formatDate, formatWarranty } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { useFeatures } from '@/lib/shop-features';
+import { useConfirm } from '@/components/ConfirmDialog';
 import type { UnitGrade, UsedUnit } from '@/lib/types';
 
 const field =
@@ -39,17 +41,24 @@ function PhotoCell({ count }: { count: number }) {
 }
 
 const emptyUnit = {
-  healthPercent: '95',
-  grade: 'A' as UnitGrade,
+  healthPercent: '',
+  grade: '' as '' | UnitGrade,
   testNotes: '',
   warrantyStart: '',
   warrantyValue: '',
   warrantyUnit: 'months' as WarrantyUnit,
 };
 
+/**
+ * QR-tagged units of one product. Every product can have them — a new router
+ * with a serial and a warranty start is just as worth verifying as a graded
+ * second-hand one — so health and grade are asked for only where they mean
+ * something.
+ */
 export function UnitsPanel({
   productId,
   productName,
+  condition,
   defaultWarrantyMonths,
   defaultWarrantyUnit = 'months',
   units,
@@ -57,12 +66,20 @@ export function UnitsPanel({
 }: {
   productId: string;
   productName: string;
+  condition: 'new' | 'pre-owned';
   defaultWarrantyMonths: number;
   defaultWarrantyUnit?: 'days' | 'months' | 'years';
   units: UsedUnit[];
   onChange: () => void;
 }) {
   const { t } = useT();
+  const features = useFeatures();
+  const { confirm, dialog } = useConfirm();
+  // Grading is a second-hand concept; a new unit carries serial + warranty.
+  const graded = features.condition && condition === 'pre-owned';
+  // Some units may be graded even if this product is new (condition changed
+  // after the fact), so the table follows the data, not just the product.
+  const showGrading = graded || units.some((u) => u.grade || u.healthPercent !== null);
   const [qrUnit, setQrUnit] = useState<UsedUnit | null>(null);
   const [form, setForm] = useState(emptyUnit);
   const [serials, setSerials] = useState<SerialRow[]>([]);
@@ -78,8 +95,8 @@ export function UnitsPanel({
     setEditingId(unit.id);
     setShowForm(true);
     setForm({
-      healthPercent: String(unit.healthPercent),
-      grade: unit.grade,
+      healthPercent: unit.healthPercent === null ? '' : String(unit.healthPercent),
+      grade: unit.grade ?? '',
       testNotes: unit.testNotes ?? '',
       warrantyStart: unit.warrantyStart ? unit.warrantyStart.slice(0, 10) : '',
       warrantyValue: unit.warrantyOverride ? String(unit.warrantyOverride.value) : '',
@@ -93,8 +110,10 @@ export function UnitsPanel({
     setError(null);
     setBusy(true);
     const body = {
-      healthPercent: parseInt(form.healthPercent, 10),
-      grade: form.grade,
+      // Omitted entirely for an ungraded unit — not sent as 0/"A".
+      healthPercent:
+        form.healthPercent.trim() === '' ? undefined : parseInt(form.healthPercent, 10),
+      grade: form.grade || undefined,
       testNotes: form.testNotes.trim() || undefined,
       warrantyStart: form.warrantyStart || undefined,
       // blank = follow the product default; a number = per-unit override
@@ -125,7 +144,7 @@ export function UnitsPanel({
   }
 
   async function remove(unit: UsedUnit) {
-    if (!confirm(`Delete unit ${unit.publicSlug}?`)) return;
+    if (!(await confirm(t('Delete this unit?'), { danger: true }))) return;
     try {
       await api(`/units/${unit.id}`, { method: 'DELETE' });
       onChange();
@@ -166,9 +185,13 @@ export function UnitsPanel({
     <section className="rounded-xl border border-gray-200 bg-white p-6">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h2 className="font-semibold">Pre-owned units</h2>
+          <h2 className="font-semibold">
+            {features.warranty ? t('Warranty QR units') : t('Verification QR units')}
+          </h2>
           <p className="text-sm text-gray-500">
-            One entry per physical unit — powers the /v/ verification page.
+            {t(
+              'One entry per physical unit — each gets its own QR sticker and /v/ verification page.',
+            )}
           </p>
         </div>
         <button
@@ -180,7 +203,7 @@ export function UnitsPanel({
           }}
           className="rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium hover:bg-gray-200"
         >
-          {showForm ? 'Close' : '+ Add unit'}
+          {showForm ? t('Close') : t('+ Add unit')}
         </button>
       </div>
 
@@ -193,33 +216,42 @@ export function UnitsPanel({
           onSubmit={submit}
           className="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-4 sm:grid-cols-2"
         >
+          {showGrading && (
+            <>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">
+                  Health %
+                  <span className="ml-1 font-normal text-gray-400">— {t('optional')}</span>
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={form.healthPercent}
+                  onChange={(e) => setForm((f) => ({ ...f, healthPercent: e.target.value }))}
+                  className={field}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">Grade</span>
+                <select
+                  value={form.grade}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, grade: e.target.value as '' | UnitGrade }))
+                  }
+                  className={field}
+                >
+                  <option value="">{t('Not graded')}</option>
+                  <option value="A">A — like new</option>
+                  <option value="B">B — light wear</option>
+                  <option value="C">C — visible wear</option>
+                </select>
+              </label>
+            </>
+          )}
           <label className="block">
-            <span className="mb-1 block text-sm font-medium">Health %</span>
-            <input
-              required
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              value={form.healthPercent}
-              onChange={(e) => setForm((f) => ({ ...f, healthPercent: e.target.value }))}
-              className={field}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">Grade</span>
-            <select
-              value={form.grade}
-              onChange={(e) => setForm((f) => ({ ...f, grade: e.target.value as UnitGrade }))}
-              className={field}
-            >
-              <option value="A">A — like new</option>
-              <option value="B">B — light wear</option>
-              <option value="C">C — visible wear</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">Warranty start</span>
+            <span className="mb-1 block text-sm font-medium">{t('Warranty start')}</span>
             <input
               type="date"
               value={form.warrantyStart}
@@ -259,12 +291,18 @@ export function UnitsPanel({
             </div>
           </div>
           <label className="block sm:col-span-2">
-            <span className="mb-1 block text-sm font-medium">Test notes</span>
+            <span className="mb-1 block text-sm font-medium">
+              {showGrading ? t('Test notes') : t('Notes')}
+            </span>
             <textarea
               rows={2}
               value={form.testNotes}
               onChange={(e) => setForm((f) => ({ ...f, testNotes: e.target.value }))}
-              placeholder="e.g. CrystalDiskInfo 98%, all ports tested, 24h burn-in OK"
+              placeholder={
+                showGrading
+                  ? 'e.g. CrystalDiskInfo 98%, all ports tested, 24h burn-in OK'
+                  : t('e.g. sealed box, invoice #1042')
+              }
               className={field}
             />
           </label>
@@ -272,9 +310,9 @@ export function UnitsPanel({
           {/* Serial / identification numbers — one row per component in a combo */}
           <div className="sm:col-span-2">
             <span className="mb-1 block text-sm font-medium">
-              Serial / identification numbers
+              {t('Serial / identification numbers')}
               <span className="ml-1 font-normal text-gray-400">
-                — one row per component for combos
+                — {t('one row per component for combos')}
               </span>
             </span>
             <div className="flex flex-col gap-2">
@@ -319,7 +357,7 @@ export function UnitsPanel({
                 onClick={() => setSerials((rows) => [...rows, { label: '', value: '' }])}
                 className="mt-2 text-sm font-medium text-blue-600 hover:underline"
               >
-                + Add serial
+                + {t('Add serial')}
               </button>
             )}
           </div>
@@ -327,9 +365,9 @@ export function UnitsPanel({
           {/* Photos of this exact unit — available once the unit exists */}
           <div className="sm:col-span-2">
             <span className="mb-1 block text-sm font-medium">
-              Unit photos
+              {t('Unit photos')}
               <span className="ml-1 font-normal text-gray-400">
-                — the exact physical unit, shown on the verification page (max 4)
+                — {t('the exact physical unit, shown on the verification page (max 4)')}
               </span>
             </span>
             {editingUnit ? (
@@ -370,7 +408,7 @@ export function UnitsPanel({
                 )}
               </div>
             ) : (
-              <p className="text-sm text-gray-400">Save the unit first, then add photos.</p>
+              <p className="text-sm text-gray-400">{t('Save the unit first, then add photos.')}</p>
             )}
           </div>
 
@@ -380,32 +418,47 @@ export function UnitsPanel({
               disabled={busy}
               className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {busy ? 'Saving…' : editingId ? 'Update unit' : 'Add unit'}
+              {busy ? t('Saving…') : editingId ? t('Update unit') : t('Add unit')}
             </button>
           </div>
         </form>
       )}
 
       {units.length === 0 ? (
-        <p className="text-sm text-gray-500">No units recorded for this product.</p>
+        <p className="text-sm text-gray-500">
+          {t('No units recorded for this product.')}
+        </p>
       ) : (
-        <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="text-xs uppercase text-gray-500">
             <tr>
-              <th className="py-2 pr-4">Health</th>
-              <th className="py-2 pr-4">Grade</th>
-              <th className="py-2 pr-4">Warranty</th>
-              <th className="py-2 pr-4">Serials</th>
-              <th className="py-2 pr-4">Photos</th>
-              <th className="py-2 pr-4">Verification slug</th>
+              {showGrading && <th className="py-2 pr-4">{t('Health')}</th>}
+              {showGrading && <th className="py-2 pr-4">{t('Grade')}</th>}
+              <th className="py-2 pr-4">{t('Warranty')}</th>
+              <th className="py-2 pr-4">{t('Serials')}</th>
+              <th className="py-2 pr-4">{t('Photos')}</th>
+              <th className="py-2 pr-4">{t('Verification slug')}</th>
               <th className="py-2" />
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {units.map((unit) => (
               <tr key={unit.id}>
-                <td className="py-2 pr-4 font-medium">{unit.healthPercent}%</td>
-                <td className="py-2 pr-4">{unit.grade}</td>
+                {showGrading && (
+                  <td className="py-2 pr-4 font-medium">
+                    {unit.healthPercent === null ? (
+                      <span className="text-gray-400">—</span>
+                    ) : (
+                      `${unit.healthPercent}%`
+                    )}
+                  </td>
+                )}
+                {showGrading && (
+                  <td className="py-2 pr-4">
+                    {unit.grade ?? <span className="text-gray-400">—</span>}
+                  </td>
+                )}
                 <td className="py-2 pr-4 text-gray-600">
                   {unit.warrantyOverride ? (
                     <span className="font-medium text-blue-700">
@@ -440,19 +493,20 @@ export function UnitsPanel({
                     onClick={() => startEdit(unit)}
                     className="mr-3 font-medium text-blue-600 hover:underline"
                   >
-                    Edit
+                    {t('Edit')}
                   </button>
                   <button
                     onClick={() => remove(unit)}
                     className="font-medium text-red-600 hover:underline"
                   >
-                    Delete
+                    {t('Delete')}
                   </button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       {qrUnit && (
@@ -462,6 +516,7 @@ export function UnitsPanel({
           onClose={() => setQrUnit(null)}
         />
       )}
+      {dialog}
     </section>
   );
 }

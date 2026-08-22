@@ -28,7 +28,7 @@ process.env.VAPID_PRIVATE_KEY = 'UUxI4O8-FbRouAevSmBQ6o18hgE4nSG3qwvJTfKc-ls';
 process.env.VAPID_SUBJECT = 'mailto:test@example.com';
 
 const SUBSCRIPTION = {
-  endpoint: 'https://push.example.com/sub-1',
+  endpoint: 'https://fcm.googleapis.com/fcm/send/sub-1',
   keys: {
     p256dh:
       'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
@@ -124,8 +124,24 @@ describe('web push (e2e)', () => {
   it('rejects a malformed subscription', async () => {
     await request(app.getHttpServer())
       .post(`/public/shops/${slug}/push/subscribe`)
-      .send({ endpoint: 'https://push.example.com/x' })
+      .send({ endpoint: 'https://fcm.googleapis.com/fcm/send/x' })
       .expect(400);
+  });
+
+  it('rejects endpoints that are not a known push service (SSRF guard)', async () => {
+    // The API POSTs to stored endpoints later — an internal address here
+    // would turn broadcasts into server-side requests of the buyer's choice.
+    for (const endpoint of [
+      'http://fcm.googleapis.com/fcm/send/x', // not https
+      'https://169.254.169.254/latest/meta-data', // cloud metadata
+      'https://evil.example.com/collect',
+      'https://notgoogleapis.com/fcm/send/x', // suffix look-alike
+    ]) {
+      await request(app.getHttpServer())
+        .post(`/public/shops/${slug}/push/subscribe`)
+        .send({ ...SUBSCRIPTION, endpoint })
+        .expect(400);
+    }
   });
 
   it('sends a broadcast to every subscriber of that shop only', async () => {
@@ -173,7 +189,7 @@ describe('web push (e2e)', () => {
   it('notifies the buyer when their order status changes', async () => {
     await request(app.getHttpServer())
       .post(`/public/shops/${slug}/push/subscribe`)
-      .send({ ...SUBSCRIPTION, endpoint: 'https://push.example.com/sub-2', phone: '01922222222' })
+      .send({ ...SUBSCRIPTION, endpoint: 'https://fcm.googleapis.com/fcm/send/sub-2', phone: '01922222222' })
       .expect(201);
 
     const order = await request(app.getHttpServer())

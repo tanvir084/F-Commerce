@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { useShopEvents } from '@/lib/use-shop-events';
+import { useConfirm } from '@/components/ConfirmDialog';
 import { api, ApiError } from '@/lib/api';
 import { copyText, formatDate, formatTaka, takaInputToPoisha, toInt } from '@/lib/format';
 import {
@@ -12,12 +13,14 @@ import {
   ExternalLinkIcon,
   GlobeIcon,
   MapPinIcon,
+  PenIcon,
   TruckIcon,
   XIcon,
 } from '@/components/icons';
 import type { Product } from '@/lib/types';
 
 type OrderStatus = 'requested' | 'pending' | 'shipped' | 'delivered' | 'returned' | 'cancelled';
+type OrderSource = 'dashboard' | 'storefront';
 
 interface Order {
   id: string;
@@ -31,7 +34,8 @@ interface Order {
   advancePoisha: number;
   codDuePoisha: number;
   status: OrderStatus;
-  source: 'dashboard' | 'storefront';
+  source: OrderSource;
+  note: string | null;
   trackingNote: string | null;
   courierBooking: {
     provider: string;
@@ -41,6 +45,8 @@ interface Order {
     bookedAt: string;
   } | null;
   createdAt: string;
+  /** When the sale happened — a backdated manual order differs from createdAt. */
+  placedAt: string;
   fraud: {
     priorOrders: number;
     delivered: number;
@@ -110,6 +116,18 @@ function RiskBadge({ fraud, t }: { fraud: Order['fraud']; t: (s: string) => stri
   }
 }
 
+/** Today as yyyy-mm-dd in the seller's own timezone, for the date input. */
+function today(): string {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
+
+/** When the sale happened; older orders only carry the row timestamp. */
+function saleTime(order: Order): number {
+  return new Date(order.placedAt ?? order.createdAt).getTime();
+}
+
 const field =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none';
 const label = 'mb-1 block text-xs font-medium text-slate-600';
@@ -121,11 +139,13 @@ interface FormLine {
 
 export default function OrdersPage() {
   const { t } = useT();
+  const { confirm, dialog } = useConfirm();
   // null = still loading; [] = genuinely empty. Without the distinction the
   // page tells a busy seller they have no orders on every refresh.
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [filter, setFilter] = useState<'' | OrderStatus>('');
+  const [sourceFilter, setSourceFilter] = useState<'' | OrderSource>('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<'newest' | 'oldest' | 'cod-desc'>('newest');
   const [showForm, setShowForm] = useState(false);
@@ -139,10 +159,14 @@ export default function OrdersPage() {
   const [lines, setLines] = useState<FormLine[]>([{ productId: '', qty: '1' }]);
   const [courierTk, setCourierTk] = useState('');
   const [advanceTk, setAdvanceTk] = useState('');
+  // Sale date + seller note: a Facebook order is often entered the next day.
+  const [placedAt, setPlacedAt] = useState(today());
+  const [note, setNote] = useState('');
   const [showShot, setShowShot] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [unmatched, setUnmatched] = useState<string[]>([]);
   const [couriers, setCouriers] = useState({ steadfast: false, pathao: false });
+  const [shopPickupDiscount, setShopPickupDiscount] = useState(0);
   const [pathaoFor, setPathaoFor] = useState<Order | null>(null);
   const [cities, setCities] = useState<Array<{ id: number; name: string }>>([]);
   const [zones, setZones] = useState<Array<{ id: number; name: string }>>([]);
@@ -150,28 +174,42 @@ export default function OrdersPage() {
   const [zoneId, setZoneId] = useState('');
   const [booking, setBooking] = useState(false);
 
-  const refresh = useCallback(async (status: '' | OrderStatus) => {
-    try {
-      setOrders(await api<Order[]>(`/orders${status ? `?status=${status}` : ''}`));
-    } catch {
-      setError(t('Could not load orders'));
-    }
-  }, []);
+  const refresh = useCallback(
+    async (status: '' | OrderStatus, source: '' | OrderSource) => {
+      const query = new URLSearchParams();
+      if (status) query.set('status', status);
+      if (source) query.set('source', source);
+      const qs = query.toString();
+      try {
+        setOrders(await api<Order[]>(`/orders${qs ? `?${qs}` : ''}`));
+      } catch {
+        setError(t('Could not load orders'));
+      }
+    },
+    [],
+  );
 
   // A buyer's order appears while the seller is looking at the page.
   useShopEvents((type) => {
-    if (type.startsWith('order')) refresh(filter);
+    if (type.startsWith('order')) refresh(filter, sourceFilter);
   });
 
   useEffect(() => {
-    refresh(filter);
+    refresh(filter, sourceFilter);
     api<Product[]>('/products')
       .then(setProducts)
       .catch(() => setError(t('Could not load products — is the API running?')));
-    api<{ steadfastConnected: boolean; pathaoConnected: boolean }>('/shops/me')
-      .then((s) => setCouriers({ steadfast: s.steadfastConnected, pathao: s.pathaoConnected }))
+    api<{
+      steadfastConnected: boolean;
+      pathaoConnected: boolean;
+      pickupDiscountPoisha?: number;
+    }>('/shops/me')
+      .then((s) => {
+        setCouriers({ steadfast: s.steadfastConnected, pathao: s.pathaoConnected });
+        setShopPickupDiscount(s.pickupDiscountPoisha ?? 0);
+      })
       .catch(() => {});
-  }, [filter, refresh]);
+  }, [filter, sourceFilter, refresh]);
 
   const shownOrders = (orders ?? [])
     .filter((o) => {
@@ -184,18 +222,30 @@ export default function OrdersPage() {
     .sort((a, b) => {
       switch (sort) {
         case 'oldest':
-          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          return saleTime(a) - saleTime(b);
         case 'cod-desc':
           return b.codDuePoisha - a.codDuePoisha;
         default:
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          return saleTime(b) - saleTime(a);
       }
     });
 
-  const subtotal = lines.reduce((sum, line) => {
+  const grossSubtotal = lines.reduce((sum, line) => {
     const p = products.find((x) => x.id === line.productId);
     return sum + (p ? p.pricePoisha * toInt(line.qty, 0) : 0);
   }, 0);
+  // Mirrors the server: a pickup order gets the product's own discount, or
+  // the shop-wide one when the product doesn't set its own.
+  const pickupOff =
+    channel !== 'pickup'
+      ? 0
+      : lines.reduce((sum, line) => {
+          const p = products.find((x) => x.id === line.productId);
+          if (!p) return sum;
+          const per = p.pickupDiscountPoisha ?? shopPickupDiscount;
+          return sum + per * toInt(line.qty, 0);
+        }, 0);
+  const subtotal = Math.max(0, grossSubtotal - pickupOff);
   const codDue =
     subtotal +
     takaInputToPoisha(courierTk || '0') -
@@ -218,6 +268,14 @@ export default function OrdersPage() {
             .map((l) => ({ productId: l.productId, qty: toInt(l.qty, 1) || 1 })),
           courierPoisha: takaInputToPoisha(courierTk || '0'),
           advancePoisha: takaInputToPoisha(advanceTk || '0'),
+          // Only sent when actually backdating. Today's date must NOT be sent
+          // as local noon — before noon that is "the future" to the server.
+          // Local noon on a past day keeps the sale on that day in every TZ.
+          placedAt:
+            placedAt === today()
+              ? undefined
+              : new Date(`${placedAt}T12:00:00`).toISOString(),
+          note: note.trim() || undefined,
         },
       });
       setBuyerName('');
@@ -226,8 +284,10 @@ export default function OrdersPage() {
       setLines([{ productId: '', qty: '1' }]);
       setCourierTk('');
       setAdvanceTk('');
+      setPlacedAt(today());
+      setNote('');
       setShowForm(false);
-      refresh(filter);
+      refresh(filter, sourceFilter);
     } catch (err) {
       setError(err instanceof ApiError ? t(err.message) : t('Could not create the order'));
     } finally {
@@ -288,33 +348,31 @@ export default function OrdersPage() {
           return;
         }
       } else {
-        if (
-          !confirm(
-            `${order.buyerPhone} — ${t('Block this buyer from placing new online orders?')}`,
-          )
-        ) {
-          return;
-        }
+        const ok = await confirm(
+          `${order.buyerPhone} — ${t('Block this buyer from placing new online orders?')}`,
+          { danger: true },
+        );
+        if (!ok) return;
         await api('/blocklist', {
           method: 'POST',
           body: { phone: order.buyerPhone, buyerName: order.buyerName },
         });
       }
-      refresh(filter);
+      refresh(filter, sourceFilter);
     } catch (err) {
       setError(err instanceof ApiError ? t(err.message) : t('Could not update the blocklist'));
     }
   }
 
   async function bookCourier(order: Order) {
-    if (!confirm(t('Book this parcel with Steadfast?'))) return;
+    if (!(await confirm(t('Book this parcel with Steadfast?')))) return;
     setError(null);
     try {
       await api(`/orders/${order.id}/book-courier`, {
         method: 'POST',
         body: { provider: 'steadfast' },
       });
-      refresh(filter);
+      refresh(filter, sourceFilter);
     } catch (err) {
       setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed'));
     }
@@ -358,7 +416,7 @@ export default function OrdersPage() {
         body: { provider: 'pathao', cityId: parseInt(cityId, 10), zoneId: parseInt(zoneId, 10) },
       });
       setPathaoFor(null);
-      refresh(filter);
+      refresh(filter, sourceFilter);
     } catch (err) {
       setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed'));
     } finally {
@@ -369,18 +427,29 @@ export default function OrdersPage() {
   async function setStatus(order: Order, status: OrderStatus) {
     // Rejecting a request never touched stock; confirming one takes it off the shelf.
     if (order.status === 'requested') {
-      if (status === 'cancelled' && !confirm('Reject this order request?')) return;
-      if (status === 'pending' && !confirm('Confirm this order? Stock কমে যাবে shelf থেকে।'))
+      if (
+        status === 'cancelled' &&
+        !(await confirm(t('Reject this order request?'), { danger: true }))
+      ) {
         return;
+      }
+      if (
+        status === 'pending' &&
+        !(await confirm(t('Confirm this order? Stock will drop from the shelf.')))
+      ) {
+        return;
+      }
     } else if (
       (status === 'cancelled' || status === 'returned') &&
-      !confirm(`Mark order as ${status}? Stock ফেরত যাবে shelf-এ।`)
+      !(await confirm(t('Change the order status? Stock returns to the shelf.'), {
+        danger: true,
+      }))
     ) {
       return;
     }
     try {
       await api(`/orders/${order.id}`, { method: 'PATCH', body: { status } });
-      refresh(filter);
+      refresh(filter, sourceFilter);
     } catch (err) {
       setError(err instanceof ApiError ? t(err.message) : t('Could not update the order'));
     }
@@ -557,6 +626,32 @@ export default function OrdersPage() {
             </button>
           </div>
 
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <label className="block">
+              <span className={label}>{t('Sale date')}</span>
+              <input
+                type="date"
+                value={placedAt}
+                max={today()}
+                onChange={(e) => setPlacedAt(e.target.value || today())}
+                className={field}
+              />
+              <span className="mt-1 block text-[11px] text-slate-400">
+                {t('Backdate a sale you are entering later')}
+              </span>
+            </label>
+            <label className="block sm:col-span-2">
+              <span className={label}>{t('Note (optional)')}</span>
+              <input
+                value={note}
+                maxLength={300}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={t('e.g. bKash advance 500, trxID 9F2K...')}
+                className={field}
+              />
+            </label>
+          </div>
+
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <label className="block">
               <span className={label}>{t('Courier charge (৳)')}</span>
@@ -569,6 +664,11 @@ export default function OrdersPage() {
             <div className="flex flex-col justify-end text-sm">
               <span className="text-xs text-slate-500">{t('Subtotal')}</span>
               <span className="font-baloo text-lg font-bold">{formatTaka(subtotal)}</span>
+              {pickupOff > 0 && (
+                <span className="text-[11px] font-semibold text-green-700">
+                  −{formatTaka(pickupOff)} {t('pickup discount')}
+                </span>
+              )}
             </div>
             <div className="flex flex-col justify-end text-sm">
               <span className="text-xs text-slate-500">{t('COD due')}</span>
@@ -580,7 +680,7 @@ export default function OrdersPage() {
 
           <button
             type="submit"
-            disabled={busy || subtotal === 0}
+            disabled={busy || grossSubtotal === 0}
             className="self-start rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {busy ? t('Saving…') : t('Create order')}
@@ -606,7 +706,31 @@ export default function OrdersPage() {
         </select>
       </div>
 
-      <div className="mb-3 flex gap-1.5">
+      {/* One wrapping filter bar: source chips, a divider, then status chips.
+          Two fixed rows overflowed the width on a phone. */}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        {(
+          [
+            ['', t('All sources')],
+            ['dashboard', t('Typed in')],
+            ['storefront', t('From storefront')],
+          ] as const
+        ).map(([value, text]) => (
+          <button
+            key={value || 'any'}
+            onClick={() => setSourceFilter(value)}
+            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+              sourceFilter === value
+                ? 'bg-blue-600 text-white'
+                : 'border border-slate-200 bg-white text-slate-500'
+            }`}
+          >
+            {text}
+          </button>
+        ))}
+
+        <span className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
+
         {(['', 'requested', 'pending', 'shipped', 'delivered', 'returned', 'cancelled'] as const).map((s) => (
           <button
             key={s || 'all'}
@@ -615,7 +739,7 @@ export default function OrdersPage() {
               filter === s ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-500'
             }`}
           >
-            {s ? s : t('All')}
+            {s ? t(s) : t('All')}
           </button>
         ))}
       </div>
@@ -655,15 +779,20 @@ export default function OrdersPage() {
                     </span>
                   )}
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold capitalize ${STATUS_STYLES[o.status] ?? 'bg-slate-100 text-slate-500'}`}>
-                    {o.status}
+                    {t(o.status)}
                   </span>
-                  {o.source === 'storefront' && (
+                  {o.source === 'storefront' ? (
                     <span className="flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-600">
                       <GlobeIcon size={11} stroke="#7c3aed" />
                       {t('storefront')}
                     </span>
+                  ) : (
+                    <span className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                      <PenIcon size={11} stroke="#64748b" />
+                      {t('manual')}
+                    </span>
                   )}
-                  <span className="text-[11px] text-slate-400 capitalize">{o.channel}</span>
+                  <span className="text-[11px] text-slate-400 capitalize">{t(o.channel)}</span>
                 </p>
                 {o.status === 'requested' && o.address && (
                   <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-600">
@@ -674,6 +803,11 @@ export default function OrdersPage() {
                 <p className="mt-1 text-[13px] text-slate-600">
                   {o.items.map((i) => `${i.name} ×${i.qty}`).join(' · ')}
                 </p>
+                {o.note && (
+                  <p className="mt-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[12px] text-slate-600">
+                    {o.note}
+                  </p>
+                )}
                 {o.courierBooking && (
                   <p className="mt-1 flex items-center gap-2 text-xs">
                     <span className="flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 font-mono font-semibold text-blue-700">
@@ -705,7 +839,7 @@ export default function OrdersPage() {
                   {' · '}
                   <strong className="text-amber-700">COD {formatTaka(o.codDuePoisha)}</strong>
                   {' · '}
-                  {formatDate(o.createdAt)}
+                  {formatDate(o.placedAt ?? o.createdAt)}
                 </p>
               </div>
               <div className="flex flex-none flex-col items-end gap-1.5">
@@ -785,7 +919,7 @@ export default function OrdersPage() {
                           : 'border border-slate-200 text-slate-500 hover:bg-slate-50'
                     }`}
                   >
-                    {next}
+                    {t(next)}
                   </button>
                 ))}
               </div>
@@ -850,6 +984,7 @@ export default function OrdersPage() {
           </div>
         </div>
       )}
+      {dialog}
     </div>
   );
 }

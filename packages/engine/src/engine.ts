@@ -48,7 +48,7 @@ export class Engine {
   readonly embedding: EmbeddingProvider;
   readonly llm: LlmProvider | null;
 
-  constructor(private readonly config: EngineConfig) {
+  constructor(config: EngineConfig) {
     this.client = new MongoClient(config.mongoUri);
     this.db = this.client.db(config.dbName);
     this.embedding = createEmbeddingProvider(config.embedding);

@@ -12,7 +12,8 @@ export interface CreateProductInput {
   stock?: number;
   warrantyMonths?: number;
   warrantyNotes?: string;
-  pickupDiscountPoisha?: number;
+  /** null = follow the shop's pickup discount. */
+  pickupDiscountPoisha?: number | null;
   specs?: Array<{ label: string; value: string }>;
 }
 

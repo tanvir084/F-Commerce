@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { product, shop } = await getVerification(publicSlug);
   return {
     title: `Verified unit — ${product.name}`,
-    description: `${shop.name.bn} verified pre-owned unit: ${product.name}. Health, grade and warranty on record.`,
+    description: `${shop.name.bn} verified unit: ${product.name}. Serial, warranty and condition on record.`,
     robots: { index: false }, // verification links are semi-private
   };
 }
@@ -50,9 +50,12 @@ export default async function VerificationPage({ params }: Props) {
   const showWarranty = shop.features?.warranty !== false;
   const exclusions = showWarranty ? (warrantyExclusions ?? []) : [];
 
-  const healthColor =
-    unit.healthPercent >= 90 ? '#22c55e' : unit.healthPercent >= 70 ? '#f59e0b' : '#ef4444';
-  const ringDash = (RING_CIRCUMFERENCE * unit.healthPercent) / 100;
+  // A unit sold as new is never graded — the page then leads with the serial
+  // and warranty instead of a health ring.
+  const health = typeof unit.healthPercent === 'number' ? unit.healthPercent : null;
+  const grade = unit.grade ?? null;
+  const healthColor = health === null || health >= 90 ? '#22c55e' : health >= 70 ? '#f59e0b' : '#ef4444';
+  const ringDash = ((health ?? 0) * RING_CIRCUMFERENCE) / 100;
 
   const warrantyEndDate = unit.warrantyEnd ? new Date(unit.warrantyEnd) : null;
   const warrantyActive =
@@ -67,6 +70,29 @@ export default async function VerificationPage({ params }: Props) {
     const ratio = ((Date.now() - start) / (end - start)) * 100;
     progress = Number.isFinite(ratio) ? Math.min(100, Math.max(0, ratio)) : 0;
   }
+
+  // With no photo and no grading, the card has nothing to look at before
+  // the warranty block — the serial is then the strongest proof, so it
+  // leads instead of sitting near the bottom.
+  const leadWithSerials = photos.length === 0 && health === null && !grade;
+  const serialsBlock =
+    serials.length > 0 ? (
+      <div>
+        <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
+          Serial / identification
+        </p>
+        <div className="mt-1.5 flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50 px-3.5">
+          {serials.map((s, i) => (
+            <div key={i} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-[12px] text-slate-500">{s.label || 'Serial'}</span>
+              <span className="font-mono text-[12px] font-semibold tracking-wide text-slate-800">
+                {s.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    ) : null;
 
   return (
     <main className="min-h-screen bg-slate-900 px-4 py-7">
@@ -93,10 +119,12 @@ export default async function VerificationPage({ params }: Props) {
             <div className="text-center">
               <h1 className="font-grotesk text-xl font-bold leading-6">{product.name}</h1>
               <p className="mt-0.5 text-[13px] text-slate-500">
-                {product.category} · {product.condition === 'pre-owned' ? 'Pre-owned' : 'New'} ·
-                Grade {unit.grade}
+                {product.category} · {product.condition === 'pre-owned' ? 'Pre-owned' : 'New'}
+                {grade ? ` · Grade ${grade}` : ''}
               </p>
             </div>
+
+            {leadWithSerials && serialsBlock}
 
             {/* Photos of this exact unit */}
             {photos.length > 0 && (
@@ -115,46 +143,52 @@ export default async function VerificationPage({ params }: Props) {
               </div>
             )}
 
-            {/* Health ring */}
-            <div className="flex items-center justify-center gap-6">
-              <div className="relative h-32 w-32 flex-none">
-                <svg width="128" height="128" viewBox="0 0 128 128">
-                  <circle cx="64" cy="64" r={RING_RADIUS} fill="none" stroke="#f1f5f9" strokeWidth="11" />
-                  <circle
-                    cx="64"
-                    cy="64"
-                    r={RING_RADIUS}
-                    fill="none"
-                    stroke={healthColor}
-                    strokeWidth="11"
-                    strokeLinecap="round"
-                    strokeDasharray={`${ringDash} ${RING_CIRCUMFERENCE}`}
-                    transform="rotate(-90 64 64)"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-baloo text-3xl font-bold leading-8">
-                    {toBengaliDigits(unit.healthPercent)}%
-                  </span>
-                  <span className="font-grotesk text-[10px] uppercase tracking-[0.16em] text-slate-400">
-                    Health
-                  </span>
-                </div>
+            {/* Health ring — only for a unit that was actually graded */}
+            {(health !== null || grade) && (
+              <div className="flex items-center justify-center gap-6">
+                {health !== null && (
+                  <div className="relative h-32 w-32 flex-none">
+                    <svg width="128" height="128" viewBox="0 0 128 128">
+                      <circle cx="64" cy="64" r={RING_RADIUS} fill="none" stroke="#f1f5f9" strokeWidth="11" />
+                      <circle
+                        cx="64"
+                        cy="64"
+                        r={RING_RADIUS}
+                        fill="none"
+                        stroke={healthColor}
+                        strokeWidth="11"
+                        strokeLinecap="round"
+                        strokeDasharray={`${ringDash} ${RING_CIRCUMFERENCE}`}
+                        transform="rotate(-90 64 64)"
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-baloo text-3xl font-bold leading-8">
+                        {toBengaliDigits(health)}%
+                      </span>
+                      <span className="font-grotesk text-[10px] uppercase tracking-[0.16em] text-slate-400">
+                        Health
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {grade && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-grotesk flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-[17px] font-bold text-amber-700">
+                        {grade}
+                      </span>
+                      <span className="flex flex-col">
+                        <span className="text-[13px] font-semibold">Grade {grade}</span>
+                        <span className="text-[11px] text-slate-500">
+                          {GRADE_MEANINGS[grade] ?? ''}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-grotesk flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-[17px] font-bold text-amber-700">
-                    {unit.grade}
-                  </span>
-                  <span className="flex flex-col">
-                    <span className="text-[13px] font-semibold">Grade {unit.grade}</span>
-                    <span className="text-[11px] text-slate-500">
-                      {GRADE_MEANINGS[unit.grade] ?? ''}
-                    </span>
-                  </span>
-                </div>
-              </div>
-            </div>
+            )}
 
             {/* Test notes */}
             {unit.testNotes && (
@@ -168,24 +202,7 @@ export default async function VerificationPage({ params }: Props) {
               </div>
             )}
 
-            {/* Serial / identification numbers */}
-            {serials.length > 0 && (
-              <div>
-                <p className="font-grotesk text-[11px] uppercase tracking-[0.14em] text-slate-400">
-                  Serial / identification
-                </p>
-                <div className="mt-1.5 flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50 px-3.5">
-                  {serials.map((s, i) => (
-                    <div key={i} className="flex items-center justify-between gap-3 py-2.5">
-                      <span className="text-[12px] text-slate-500">{s.label || 'Serial'}</span>
-                      <span className="font-mono text-[12px] font-semibold tracking-wide text-slate-800">
-                        {s.value}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {!leadWithSerials && serialsBlock}
 
             {/* Warranty timeline */}
             {showWarranty && (

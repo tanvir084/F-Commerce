@@ -21,12 +21,36 @@ function isSale(order: OrderDocument): boolean {
  * numbers, and a seller acting on a wrong margin is worse than one seeing a
  * partial one. `coveredPoisha` says how much of the revenue has a cost.
  */
+/**
+ * Coupon and pickup discounts are stored on the ORDER (inside subtotalPoisha),
+ * not on its items. Charts and margins that sum raw item prices would report
+ * revenue the shop never received — and disagree with the tiles, which read
+ * subtotalPoisha. This factor spreads the order-level discount across items
+ * proportionally, so item revenue sums back to what was actually charged.
+ */
+function discountScale(order: OrderDocument): number {
+  const gross = order.items.reduce(
+    (sum, i) => sum + i.unitPricePoisha * i.qty,
+    0,
+  );
+  if (gross <= 0) return 1;
+  return Math.min(1, order.subtotalPoisha / gross);
+}
+
+/** What the shop actually charged for one order line, after discounts. */
+function itemRevenue(
+  order: OrderDocument,
+  item: OrderDocument['items'][number],
+): number {
+  return Math.round(item.unitPricePoisha * item.qty * discountScale(order));
+}
+
 function orderMargin(order: OrderDocument) {
   let revenuePoisha = 0;
   let coveredPoisha = 0;
   let costPoisha = 0;
   for (const item of order.items) {
-    const revenue = item.unitPricePoisha * item.qty;
+    const revenue = itemRevenue(order, item);
     revenuePoisha += revenue;
     const buy = item.buyPricePoisha ?? 0;
     if (buy > 0) {
@@ -37,8 +61,13 @@ function orderMargin(order: OrderDocument) {
   return { revenuePoisha, coveredPoisha, costPoisha };
 }
 
-function createdAt(order: OrderDocument): Date {
-  return (order as unknown as { createdAt: Date }).createdAt;
+/**
+ * The day the sale belongs to. A backdated order counts on the day the seller
+ * says it happened; orders written before backdating existed fall back to the
+ * row's own timestamp.
+ */
+function placedAt(order: OrderDocument): Date {
+  return order.placedAt ?? (order as unknown as { createdAt: Date }).createdAt;
 }
 
 function startOfDay(date: Date): number {
@@ -62,13 +91,13 @@ export class AnalyticsService {
 
     // ---- stat tiles --------------------------------------------------------
     const today = startOfDay(now);
-    const todayOrders = sales.filter((o) => createdAt(o).getTime() >= today);
+    const todayOrders = sales.filter((o) => placedAt(o).getTime() >= today);
 
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
-    const monthSales = sales.filter((o) => createdAt(o).getTime() >= monthStart);
+    const monthSales = sales.filter((o) => placedAt(o).getTime() >= monthStart);
     const prevMonthSales = sales.filter((o) => {
-      const t = createdAt(o).getTime();
+      const t = placedAt(o).getTime();
       return t >= prevMonthStart && t < monthStart;
     });
     const sum = (orders: OrderDocument[]) =>
@@ -95,10 +124,10 @@ export class AnalyticsService {
       let newPoisha = 0;
       let usedPoisha = 0;
       for (const order of sales) {
-        const t = createdAt(order).getTime();
+        const t = placedAt(order).getTime();
         if (t < start || t >= end) continue;
         for (const item of order.items) {
-          const revenue = item.unitPricePoisha * item.qty;
+          const revenue = itemRevenue(order, item);
           if (item.condition === 'pre-owned') usedPoisha += revenue;
           else newPoisha += revenue;
         }
@@ -163,7 +192,7 @@ export class AnalyticsService {
           coveredPoisha: 0,
           costPoisha: 0,
         };
-        const revenue = item.unitPricePoisha * item.qty;
+        const revenue = itemRevenue(order, item);
         entry.qty += item.qty;
         entry.revenuePoisha += revenue;
         const buy = item.buyPricePoisha ?? 0;
@@ -205,7 +234,7 @@ export class AnalyticsService {
             ? Math.round(((monthPoisha - prevMonthPoisha) / prevMonthPoisha) * 100)
             : null,
         monthReturns: all.filter(
-          (o) => o.status === 'returned' && createdAt(o).getTime() >= monthStart,
+          (o) => o.status === 'returned' && placedAt(o).getTime() >= monthStart,
         ).length,
         codPendingPoisha: codPending.reduce((s, o) => s + o.codDuePoisha, 0),
         codPendingCount: codPending.length,

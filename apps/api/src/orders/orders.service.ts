@@ -8,13 +8,20 @@ import {
 import { Engine } from '@fcommerce/engine';
 import { ENGINE } from '../engine/engine.constants';
 import { Types } from 'mongoose';
-import { OrderDocument, OrderStatus, TERMINAL_STATUSES } from '../schemas';
+import {
+  OrderDocument,
+  OrderSource,
+  OrderStatus,
+  TERMINAL_STATUSES,
+} from '../schemas';
 import { OrderRepository } from '../database/repositories/order.repository';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { ReembedService } from '../engine/reembed.service';
 import { computeSale } from '../discounts/pricing.util';
+import { sniffImageType } from '../common/image-sniff.util';
+import { pickupDiscountFor } from '../discounts/pickup.util';
 import {
   EXTERNAL_FRAUD_PROVIDER,
   ExternalFraudProvider,
@@ -59,6 +66,37 @@ const BUYER_STATUS_MESSAGES: Partial<
   },
 };
 
+/** How far back a seller may date an order they are catching up on. */
+const MAX_BACKDATE_DAYS = 365;
+
+/**
+ * A backdated order still has to be a real one: no future sales, and nothing
+ * so old that it would silently rewrite a closed month.
+ */
+function resolvePlacedAt(input?: string): Date {
+  if (!input) return new Date();
+  const placed = new Date(input);
+  if (Number.isNaN(placed.getTime())) {
+    throw new BadRequestException('Invalid order date');
+  }
+  const now = new Date();
+  // "Today" from a client clock or timezone ahead of the server arrives as a
+  // slightly-future timestamp. That is still today's sale — clamp it to now.
+  // Only a date genuinely beyond any timezone skew is a real future order.
+  const skewMs = 14 * 60 * 60 * 1000;
+  if (placed.getTime() > now.getTime() + skewMs) {
+    throw new BadRequestException('An order cannot be dated in the future');
+  }
+  if (placed.getTime() > now.getTime()) return now;
+  const floor = now.getTime() - MAX_BACKDATE_DAYS * 24 * 60 * 60 * 1000;
+  if (placed.getTime() < floor) {
+    throw new BadRequestException(
+      `An order cannot be dated more than ${MAX_BACKDATE_DAYS} days back`,
+    );
+  }
+  return placed;
+}
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -79,9 +117,12 @@ export class OrdersService {
 
   async create(shopId: string, dto: CreateOrderDto) {
     const campaigns = await this.discounts.findActive(shopId);
+    const shop = await this.shops.findById(shopId);
+    const channel = dto.channel ?? 'courier';
 
     // Snapshot each line with today's effective (possibly discounted) price.
     const items = [];
+    let pickupDiscountPoisha = 0;
     for (const line of dto.items) {
       const product = await this.products.findById(shopId, line.productId);
       if (!product) {
@@ -96,11 +137,20 @@ export class OrdersService {
         buyPricePoisha: product.buyPricePoisha ?? 0,
         qty: line.qty,
       });
+      // A buyer collecting from the shop gets the same discount whether they
+      // ordered on the storefront or over chat.
+      pickupDiscountPoisha += pickupDiscountFor(
+        product,
+        shop ?? {},
+        line.qty,
+        channel,
+      );
     }
 
-    const subtotalPoisha = items.reduce(
-      (sum, i) => sum + i.unitPricePoisha * i.qty,
+    const subtotalPoisha = Math.max(
       0,
+      items.reduce((sum, i) => sum + i.unitPricePoisha * i.qty, 0) -
+        pickupDiscountPoisha,
     );
     const courierPoisha = dto.courierPoisha ?? 0;
     const advancePoisha = dto.advancePoisha ?? 0;
@@ -112,7 +162,9 @@ export class OrdersService {
       buyerName: dto.buyerName,
       buyerPhone: dto.buyerPhone,
       address: dto.address,
-      channel: dto.channel ?? 'courier',
+      channel,
+      placedAt: resolvePlacedAt(dto.placedAt),
+      note: dto.note?.trim() || undefined,
       items,
       subtotalPoisha,
       courierPoisha,
@@ -137,11 +189,11 @@ export class OrdersService {
     return this.view(order);
   }
 
-  async list(shopId: string, status?: OrderStatus) {
+  async list(shopId: string, status?: OrderStatus, source?: OrderSource) {
     // One pass over the shop's full order history gives every card its
     // per-phone fraud signals without a query per order.
     const [orders, history, blockedPhones] = await Promise.all([
-      this.orders.findAll(shopId, status),
+      this.orders.findAll(shopId, status, source),
       this.orders.phoneHistory(shopId),
       this.blocklist.phones(shopId),
     ]);
@@ -195,7 +247,7 @@ export class OrdersService {
         'Screenshot parsing is not configured — set LLM_PROVIDER (and pull the model).',
       );
     }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+    if (!sniffImageType(file.buffer)) {
       throw new BadRequestException('Only JPEG, PNG or WebP images are allowed');
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -218,7 +270,10 @@ export class OrdersService {
           'written. qty defaults to 1. Use null for anything not present.',
         user: 'Extract the order from this screenshot.',
       },
-      { base64: file.buffer.toString('base64'), mimeType: file.mimetype },
+      {
+        base64: file.buffer.toString('base64'),
+        mimeType: sniffImageType(file.buffer) ?? file.mimetype,
+      },
     );
 
     await this.plans.recordAiUse(shopId);
@@ -304,8 +359,13 @@ export class OrdersService {
     const sale = computeSale(product, campaigns);
     const unitPricePoisha = sale?.salePricePoisha ?? product.pricePoisha;
 
-    const pickupDiscount =
-      dto.channel === 'pickup' ? product.pickupDiscountPoisha * dto.qty : 0;
+    const shop = await this.shops.findById(shopId);
+    const pickupDiscount = pickupDiscountFor(
+      product,
+      shop ?? {},
+      dto.qty,
+      dto.channel,
+    );
     const couponDiscount = dto.coupon?.discountPoisha ?? 0;
     const subtotalPoisha = Math.max(
       0,
@@ -398,6 +458,7 @@ export class OrdersService {
       $set: {
         ...(dto.status ? { status: dto.status } : {}),
         ...(dto.trackingNote !== undefined ? { trackingNote: dto.trackingNote } : {}),
+        ...(dto.note !== undefined ? { note: dto.note } : {}),
         ...(dto.status === 'delivered' ? { deliveredAt: new Date() } : {}),
       },
     });
@@ -543,6 +604,7 @@ export class OrdersService {
       couponCode: o.couponCode ?? null,
       couponDiscountPoisha: o.couponDiscountPoisha ?? 0,
       source: o.source ?? 'dashboard',
+      note: o.note ?? null,
       trackingNote: o.trackingNote ?? null,
       courierBooking: o.courierBooking
         ? {
@@ -555,6 +617,8 @@ export class OrdersService {
         : null,
       deliveredAt: o.deliveredAt ?? null,
       createdAt: (o as unknown as { createdAt: Date }).createdAt,
+      // Orders written before backdating existed carry no placedAt.
+      placedAt: o.placedAt ?? (o as unknown as { createdAt: Date }).createdAt,
     };
   }
 }

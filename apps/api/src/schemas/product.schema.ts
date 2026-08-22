@@ -7,6 +7,11 @@ export type ProductDocument = HydratedDocument<Product>;
 export const PRODUCT_CONDITIONS = ['new', 'pre-owned'] as const;
 export type ProductCondition = (typeof PRODUCT_CONDITIONS)[number];
 
+/** Mongoose runs validators on null too, and null is a valid "unset" here. */
+function isNullableInteger(value: number | null): boolean {
+  return value === null || Number.isInteger(value);
+}
+
 @Schema({ timestamps: true })
 export class Product {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Shop', required: true, index: true })
@@ -51,9 +56,12 @@ export class Product {
   @Prop({ trim: true })
   warrantyNotes?: string;
 
-  /** Flat discount in poisha when the buyer picks up instead of courier. */
-  @Prop({ min: 0, default: 0, validate: Number.isInteger })
-  pickupDiscountPoisha: number;
+  /**
+   * Per-product pickup discount in poisha, overriding the shop default.
+   * null = follow the shop; 0 = this product gets no pickup discount.
+   */
+  @Prop({ type: Number, min: 0, default: null, validate: isNullableInteger })
+  pickupDiscountPoisha: number | null;
 
   @Prop({
     type: [

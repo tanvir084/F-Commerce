@@ -4,12 +4,13 @@
  * price, availability and rating shown directly in Google results.
  */
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
+  // The payload contains seller-written text (product names, specs). Inside a
+  // <script> tag JSON.stringify is NOT safe on its own: a "</script>" in any
+  // string closes the tag and everything after it executes as markup. Escape
+  // every "<" so seller input can never break out of the JSON context.
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
   return (
-    <script
-      type="application/ld+json"
-      // The payload is built from our own API data, never from user HTML.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
   );
 }
 

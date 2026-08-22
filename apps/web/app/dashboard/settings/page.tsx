@@ -23,6 +23,7 @@ interface ShopSettings {
   contactPhone: string;
   pickupPoint: string | null;
   courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
+  pickupDiscountPoisha: number;
   pickupDiscountRules: string | null;
   answerStyle: string | null;
   warrantyExclusions: string[];
@@ -45,6 +46,7 @@ export default function SettingsPage() {
   const [insideFee, setInsideFee] = useState('');
   const [outsideFee, setOutsideFee] = useState('');
   const [exclusions, setExclusions] = useState('');
+  const [pickupDiscount, setPickupDiscount] = useState('');
   const [advance, setAdvance] = useState({ bkash: '', nagad: '', instructions: '' });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -74,6 +76,7 @@ export default function SettingsPage() {
         setInsideFee(poishaToTakaInput(s.courierFees.insideDhakaPoisha));
         setOutsideFee(poishaToTakaInput(s.courierFees.outsideDhakaPoisha));
         setExclusions((s.warrantyExclusions ?? []).join('\n'));
+        setPickupDiscount(poishaToTakaInput(s.pickupDiscountPoisha ?? 0));
         if (s.advancePayment) setAdvance(s.advancePayment);
       })
       .catch(() => setError(t('Could not load shop settings')));
@@ -102,6 +105,7 @@ export default function SettingsPage() {
             insideDhakaPoisha: takaInputToPoisha(insideFee || '0'),
             outsideDhakaPoisha: takaInputToPoisha(outsideFee || '0'),
           },
+          pickupDiscountPoisha: takaInputToPoisha(pickupDiscount || '0'),
           pickupDiscountRules: shop.pickupDiscountRules || undefined,
           answerStyle: shop.answerStyle || undefined,
           warrantyExclusions: exclusions
@@ -257,7 +261,7 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className={label}>Shop name (Bengali)</span>
+            <span className={label}>{t('Shop name (Bengali)')}</span>
             <input
               required
               value={shop.name.bn}
@@ -266,7 +270,7 @@ export default function SettingsPage() {
             />
           </label>
           <label className="block">
-            <span className={label}>Shop name (English)</span>
+            <span className={label}>{t('Shop name (English)')}</span>
             <input
               required
               value={shop.name.en}
@@ -275,7 +279,7 @@ export default function SettingsPage() {
             />
           </label>
           <label className="block">
-            <span className={label}>Contact phone</span>
+            <span className={label}>{t('Contact phone')}</span>
             <input
               required
               value={shop.contactPhone}
@@ -284,7 +288,7 @@ export default function SettingsPage() {
             />
           </label>
           <label className="block">
-            <span className={label}>Pickup point</span>
+            <span className={label}>{t('Pickup point')}</span>
             <input
               value={shop.pickupPoint ?? ''}
               onChange={(e) => setShop({ ...shop, pickupPoint: e.target.value })}
@@ -293,7 +297,7 @@ export default function SettingsPage() {
             />
           </label>
           <label className="block">
-            <span className={label}>Courier fee — inside Dhaka (৳)</span>
+            <span className={label}>{t('Courier fee — inside Dhaka (৳)')}</span>
             <input
               type="number"
               min="0"
@@ -304,7 +308,7 @@ export default function SettingsPage() {
             />
           </label>
           <label className="block">
-            <span className={label}>Courier fee — outside Dhaka (৳)</span>
+            <span className={label}>{t('Courier fee — outside Dhaka (৳)')}</span>
             <input
               type="number"
               min="0"
@@ -314,8 +318,22 @@ export default function SettingsPage() {
               className={field}
             />
           </label>
+          <label className="block">
+            <span className={label}>{t('Pickup discount (৳)')}</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={pickupDiscount}
+              onChange={(e) => setPickupDiscount(e.target.value)}
+              className={field}
+            />
+            <span className="mt-1 block text-xs text-gray-500">
+              {t('Taken off any order the buyer collects instead of couriers. A product can set its own amount.')}
+            </span>
+          </label>
           <label className="block sm:col-span-2">
-            <span className={label}>Pickup discount rules</span>
+            <span className={label}>{t('Pickup discount rules')}</span>
             <textarea
               rows={2}
               value={shop.pickupDiscountRules ?? ''}
@@ -325,7 +343,7 @@ export default function SettingsPage() {
             />
           </label>
           <label className="block sm:col-span-2">
-            <span className={label}>Assistant tone rules</span>
+            <span className={label}>{t('Assistant tone rules')}</span>
             <textarea
               rows={3}
               value={shop.answerStyle ?? ''}
