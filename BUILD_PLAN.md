@@ -315,6 +315,60 @@ stays OPTIONAL (guest checkout is never removed).
 
 ---
 
+## Phase 5 — COD money & catalogue depth (added 2026-08-23; no AI cost)
+
+Research-driven (competitor + RTO literature): COD return-to-origin runs
+20–40% nationally (৳100–200 lost per failed delivery), and the "any shop"
+pivot is incomplete without variants. Everything here reuses existing infra —
+SMS/OTP, advances, per-phone fraud signals, order history.
+
+- [ ] **A. RTO shield — selective order verification**
+  - Per-shop rules on storefront order requests, keyed off the existing
+    per-phone fraud signal: normal buyers feel nothing; a watch/high-risk
+    phone must confirm by SMS OTP (existing SMS provider + OTP infra) and/or
+    pay a small advance (existing bKash/Nagad flow) before the seller books
+    the courier
+  - Settings panel: enable per rule, choose the risk tier it applies to,
+    advance amount; order card shows "verified ✓ / awaiting confirmation"
+  - Never auto-cancel — an unconfirmed request just stays in a holding state
+    the seller can see and call
+- [ ] **B. Delivery success analytics + structured addresses**
+  - Aggregate what orders already store: success/RTO rate per courier and per
+    district from this shop's own history ("Pathao 92% in Chattogram"), plus
+    a returned-orders cost line (two-way courier fees lost)
+  - Structured address entry at checkout: district/thana dropdowns (static BD
+    dataset) + street detail, replacing one freeform box — half of RTO is
+    bad addresses; also feeds the per-district analytics and Pathao's
+    city/zone picker
+  - Needs no courier webhooks: outcomes come from the seller's own status
+    changes (delivered/returned), which already exist
+- [ ] **C. Product variants (option-based, e.g. RAM 4 GB / 8 GB)**
+  - A product may define up to 2 option axes (e.g. "RAM" → 4 GB / 8 GB, or
+    "Size" × "Color"); each combination = a variant with its own price,
+    stock, and optional buy price — all integer poisha, inheriting warranty
+    and pickup discount from the product
+  - Storefront: variant picker on the product page, card shows "from ৳X",
+    stock-out per variant; order lines snapshot the variant label so history
+    survives edits
+  - Dashboard: variant table in the product form; products list shows summed
+    stock; profit and best-seller reports split by variant
+  - Engine: chunks include per-variant prices so the assistant answers
+    "8 GB কত?" correctly; re-embed on variant change
+  - Products without variants behave exactly as today (single implicit
+    variant) — no migration for existing catalogues
+
+Deferred with this phase (picked from the same research, buildable later):
+COD payout reconciliation + expense ledger (true monthly P&L), multi-item
+storefront cart (checkout is single-product today), storefront search box,
+courier status auto-sync from Steadfast/Pathao APIs (would automate part B's
+outcomes), duplicate-order merge (same phone twice in an hour → one parcel),
+size-exchange workflow (pairs with variants), pre-orders (notify-me → paid
+commitment), store credit + loyalty points, per-district courier fee table,
+wholesale quantity pricing, trade-in intake form for used-goods shops,
+invoice/packing-slip PDF, live-sale mode with per-product short codes.
+
+---
+
 ## Backlog (do NOT build before Week 8 completes)
 
 - Order & COD tracking, daily cash summary
