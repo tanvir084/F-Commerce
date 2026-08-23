@@ -10,6 +10,7 @@ import { AnalyticsModule } from '../analytics/analytics.module';
 import { ShopModule } from '../shop/shop.module';
 import { PublicModule } from '../public/public.module';
 import { OrdersModule } from '../orders/orders.module';
+import { CouponsModule } from '../coupons/coupons.module';
 import { CatalogueModule } from './catalogue.module';
 import { resolveUnit, normaliseVariants, variantLabel } from './variants.util';
 
@@ -93,6 +94,7 @@ describe('product variants (e2e)', () => {
         DiscountsModule,
         AnalyticsModule,
         OrdersModule,
+        CouponsModule,
         PublicModule,
       ],
     }).compile();
@@ -251,6 +253,98 @@ describe('product variants (e2e)', () => {
 
     const after = (await ramProduct()).body.variants.find((v: { label: string }) => v.label === '4 GB').stock;
     expect(after).toBe(before);
+  });
+
+  describe('coupons price against the chosen variant', () => {
+    // Regression: the product's own price is the CHEAPEST variant, so a
+    // coupon priced from it takes 10% of ৳1800 off an ৳3200 purchase, and a
+    // minimum-order rule judges the wrong subtotal.
+    // Its own product: the shared RAM one is deliberately sold out by the
+    // stock tests above, and the expensive variant is the whole point here.
+    let cid: string;
+    let c4: string;
+    let c8: string;
+
+    beforeAll(async () => {
+      const product = await request(app.getHttpServer())
+        .post('/products')
+        .set(auth())
+        .send({
+          name: 'Coupon Test RAM',
+          category: 'ram',
+          condition: 'new',
+          pricePoisha: 1,
+          options: [{ name: 'RAM', values: ['4 GB', '8 GB'] }],
+          variants: [
+            { values: ['4 GB'], pricePoisha: 180000, stock: 20 },
+            { values: ['8 GB'], pricePoisha: 320000, stock: 20 },
+          ],
+        })
+        .expect(201);
+      cid = product.body.id;
+      c4 = product.body.variants.find((v: { label: string }) => v.label === '4 GB').id;
+      c8 = product.body.variants.find((v: { label: string }) => v.label === '8 GB').id;
+
+      await request(app.getHttpServer())
+        .post('/coupons')
+        .set(auth())
+        .send({
+          code: 'TEN', type: 'percent', value: 10,
+          startsAt: new Date(Date.now() - 86_400_000).toISOString(),
+          endsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post('/coupons')
+        .set(auth())
+        .send({
+          code: 'BIG', type: 'flat', value: 5000, minOrderPoisha: 300000,
+          startsAt: new Date(Date.now() - 86_400_000).toISOString(),
+          endsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        })
+        .expect(201);
+    });
+
+    const preview = (variantId: string, code = 'TEN') =>
+      request(app.getHttpServer())
+        .post(`/public/shops/${slug}/coupons/preview`)
+        .send({ code, productId: cid, variantId, qty: 1 });
+
+    it('takes the percentage off the variant price, not the "from" price', async () => {
+      const eight = await preview(c8).expect(201);
+      expect(eight.body).toMatchObject({ valid: true, discountPoisha: 32000 });
+
+      const four = await preview(c4).expect(201);
+      expect(four.body).toMatchObject({ valid: true, discountPoisha: 18000 });
+    });
+
+    it('judges a minimum-order rule on the variant subtotal', async () => {
+      // ৳3200 clears the ৳3000 minimum; ৳1800 does not.
+      const eight = await preview(c8, 'BIG').expect(201);
+      expect(eight.body.valid).toBe(true);
+
+      const four = await preview(c4, 'BIG').expect(201);
+      expect(four.body.valid).toBe(false);
+    });
+
+    it('charges the variant-priced discount on the order itself', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/public/shops/${slug}/orders`)
+        .send({
+          productId: cid, variantId: c8, qty: 1, couponCode: 'TEN',
+          buyerName: 'R', buyerPhone: '01988888888', channel: 'pickup',
+        })
+        .expect(201);
+      expect(res.body.couponDiscountPoisha).toBe(32000);
+      expect(res.body.subtotalPoisha).toBe(320000 - 32000);
+    });
+
+    it('refuses to guess when no variant is given', async () => {
+      await request(app.getHttpServer())
+        .post(`/public/shops/${slug}/coupons/preview`)
+        .send({ code: 'TEN', productId: cid, qty: 1 })
+        .expect(400);
+    });
   });
 
   it('reports best sellers per variant, not lumped by product', async () => {

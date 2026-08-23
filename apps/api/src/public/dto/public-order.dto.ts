@@ -77,6 +77,11 @@ export class CouponPreviewDto {
   @IsMongoId()
   productId: string;
 
+  /** Required when the product has variants — the coupon is priced on it. */
+  @IsOptional()
+  @IsMongoId()
+  variantId?: string;
+
   @IsInt()
   @Min(1)
   @Max(20)

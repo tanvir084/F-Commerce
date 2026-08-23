@@ -97,6 +97,18 @@ export function OrderForm({
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
 
+  // A coupon is priced against one variant. Switching option would leave the
+  // shown discount stale — the server recomputes on submit, so the two would
+  // disagree on screen. Clear it and ask for a re-check instead.
+  useEffect(() => {
+    setCoupon((applied) => {
+      if (applied) setCouponMsg(S.couponRecheck);
+      return null;
+    });
+    // Only on a genuine variant switch; S is stable for a given language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variantId]);
+
   // A logged-in buyer should never retype what the shop already knows.
   useEffect(() => {
     if (!getCustomerToken(shopSlug)) return;
@@ -184,6 +196,9 @@ export function OrderForm({
           body: JSON.stringify({
             code,
             productId,
+            // The coupon is priced on the chosen variant, so a percentage is
+            // taken off what the buyer is actually paying.
+            ...(variantId ? { variantId } : {}),
             qty,
             ...(/^01\d{9}$/.test(phone.trim()) ? { phone: phone.trim() } : {}),
           }),

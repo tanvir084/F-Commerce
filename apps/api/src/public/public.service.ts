@@ -219,6 +219,7 @@ export class PublicService {
       ? await this.coupons.claim(shopId, {
           code: dto.couponCode,
           productId: dto.productId,
+          variantId: dto.variantId,
           qty: dto.qty,
           phone: dto.buyerPhone,
         })

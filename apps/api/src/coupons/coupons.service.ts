@@ -8,6 +8,7 @@ import { CouponRepository } from '../database/repositories/coupon.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { computeSale } from '../discounts/pricing.util';
+import { resolveUnit } from '../catalogue/variants.util';
 import { normalizeBdPhone } from '../orders/screenshot.util';
 import {
   COUPON_MESSAGES,
@@ -71,15 +72,30 @@ export class CouponsService {
   }
 
   /**
-   * Price one product line the way the storefront does (sale price included)
-   * so a coupon is always applied to the amount the buyer actually sees.
+   * Price one product line the way the storefront does (variant choice and
+   * sale price included) so a coupon is always applied to the amount the
+   * buyer actually sees.
+   *
+   * The variant matters twice over: a percentage is taken off the wrong
+   * number without it, and a minimum-order rule judges the wrong subtotal.
+   * On a variant product `resolveUnit` refuses to guess — better a clear
+   * error than silently discounting the cheapest option.
    */
-  private async lineSubtotal(shopId: string, productId: string, qty: number) {
+  private async lineSubtotal(
+    shopId: string,
+    productId: string,
+    qty: number,
+    variantId?: string,
+  ) {
     const product = await this.products.findById(shopId, productId);
     if (!product) throw new NotFoundException('Product not found');
+    const chosen = resolveUnit(product, variantId);
     const campaigns = await this.discounts.findActive(shopId);
-    const sale = computeSale(product, campaigns);
-    const unit = sale?.salePricePoisha ?? product.pricePoisha;
+    const sale = computeSale(
+      { _id: product._id, category: product.category, pricePoisha: chosen.pricePoisha },
+      campaigns,
+    );
+    const unit = sale?.salePricePoisha ?? chosen.pricePoisha;
     return { product, unit, subtotal: unit * qty };
   }
 
@@ -89,12 +105,19 @@ export class CouponsService {
    */
   async preview(
     shopId: string,
-    dto: { code: string; productId: string; qty: number; phone?: string },
+    dto: {
+      code: string;
+      productId: string;
+      qty: number;
+      phone?: string;
+      variantId?: string;
+    },
   ) {
     const { product, subtotal } = await this.lineSubtotal(
       shopId,
       dto.productId,
       dto.qty,
+      dto.variantId,
     );
     const coupon = await this.coupons.findByCode(shopId, dto.code);
     const phone = dto.phone ? normalizeBdPhone(dto.phone) : '';
@@ -128,7 +151,13 @@ export class CouponsService {
    */
   async claim(
     shopId: string,
-    dto: { code: string; productId: string; qty: number; phone: string },
+    dto: {
+      code: string;
+      productId: string;
+      qty: number;
+      phone: string;
+      variantId?: string;
+    },
   ): Promise<AppliedCoupon> {
     const preview = await this.preview(shopId, dto);
     if (!preview.valid) throw new BadRequestException(preview.message);

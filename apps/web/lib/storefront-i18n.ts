@@ -105,6 +105,7 @@ export interface StorefrontStrings {
   couponPlaceholder: string;
   applyCoupon: string;
   couponApplied: string;
+  couponRecheck: string;
   removeCoupon: string;
   couponDiscount: string;
   notifyTitle: string;
@@ -250,6 +251,7 @@ const BN: StorefrontStrings = {
   couponPlaceholder: 'কোড থাকলে লিখুন',
   applyCoupon: 'প্রয়োগ করুন',
   couponApplied: 'Coupon প্রয়োগ হয়েছে',
+  couponRecheck: 'Option বদলেছে — coupon আবার apply করুন',
   removeCoupon: 'সরান',
   couponDiscount: 'Coupon ছাড়',
   notifyTitle: 'Stock এলে জানাব',
@@ -399,6 +401,7 @@ const EN: StorefrontStrings = {
   couponPlaceholder: 'Enter a code if you have one',
   applyCoupon: 'Apply',
   couponApplied: 'Coupon applied',
+  couponRecheck: 'You changed the option — apply the coupon again',
   removeCoupon: 'Remove',
   couponDiscount: 'Coupon discount',
   notifyTitle: 'Tell me when it is back',
