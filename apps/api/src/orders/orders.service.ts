@@ -100,6 +100,37 @@ function resolvePlacedAt(input?: string): Date {
   return placed;
 }
 
+/**
+ * What the buyer must do before this order is real. Two independent reasons
+ * can ask for an advance — the RTO shield (this phone is risky) and a
+ * pre-order (the shop must buy these goods in) — and either alone is enough
+ * to need a verification record.
+ *
+ * The amounts are NOT added together: both are "prove you mean it" deposits
+ * rather than fees, so the larger one satisfies both.
+ */
+function buildVerification(
+  shield: ShieldDecision | null | undefined,
+  preOrderAdvancePoisha: number,
+) {
+  if (!shield && preOrderAdvancePoisha <= 0) return null;
+  const reasons = shield ? [...shield.reasons] : [];
+  if (preOrderAdvancePoisha > 0) {
+    reasons.push('Pre-order — the shop orders these goods in');
+  }
+  return {
+    risk: shield?.risk ?? 'good',
+    reasons,
+    otpRequired: shield?.otpRequired ?? false,
+    otpVerifiedAt: null,
+    advanceRequiredPoisha: Math.max(
+      shield?.advanceRequiredPoisha ?? 0,
+      preOrderAdvancePoisha,
+    ),
+    advanceClaim: null,
+  };
+}
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -383,6 +414,7 @@ export class OrdersService {
     // whole basket rather than silently dropping out of it.
     const items = [];
     let pickupDiscount = 0;
+    let preOrderAdvancePoisha = 0;
     for (const line of dto.items) {
       const product = await this.products.findById(shopId, line.productId);
       if (!product) throw new NotFoundException('Product not found');
@@ -414,6 +446,11 @@ export class OrdersService {
         preOrderExpectedAt: preOrder ? product.preOrderExpectedAt : null,
       });
       pickupDiscount += pickupDiscountFor(product, shop ?? {}, line.qty, dto.channel);
+      // Committing to goods the shop has to order in: per unit, because two
+      // pre-ordered units are twice the commitment.
+      if (preOrder) {
+        preOrderAdvancePoisha += (product.preOrderAdvancePoisha ?? 0) * line.qty;
+      }
     }
 
     const couponDiscount = dto.coupon?.discountPoisha ?? 0;
@@ -446,16 +483,7 @@ export class OrdersService {
       status: 'requested',
       source: 'storefront',
       stockApplied: false,
-      verification: dto.shield
-        ? {
-            risk: dto.shield.risk,
-            reasons: dto.shield.reasons,
-            otpRequired: dto.shield.otpRequired,
-            otpVerifiedAt: null,
-            advanceRequiredPoisha: dto.shield.advanceRequiredPoisha,
-            advanceClaim: null,
-          }
-        : null,
+      verification: buildVerification(dto.shield, preOrderAdvancePoisha),
     } as never);
 
     // Nudge any open dashboard: a buyer is waiting for confirmation.

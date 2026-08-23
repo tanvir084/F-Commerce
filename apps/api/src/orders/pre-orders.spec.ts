@@ -170,6 +170,78 @@ describe('pre-orders (e2e)', () => {
     expect((await productOf(preOrderId)).body.stock).toBe(0);
   });
 
+  describe('the advance is enforced, not just advertised', () => {
+    it('asks the buyer to commit before the order is real', async () => {
+      const res = await order({
+        productId: preOrderId,
+        qty: 1,
+        buyerName: 'Rahim',
+        buyerPhone: '01977777777',
+        channel: 'pickup',
+      }).expect(201);
+
+      // The buyer is told what is still needed — but never why.
+      expect(res.body.verification).toEqual({
+        otpRequired: false,
+        advanceRequiredPoisha: 500000,
+      });
+      expect(JSON.stringify(res.body)).not.toContain('Pre-order —');
+
+      // The seller sees it as unverified until the money is claimed.
+      const list = await request(app.getHttpServer()).get('/orders').set(auth()).expect(200);
+      const created = list.body.find((o: { id: string }) => o.id === res.body.orderId);
+      expect(created.verification.verified).toBe(false);
+      expect(created.verification.reasons.join(' ')).toContain('Pre-order');
+    });
+
+    it('scales the commitment with quantity', async () => {
+      const res = await order({
+        productId: preOrderId,
+        qty: 3,
+        buyerName: 'Rahim',
+        buyerPhone: '01988888888',
+        channel: 'pickup',
+      }).expect(201);
+      expect(res.body.verification.advanceRequiredPoisha).toBe(500000 * 3);
+    });
+
+    it('clears once the buyer submits the transaction id', async () => {
+      const res = await order({
+        productId: preOrderId,
+        qty: 1,
+        buyerName: 'Rahim',
+        buyerPhone: '01999999999',
+        channel: 'pickup',
+      }).expect(201);
+
+      const claimed = await request(app.getHttpServer())
+        .post(`/public/shops/${slug}/orders/${res.body.orderId}/advance`)
+        .send({ phone: '01999999999', method: 'bkash', trxId: 'PRE-ORD-1' })
+        .expect(201);
+      expect(claimed.body.verified).toBe(true);
+    });
+
+    it('asks nothing extra of a product with no advance set', async () => {
+      const free = await request(app.getHttpServer())
+        .post('/products')
+        .set(auth())
+        .send({
+          name: 'Cable', category: 'cable', condition: 'new',
+          pricePoisha: 50000, stock: 0, preOrderEnabled: true,
+        })
+        .expect(201);
+
+      const res = await order({
+        productId: free.body.id,
+        qty: 1,
+        buyerName: 'Rahim',
+        buyerPhone: '01912121212',
+        channel: 'pickup',
+      }).expect(201);
+      expect(res.body.verification).toBeNull();
+    });
+  });
+
   it('sells from stock normally once the goods arrive', async () => {
     await request(app.getHttpServer())
       .patch(`/products/${preOrderId}`)

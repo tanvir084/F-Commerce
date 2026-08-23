@@ -421,6 +421,9 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     cannot drive inventory negative or invent goods on cancellation
   - Buyers see the date before ordering; the seller's order card warns not to
     ship until the goods arrive
+  - The advance is enforced, not advertised: it rides the existing
+    verification record, scales with quantity, and does not stack with the
+    RTO shield's own advance — both are deposits, so the larger covers both
 
 Owner's call (2026-08-23): the rest of this list waits until there are real
 users asking for it. Building for hypothetical shops is speculative work.

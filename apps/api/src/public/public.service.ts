@@ -320,10 +320,13 @@ export class PublicService {
       couponCode: order.couponCode,
       couponDiscountPoisha: order.couponDiscountPoisha,
       shop: { name: shop.name, contactPhone: shop.contactPhone },
-      verification: shield
+      // Read the order's own record, not the shield decision: a pre-order
+      // requires an advance without the shield firing at all. Reasons are
+      // deliberately not exposed — the buyer is never told why.
+      verification: order.verification
         ? {
-            otpRequired: shield.otpRequired,
-            advanceRequiredPoisha: shield.advanceRequiredPoisha,
+            otpRequired: order.verification.otpRequired,
+            advanceRequiredPoisha: order.verification.advanceRequiredPoisha,
           }
         : null,
     };
