@@ -22,12 +22,14 @@ Repo: `github.com/tanvir084/F-Commerce`. Node 22 (`nvm use`), Mongo on **27018**
 
 ## Current state
 
-- **Tests:** ~326 API, 36 engine, 43 web. All green; `pnpm lint` clean
+- **Tests:** 343 API, 36 engine, 52 web. All green; `pnpm lint` clean
   (`noUnusedLocals` + `noUnusedParameters` on in all three packages).
-- **Plan:** 70 of 85 items checked.
+- **Plan:** 72 of 87 items checked. Of the 15 open, 3 are owner inputs, 3 are
+  blocked *on* those inputs, 7 are Week 8 hosting, and 2 are marked "later".
+  Nothing else is outstanding.
 - Weeks 0–7 complete. Phases 2–5 complete (5 = A RTO shield, B delivery
   analytics, C variants, D chat/tracking, E COD reconciliation, F expenses,
-  G cart, H search, I pre-orders).
+  G cart, H search, I pre-orders, J warranty-starts-itself).
 - Two security/design audits done; every high and medium finding closed.
 
 ---
@@ -51,6 +53,14 @@ Repo: `github.com/tanvir084/F-Commerce`. Node 22 (`nvm use`), Mongo on **27018**
 7. `.env` is off-limits to edit; `.env.example` is the documented reference.
 8. Build with `NEXT_DIST_DIR=.next-verify` while a dev server is running, or
    it corrupts `.next`.
+9. **Answer time-sensitive questions on the server.** "Is this warranty still
+   valid" computed in the browser depends on the buyer's phone clock, which is
+   often wrong. The API sends the verdict *and* the remaining days; the client
+   only formats them.
+10. **Anything a seller must remember to type will eventually be blank.** The
+    warranty start date was optional for months and produced QR pages reading
+    "no warranty information" at the worst moment. Prefer deriving a value
+    from an event that already happens (delivery) over asking for it.
 
 ## Architecture worth knowing
 
@@ -63,6 +73,10 @@ Repo: `github.com/tanvir084/F-Commerce`. Node 22 (`nvm use`), Mongo on **27018**
   bought" for both shapes, which is why variants didn't ripple everywhere.
 - **Orders** carry `placedAt` (sale date, backdatable), `district`/`thana`,
   `courier`, `trackToken`, `verification` (RTO shield), `codPayout`.
+- **Used units** are the trust layer: one row per physical item, its own QR
+  page at `/v/[publicSlug]`. A unit can name the `orderId` it went out on;
+  delivering that order stamps `soldAt` and starts `warrantyStart` if unset.
+  The public page never echoes the order id or the buyer's phone.
 - **SSE** at `/events/stream` uses a 60-second stream-only token exchanged
   from the seller JWT — the long-lived token never reaches a URL.
 - **Rate limits + login cooldown are in-memory** (single instance by design);
@@ -96,13 +110,19 @@ credit, PWA, Eid toolkit, live-sale codes and the rest) is listed under
 for a real user to ask, because building for hypothetical shops is
 speculative. The list is kept so nothing has to be rediscovered.
 
-### Under consideration (2026-08-23)
-- **QR warranty depth + testing** — the genuine differentiator; nobody else in
-  this market does per-unit verification.
-- **Per-shop design customisation**, possibly paid.
-- **Prettier shop URLs** — subdomain (`tech-mohol.example.com`) or a seller's
-  own domain, instead of `/s/tech-mohol`. The routing layer is buildable now;
-  wildcard DNS and TLS are hosting work.
+### Next up
+The full reasoning lives under **"Where this goes next"** in `BUILD_PLAN.md`.
+In short:
+1. **Real Tech Mohol data** (see the table above) — everything else is
+   guesswork until the engine runs on real questions.
+2. **Week 8 hosting** — nothing can be dogfooded from localhost, and two
+   security items are blocked on having a deployed environment.
+3. **Prettier shop URLs** — the routing layer is buildable today; wildcard DNS
+   and TLS are hosting work, so it rides along with Week 8.
+4. **Per-shop design customisation** — the owner's idea, and worth building,
+   but my advice is *not* as the paid tier: Shopify-grade theming is table
+   stakes elsewhere, so it reads as catching up rather than as a reason to
+   pay. Per-unit QR verification is the thing competitors here do not have.
 
 ### Known minor issues, none blocking
 - Per-phone SMS cap not implemented — only matters once a real gateway
@@ -112,6 +132,13 @@ speculative. The list is kept so nothing has to be rediscovered.
 - The dashboard order card is crowded and would benefit from a collapse.
 - Old orders predating a feature: `placedAt` and `trackToken` are backfilled
   at boot; nothing else needs it.
+- Units are linked to an order from the *unit* form. Attaching from the order
+  screen at shipping time would be fewer clicks, but needs a unit picker per
+  line; worth revisiting if the seller finds the current flow awkward.
+- A unit's warranty starts on the first delivery of its linked order. An order
+  marked delivered, reopened and delivered again re-stamps `soldAt` but leaves
+  the original `warrantyStart` — deliberate, and the behaviour a buyer would
+  expect.
 
 ---
 

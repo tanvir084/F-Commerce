@@ -425,6 +425,20 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     verification record, scales with quantity, and does not stack with the
     RTO shield's own advance — both are deposits, so the larger covers both
 
+- [x] **J. Warranty that starts itself** (added 2026-08-23)
+  - A QR-tagged unit can be linked to the sale it went out on, so delivery
+    stamps the sale date and starts any warranty the seller left unset — the
+    common failure was a printed sticker whose page read "Warranty তথ্য দেওয়া
+    হয়নি" at the exact moment a buyer scanned it
+  - A seller-set start date is never overwritten; unlinking clears the sale
+    date but leaves a running warranty alone
+  - The scan now leads with the number people actually want — days or months
+    of cover remaining — computed on the server, so a phone with the wrong
+    date cannot show a live warranty as expired
+  - With no start date the page states the cover period and what is missing,
+    instead of implying there is no warranty at all
+  - A link to a missing or another shop's order is refused rather than stored
+
 ---
 
 ## Not building (owner's call, 2026-08-23)
@@ -462,13 +476,72 @@ and so nothing has to be rediscovered if one is ever wanted.
 - Courier status auto-sync from Steadfast/Pathao (needs live API access)
 - Platform-wide cross-shop fraud signals (needs many shops to be meaningful,
   and a privacy decision before it is built)
-- Buyer-side digital warranty card with expiry-reminder push (the data all
-  exists; folded into the QR work if that goes ahead)
+- Buyer-side digital warranty *reminder push* — the warranty page itself now
+  shows remaining cover (Phase 5 J), so what is left is notifying a buyer
+  before it expires. Needs a push audience we do not have on a public QR page
 
 **Earlier parked items, unchanged**
 - AI photo cleanup for product images (background removal)
 - Referral codes, POS with camera barcode, label printing, staff roles,
   ownership-transfer certificate for resold used units
+
+---
+
+## Where this goes next (written 2026-08-23)
+
+Ordering, and the reasoning behind it. This is the section to read first when
+picking the project back up.
+
+### 1. Real Tech Mohol data — highest leverage, blocked on the owner
+Three inputs, listed at the top of this file: ~25 products, ~50 inbox
+questions, 5 published posts. Every engine number today is measured against
+sample data, which means the eval harness cannot yet tell us whether the
+assistant is *good* — only that it runs. Six plan items unblock the moment
+these land, and no amount of building substitutes for them.
+
+### 2. Week 8 — hosting
+Nothing can be dogfooded from localhost, and two security items are genuinely
+blocked on having a deployed environment (JWT-in-localStorage → httpOnly
+cookies; in-memory rate limits → a shared store). Image uploads also live on
+local disk today, so they do not survive a redeploy. Until this is done the
+project cannot be put in front of a real seller, which makes every feature
+decision after it a guess.
+
+### 3. Prettier shop URLs
+`tech-mohol.example.com` — or a seller's own domain — instead of
+`/s/tech-mohol`. A storefront link is pasted into Facebook posts dozens of
+times a week, so this is more than cosmetic. The routing layer (host header →
+shop lookup, canonical URLs, sitemap, OG tags) is buildable today; wildcard
+DNS and TLS are hosting work, so it should ride along with Week 8 rather than
+be built twice.
+
+### 4. Per-shop design customisation
+The owner's idea and worth building — a shop that cannot change its own
+colours does not feel like *its* shop. Two cautions, recorded so the decision
+is not relitigated from scratch:
+- **It is not a differentiator.** Theming is table stakes on Shopify, Wix and
+  every local storefront builder. Shipping it reads as catching up, not as a
+  reason to choose this platform.
+- **Therefore it is a poor candidate for the paid tier.** Per-unit QR
+  verification is the thing competitors in this market do not have. Charge for
+  the trust layer; give theming away to make the storefront feel owned.
+
+Scope it as constrained choices (a palette, a font pairing, a banner, section
+order) rather than free-form CSS. Free-form theming becomes a support burden
+and a way for a seller to make their own shop unreadable.
+
+### 5. Only then, the parked backlog
+The "Not building" list below is a research-derived backlog, not a to-do list.
+The rule agreed on 2026-08-23 stands: a feature moves out of it when a real
+user asks for it, not because it sounded good in a competitor teardown. The
+list exists so nothing has to be rediscovered.
+
+### What would change this order
+- A real seller other than Tech Mohol signing up → hosting jumps to first.
+- The eval harness scoring badly on real questions → engine work displaces
+  everything in this list until it is fixed.
+- A concrete request from the shop owner → it goes to the front, per the
+  standing rule that a real ask beats a researched guess.
 
 ---
 

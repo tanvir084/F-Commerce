@@ -5,6 +5,7 @@ import {
   IsDate,
   IsIn,
   IsInt,
+  IsMongoId,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -53,6 +54,15 @@ export class CreateUsedUnitDto {
   @IsOptional()
   @IsString()
   testNotes?: string;
+
+  /**
+   * Which sale this physical unit went out on. Linking it starts the warranty
+   * automatically when the parcel is delivered, and gives the QR page a sale
+   * date. null unlinks.
+   */
+  @IsOptional()
+  @IsMongoId()
+  orderId?: string | null;
 
   @IsOptional()
   @Type(() => Date)

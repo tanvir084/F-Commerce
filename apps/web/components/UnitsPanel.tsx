@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { QrModal } from '@/components/QrModal';
 import { CameraIcon, XIcon } from '@/components/icons';
@@ -40,7 +40,17 @@ function PhotoCell({ count }: { count: number }) {
   );
 }
 
+/** Just enough of an order for a seller to recognise which sale it was. */
+interface OrderChoice {
+  id: string;
+  buyerName: string;
+  buyerPhone: string;
+  status: string;
+  placedAt: string | null;
+}
+
 const emptyUnit = {
+  orderId: '',
   healthPercent: '',
   grade: '' as '' | UnitGrade,
   testNotes: '',
@@ -88,6 +98,23 @@ export function UnitsPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // Loaded only while the form is open — most visits to this page never
+  // link a unit, and a shop can have a long order history.
+  const [orders, setOrders] = useState<OrderChoice[]>([]);
+
+  useEffect(() => {
+    if (!showForm) return;
+    let live = true;
+    api<OrderChoice[]>(`/products/${productId}/orders`)
+      .then((rows) => {
+        if (live) setOrders(rows);
+      })
+      // A picker that fails to load must not block saving the unit itself.
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [showForm, productId]);
 
   const editingUnit = editingId ? units.find((u) => u.id === editingId) : null;
 
@@ -95,6 +122,7 @@ export function UnitsPanel({
     setEditingId(unit.id);
     setShowForm(true);
     setForm({
+      orderId: unit.orderId ?? '',
       healthPercent: unit.healthPercent === null ? '' : String(unit.healthPercent),
       grade: unit.grade ?? '',
       testNotes: unit.testNotes ?? '',
@@ -110,6 +138,8 @@ export function UnitsPanel({
     setError(null);
     setBusy(true);
     const body = {
+      // null unlinks; undefined leaves whatever link is already there.
+      orderId: form.orderId || (editingId ? null : undefined),
       // Omitted entirely for an ungraded unit — not sent as 0/"A".
       healthPercent:
         form.healthPercent.trim() === '' ? undefined : parseInt(form.healthPercent, 10),
@@ -251,7 +281,33 @@ export function UnitsPanel({
             </>
           )}
           <label className="block">
-            <span className="mb-1 block text-sm font-medium">{t('Warranty start')}</span>
+            <span className="mb-1 block text-sm font-medium">
+              {t('Sold on order')}
+              <span className="ml-1 font-normal text-gray-400">
+                — {t('warranty starts itself on delivery')}
+              </span>
+            </span>
+            <select
+              value={form.orderId}
+              onChange={(e) => setForm((f) => ({ ...f, orderId: e.target.value }))}
+              className={field}
+            >
+              <option value="">{t('Not sold yet')}</option>
+              {orders.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.buyerName} · {o.buyerPhone}
+                  {o.placedAt ? ` · ${formatDate(o.placedAt)}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">
+              {t('Warranty start')}
+              <span className="ml-1 font-normal text-gray-400">
+                — {t('blank = starts on delivery')}
+              </span>
+            </span>
             <input
               type="date"
               value={form.warrantyStart}
@@ -472,6 +528,13 @@ export function UnitsPanel({
                     formatWarranty(defaultWarrantyMonths, defaultWarrantyUnit)
                   )}
                   {unit.warrantyStart ? ` · ${formatDate(unit.warrantyStart)}` : ''}
+                  {/* Linked but not yet delivered: the seller can see the
+                      warranty is queued rather than missing. */}
+                  {unit.orderId && !unit.warrantyStart && (
+                    <span className="ml-1 text-xs text-gray-400">
+                      ({t('blank = starts on delivery')})
+                    </span>
+                  )}
                 </td>
                 <td className="py-2 pr-4 font-mono text-xs text-gray-600">
                   <SerialCell serials={unit.serials} />

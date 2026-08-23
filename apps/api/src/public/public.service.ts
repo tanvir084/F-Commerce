@@ -384,13 +384,24 @@ export class PublicService {
         ? addDuration(unit.warrantyStart, warranty.value, warranty.unit)
         : null;
 
+    // The number the buyer actually wants when they scan: is this still
+    // covered, and for how much longer. Computed here rather than in the
+    // browser so the answer does not depend on the phone's clock.
+    const now = Date.now();
+    const daysLeft = warrantyEnd
+      ? Math.ceil((warrantyEnd.getTime() - now) / 86_400_000)
+      : null;
+
     return {
       unit: {
         healthPercent: unit.healthPercent ?? null,
         grade: unit.grade ?? null,
         testNotes: unit.testNotes ?? null,
+        soldAt: unit.soldAt ?? null,
         warrantyStart: unit.warrantyStart ?? null,
         warrantyEnd,
+        warrantyDaysLeft: daysLeft,
+        warrantyActive: daysLeft !== null && daysLeft > 0,
         warranty,
         serials: (unit.serials ?? []).map((s) => ({
           label: s.label ?? '',

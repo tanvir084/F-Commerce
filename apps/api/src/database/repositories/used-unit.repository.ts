@@ -66,6 +66,11 @@ export class UsedUnitRepository {
    * Week 3) is opened by buyers who only hold the slug. The slug is an
    * unguessable random token, and the result carries shopId for display.
    */
+  /** Units handed over on one order — used to start their warranty. */
+  findByOrder(shopId: ShopId, orderId: ShopId): Promise<UsedUnitDocument[]> {
+    return this.model.find({ shopId, orderId, deletedAt: null }).exec();
+  }
+
   findByPublicSlug(publicSlug: string): Promise<UsedUnitDocument | null> {
     return this.model.findOne({ publicSlug, deletedAt: null }).exec();
   }

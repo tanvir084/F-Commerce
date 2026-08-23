@@ -17,6 +17,7 @@ import {
 import { OrderRepository } from '../database/repositories/order.repository';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
+import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { ReembedService } from '../engine/reembed.service';
 import { computeSale } from '../discounts/pricing.util';
@@ -136,6 +137,7 @@ export class OrdersService {
   constructor(
     private readonly orders: OrderRepository,
     private readonly products: ProductRepository,
+    private readonly usedUnits: UsedUnitRepository,
     private readonly discounts: DiscountRepository,
     private readonly reembed: ReembedService,
     @Inject(EXTERNAL_FRAUD_PROVIDER)
@@ -542,16 +544,27 @@ export class OrdersService {
       }
     }
 
+    const deliveredNow = new Date();
     const updated = await this.orders.updateById(shopId, orderId, {
       $set: {
         ...(dto.status ? { status: dto.status } : {}),
         ...(dto.trackingNote !== undefined ? { trackingNote: dto.trackingNote } : {}),
         ...(dto.note !== undefined ? { note: dto.note } : {}),
         ...(dto.courier !== undefined ? { courier: dto.courier.trim() || null } : {}),
-        ...(dto.status === 'delivered' ? { deliveredAt: new Date() } : {}),
+        ...(dto.status === 'delivered' ? { deliveredAt: deliveredNow } : {}),
       },
     });
     if (!updated) throw new NotFoundException('Order not found');
+
+    // A QR-verified unit's warranty starts when the buyer actually has it.
+    // Stamping it on delivery means a seller who never filled in a start date
+    // still hands over a unit whose warranty page reads correctly — an unset
+    // date is what makes a scanned QR say "no warranty information" at the
+    // exact moment the buyer is checking whether to trust the shop.
+    if (dto.status === 'delivered') {
+      await this.startUnitWarranties(shopId, orderId, deliveredNow);
+    }
+
     this.events.emit(shopId, 'order.updated', { orderId, status: updated.status });
 
     // Tell the buyer, if they opted into push. Best-effort: a notification
@@ -671,6 +684,29 @@ export class OrdersService {
       .catch(() => undefined);
 
     return this.view(updated);
+  }
+
+  /**
+   * Stamp the sale date on every unit handed over on this order, and start
+   * any warranty the seller left unset. Best-effort: a bookkeeping detail
+   * must never fail the status change the seller just made.
+   */
+  private async startUnitWarranties(
+    shopId: string,
+    orderId: string,
+    deliveredAt: Date,
+  ): Promise<void> {
+    try {
+      const units = await this.usedUnits.findByOrder(shopId, orderId);
+      for (const unit of units) {
+        await this.usedUnits.updateById(shopId, unit._id.toString(), {
+          soldAt: deliveredAt,
+          ...(unit.warrantyStart ? {} : { warrantyStart: deliveredAt }),
+        } as never);
+      }
+    } catch {
+      /* the seller can still set the date by hand */
+    }
   }
 
   /**

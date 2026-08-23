@@ -41,7 +41,24 @@ export class UsedUnit {
   @Prop({ trim: true })
   testNotes?: string;
 
-  /** Warranty period comes from the parent Product's warrantyMonths. */
+  /**
+   * Which sale this unit went out on. Gives the QR page provenance — when it
+   * was sold, not merely that it was graded — and lets the warranty start
+   * itself on delivery instead of relying on the seller to remember a date.
+   */
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Order', default: null, index: true })
+  orderId: Types.ObjectId | null;
+
+  /** Set when the linked order is delivered. */
+  @Prop({ type: Date, default: null })
+  soldAt: Date | null;
+
+  /**
+   * Warranty period comes from the parent Product's warrantyMonths. Set by
+   * the seller, or filled in automatically on delivery of a linked order —
+   * an unset start is what makes a QR page say "no warranty information",
+   * which is worse than useless at the moment a buyer scans it.
+   */
   @Prop()
   warrantyStart?: Date;
 

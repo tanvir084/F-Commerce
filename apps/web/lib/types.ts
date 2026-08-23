@@ -57,6 +57,10 @@ export interface UsedUnit {
   healthPercent: number | null;
   grade: UnitGrade | null;
   testNotes?: string;
+  /** The sale this physical unit went out on, if the seller linked it. */
+  orderId?: string | null;
+  /** Stamped when that order is delivered. */
+  soldAt?: string | null;
   warrantyStart?: string;
   warrantyOverride: { value: number; unit: 'days' | 'months' | 'years' } | null;
   serials?: Array<{ label: string; value: string }>;

@@ -41,6 +41,12 @@ export class CatalogueController {
     return this.catalogue.getProduct(user.shopId, id);
   }
 
+  /** Candidate sales for linking a QR-tagged unit to the order it went out on. */
+  @Get(':id/orders')
+  ordersForProduct(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.catalogue.ordersForProduct(user.shopId, id);
+  }
+
   @Patch(':id')
   update(
     @CurrentUser() user: AuthenticatedUser,

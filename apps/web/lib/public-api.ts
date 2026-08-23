@@ -90,8 +90,13 @@ export interface PublicVerification {
     healthPercent: number | null;
     grade: 'A' | 'B' | 'C' | null;
     testNotes: string | null;
+    /** When the unit was handed to the buyer, if it went out on an order. */
+    soldAt?: string | null;
     warrantyStart: string | null;
     warrantyEnd: string | null;
+    /** Computed by the API so the answer does not depend on the phone's clock. */
+    warrantyDaysLeft?: number | null;
+    warrantyActive?: boolean;
     warranty?: { value: number; unit: 'days' | 'months' | 'years' };
     serials?: Array<{ label: string; value: string }>;
     images?: string[];

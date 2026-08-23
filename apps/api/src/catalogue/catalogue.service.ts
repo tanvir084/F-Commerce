@@ -15,6 +15,7 @@ import {
   ProductFilter,
 } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
+import { OrderRepository } from '../database/repositories/order.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import { PlanService } from '../billing/plan.service';
 import { ComebackService } from '../comeback/comeback.service';
@@ -38,6 +39,7 @@ export class CatalogueService {
   constructor(
     private readonly products: ProductRepository,
     private readonly usedUnits: UsedUnitRepository,
+    private readonly orders: OrderRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     private readonly plans: PlanService,
     private readonly comeback: ComebackService,
@@ -153,20 +155,54 @@ export class CatalogueService {
     return this.productView(updated);
   }
 
+  /**
+   * Sales that included this product, slimmed to what the seller needs to
+   * recognise one: who bought it and when. This is the picker behind linking
+   * a QR-tagged unit to the order it was handed over on.
+   */
+  async ordersForProduct(shopId: string, productId: string) {
+    const orders = await this.orders.findByProduct(shopId, productId);
+    return orders.map((o) => ({
+      id: o._id.toString(),
+      buyerName: o.buyerName,
+      buyerPhone: o.buyerPhone,
+      status: o.status,
+      placedAt: o.placedAt ?? null,
+    }));
+  }
+
   // ---- used units ---------------------------------------------------------
 
   async addUnit(shopId: string, productId: string, dto: CreateUsedUnitDto) {
     const product = await this.products.findById(shopId, productId);
     if (!product) throw new NotFoundException('Product not found');
 
+    await this.assertOrderExists(shopId, dto.orderId);
     const unit = await this.usedUnits.create(shopId, { ...dto, productId });
     return this.unitView(unit);
   }
 
   async updateUnit(shopId: string, unitId: string, dto: UpdateUsedUnitDto) {
-    const unit = await this.usedUnits.updateById(shopId, unitId, dto);
+    await this.assertOrderExists(shopId, dto.orderId);
+    const unit = await this.usedUnits.updateById(shopId, unitId, {
+      ...dto,
+      // Unlinking clears the sale date but leaves any warranty already
+      // running: the buyer has the unit, whatever the paperwork says.
+      ...(dto.orderId === null ? { soldAt: null } : {}),
+    } as never);
     if (!unit) throw new NotFoundException('Used unit not found');
     return this.unitView(unit);
+  }
+
+  /**
+   * A unit linked to an order that does not exist would silently never start
+   * its warranty, so refuse the link rather than store a dead reference. The
+   * shopId lookup is also what stops a unit pointing at another shop's order.
+   */
+  private async assertOrderExists(shopId: string, orderId?: string | null) {
+    if (!orderId) return;
+    const order = await this.orders.findById(shopId, orderId);
+    if (!order) throw new NotFoundException('Order not found');
   }
 
   /** Photos of the exact physical unit — shown on the verification page. */
@@ -266,6 +302,8 @@ export class CatalogueService {
     return {
       id: u._id.toString(),
       productId: u.productId.toString(),
+      orderId: u.orderId?.toString() ?? null,
+      soldAt: u.soldAt ?? null,
       healthPercent: u.healthPercent ?? null,
       grade: u.grade ?? null,
       testNotes: u.testNotes,

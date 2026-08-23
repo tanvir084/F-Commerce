@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getVerification } from '@/lib/public-api';
 import { toBengaliDigits } from '@/lib/format';
+import { warrantyHeadline, warrantyUnitLabel } from '@/lib/warranty';
 import { PhoneIcon, ShieldCheckIcon, XIcon } from '@/components/icons';
 
 interface Props {
@@ -57,11 +58,23 @@ export default async function VerificationPage({ params }: Props) {
   const healthColor = health === null || health >= 90 ? '#22c55e' : health >= 70 ? '#f59e0b' : '#ef4444';
   const ringDash = ((health ?? 0) * RING_CIRCUMFERENCE) / 100;
 
+  // Prefer the API's verdict — it is computed against the server clock, so a
+  // phone set to the wrong date cannot make a live warranty read as expired.
+  // The local fallback keeps a response cached from before a deploy working.
   const warrantyEndDate = unit.warrantyEnd ? new Date(unit.warrantyEnd) : null;
   const warrantyActive =
-    warrantyEndDate !== null &&
-    !Number.isNaN(warrantyEndDate.getTime()) &&
-    warrantyEndDate >= new Date();
+    unit.warrantyActive ??
+    (warrantyEndDate !== null &&
+      !Number.isNaN(warrantyEndDate.getTime()) &&
+      warrantyEndDate >= new Date());
+  const daysLeft =
+    typeof unit.warrantyDaysLeft === 'number'
+      ? unit.warrantyDaysLeft
+      : warrantyEndDate && !Number.isNaN(warrantyEndDate.getTime())
+        ? Math.ceil((warrantyEndDate.getTime() - Date.now()) / 86_400_000)
+        : null;
+  // The one line a buyer scans for: how much cover is actually left.
+  const headline = warrantyHeadline(daysLeft);
   // Progress of the warranty period, for the timeline dot.
   let progress = 0;
   if (unit.warrantyStart && unit.warrantyEnd) {
@@ -190,6 +203,15 @@ export default async function VerificationPage({ params }: Props) {
               </div>
             )}
 
+            {/* Provenance — a scanned unit that names its sale date is much
+                harder to pass off as someone else's paperwork. */}
+            {unit.soldAt && (
+              <p className="text-[12px] text-slate-500">
+                বিক্রয়ের তারিখ:{' '}
+                <span className="font-semibold text-slate-700">{formatDate(unit.soldAt)}</span>
+              </p>
+            )}
+
             {/* Test notes */}
             {unit.testNotes && (
               <div>
@@ -223,6 +245,15 @@ export default async function VerificationPage({ params }: Props) {
                 </div>
                 {unit.warrantyEnd ? (
                   <>
+                    {headline && (
+                      <p
+                        className={`font-grotesk text-[15px] font-bold ${
+                          warrantyActive ? 'text-slate-800' : 'text-red-600'
+                        }`}
+                      >
+                        {headline}
+                      </p>
+                    )}
                     <div className="relative h-2 rounded-full bg-slate-100">
                       <div
                         className="absolute left-0 top-0 h-2 rounded-full bg-blue-600"
@@ -244,20 +275,25 @@ export default async function VerificationPage({ params }: Props) {
                       </span>
                     </div>
                   </>
+                ) : warranty.value > 0 ? (
+                  // The cover is known even when the start date is not. Saying
+                  // only "no information" here reads as "no warranty" — the
+                  // period plus what is missing is both honest and useful.
+                  <p className="text-[13px] text-slate-500">
+                    এই ইউনিটে{' '}
+                    <span className="font-semibold text-slate-700">
+                      {toBengaliDigits(warranty.value)} {warrantyUnitLabel(warranty.unit)}
+                    </span>{' '}
+                    warranty আছে। শুরুর তারিখ এখনো বসানো হয়নি — দোকানে যোগাযোগ করুন।
+                  </p>
                 ) : (
-                  <p className="text-[13px] text-slate-500">Warranty তথ্য দেওয়া হয়নি</p>
+                  <p className="text-[13px] text-slate-500">এই ইউনিটে warranty নেই</p>
                 )}
                 {(product.warrantyNotes || warranty.value > 0) && (
                   <p className="text-[11px] text-slate-400">
                     {product.warrantyNotes ?? 'Warranty'}
                     {warranty.value > 0 &&
-                      ` · ${toBengaliDigits(warranty.value)} ${
-                        warranty.unit === 'days'
-                          ? 'দিন'
-                          : warranty.unit === 'years'
-                            ? 'বছর'
-                            : 'মাস'
-                      }`}
+                      ` · ${toBengaliDigits(warranty.value)} ${warrantyUnitLabel(warranty.unit)}`}
                   </p>
                 )}
               </div>

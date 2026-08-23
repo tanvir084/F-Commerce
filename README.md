@@ -129,7 +129,7 @@ pnpm test                    # everything: api + engine + web
 Per package:
 
 ```bash
-pnpm --filter api test               # 231 tests, mongodb-memory-server
+pnpm --filter api test               # 343 tests, mongodb-memory-server
 pnpm --filter @fcommerce/engine test # unit tests, no database
 pnpm --filter web test               # vitest
 pnpm --filter web test:watch

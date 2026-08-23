@@ -104,6 +104,18 @@ export class OrderRepository implements OnModuleInit {
       .exec();
   }
 
+  /**
+   * Orders that included one product — the candidates a seller picks from
+   * when saying which physical unit went out on which sale.
+   */
+  findByProduct(shopId: ShopId, productId: ShopId, limit = 50): Promise<OrderDocument[]> {
+    return this.model
+      .find({ shopId, 'items.productId': productId })
+      .sort({ placedAt: -1, createdAt: -1 })
+      .limit(limit)
+      .exec();
+  }
+
   /** Recent orders from one phone (newest first). */
   findByPhone(shopId: ShopId, phone: string, limit = 20): Promise<OrderDocument[]> {
     return this.model
