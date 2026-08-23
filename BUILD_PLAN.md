@@ -515,20 +515,25 @@ shop lookup, canonical URLs, sitemap, OG tags) is buildable today; wildcard
 DNS and TLS are hosting work, so it should ride along with Week 8 rather than
 be built twice.
 
-### 4. Per-shop design customisation
-The owner's idea and worth building — a shop that cannot change its own
-colours does not feel like *its* shop. Two cautions, recorded so the decision
-is not relitigated from scratch:
-- **It is not a differentiator.** Theming is table stakes on Shopify, Wix and
-  every local storefront builder. Shipping it reads as catching up, not as a
-  reason to choose this platform.
-- **Therefore it is a poor candidate for the paid tier.** Per-unit QR
-  verification is the thing competitors in this market do not have. Charge for
-  the trust layer; give theming away to make the storefront feel owned.
+### 4. Per-shop design customisation — mostly already built
+**Storefront design** (Phase 4) already ships constrained theming: four
+presets, an accent colour, three card layouts, per-card toggles (warranty,
+condition badge, stock, specs), section show/hide and reorder, a banner with
+optional name overlay, a tagline, storefront language, and a live phone
+preview. Deliberately constrained rather than free-form CSS — free-form
+theming is a support burden and a way for a seller to make their own shop
+unreadable.
 
-Scope it as constrained choices (a palette, a font pairing, a banner, section
-order) rather than free-form CSS. Free-form theming becomes a support burden
-and a way for a seller to make their own shop unreadable.
+What is genuinely missing is small: a font pairing choice, per-section
+copy, and custom-domain branding (which is item 3). So this is not a project
+to start — it is a handful of additions, and only if a seller asks.
+
+Two things recorded so the pricing decision is not relitigated:
+- **Theming is not a differentiator.** It is table stakes on Shopify, Wix and
+  every local storefront builder. Charging for it reads as catching up, not as
+  a reason to choose this platform.
+- **Per-unit QR verification is what competitors here do not have.** Charge
+  for the trust layer; leave theming free so the storefront feels owned.
 
 ### 5. Only then, the parked backlog
 The "Not building" list below is a research-derived backlog, not a to-do list.

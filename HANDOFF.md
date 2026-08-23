@@ -2,8 +2,9 @@
 
 A dense summary of where the project stands, for picking up work in a fresh
 session or by another developer. Pairs with `README.md` (how to run it),
-`CLAUDE.md` (non-negotiable conventions) and `BUILD_PLAN.md` (the roadmap and
-its checkboxes).
+`CLAUDE.md` (non-negotiable conventions), `BUILD_PLAN.md` (the roadmap and its
+checkboxes), `TESTING.md` (the manual QA pass) and `SELLER_GUIDE.md` (what a
+shop owner actually gets, in Bengali).
 
 ---
 
@@ -119,10 +120,11 @@ In short:
    security items are blocked on having a deployed environment.
 3. **Prettier shop URLs** — the routing layer is buildable today; wildcard DNS
    and TLS are hosting work, so it rides along with Week 8.
-4. **Per-shop design customisation** — the owner's idea, and worth building,
-   but my advice is *not* as the paid tier: Shopify-grade theming is table
-   stakes elsewhere, so it reads as catching up rather than as a reason to
-   pay. Per-unit QR verification is the thing competitors here do not have.
+4. **Per-shop design customisation** — largely already built (presets, accent,
+   card layouts, section order, banner, tagline, live preview). What is left is
+   small. My advice is *not* to make it the paid tier: theming is table stakes
+   elsewhere, so charging for it reads as catching up. Per-unit QR
+   verification is the thing competitors here do not have.
 
 ### Known minor issues, none blocking
 - Per-phone SMS cap not implemented — only matters once a real gateway

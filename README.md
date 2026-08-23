@@ -126,6 +126,11 @@ catalogue, or a clearly-marked sample.
 pnpm test                    # everything: api + engine + web
 ```
 
+The automated suite covers logic. `TESTING.md` is the manual pass — what a
+person has to click through before a release, and the things a test runner
+cannot check (Bengali conjuncts on a real handset, thumb reach, hydration
+warnings).
+
 Per package:
 
 ```bash
