@@ -1,7 +1,13 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, UpdateQuery } from 'mongoose';
-import { Order, OrderDocument, OrderSource, OrderStatus } from '../../schemas';
+import {
+  generateTrackToken,
+  Order,
+  OrderDocument,
+  OrderSource,
+  OrderStatus,
+} from '../../schemas';
 import { ShopId } from './shop.repository';
 
 @Injectable()
@@ -29,6 +35,45 @@ export class OrderRepository implements OnModuleInit {
       // A failed backfill must never stop the API from booting; the view
       // layer already falls back to createdAt.
       this.logger.warn(`Could not backfill placedAt: ${(err as Error).message}`);
+    }
+    await this.backfillTrackTokens();
+  }
+
+  /**
+   * Orders placed before guest tracking existed have no token, so their
+   * buyers could never be given a link. Unlike placedAt this cannot be one
+   * update — every token must be different — so it walks them in batches.
+   */
+  private async backfillTrackTokens(): Promise<void> {
+    try {
+      let total = 0;
+      // Bounded so a huge legacy collection cannot stall startup; whatever
+      // is left is picked up on the next boot.
+      for (let batch = 0; batch < 20; batch += 1) {
+        const missing = await this.model
+          .find({ trackToken: { $in: [null, undefined] } })
+          .select('_id')
+          .limit(500)
+          .lean()
+          .exec();
+        if (missing.length === 0) break;
+
+        await this.model.bulkWrite(
+          missing.map((o) => ({
+            updateOne: {
+              filter: { _id: o._id },
+              update: { $set: { trackToken: generateTrackToken() } },
+            },
+          })),
+        );
+        total += missing.length;
+      }
+      if (total > 0) {
+        this.logger.log(`Backfilled trackToken on ${total} orders`);
+      }
+    } catch (err) {
+      // Tracking is an extra; the dashboard hides the buttons without it.
+      this.logger.warn(`Could not backfill trackToken: ${(err as Error).message}`);
     }
   }
 

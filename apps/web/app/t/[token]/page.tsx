@@ -46,18 +46,27 @@ async function getTracking(token: string): Promise<Tracking> {
   return res.json() as Promise<Tracking>;
 }
 
-/** The buyer's own words for each step, in order. */
-const STEPS: Array<{ status: Status; label: string }> = [
-  { status: 'requested', label: 'Order পেয়েছি' },
-  { status: 'pending', label: 'Confirm হয়েছে' },
-  { status: 'shipped', label: 'Courier-এ দেওয়া হয়েছে' },
-  { status: 'delivered', label: 'পৌঁছে গেছে' },
-];
+/**
+ * The buyer's own words for each step. A pickup order never sees a courier,
+ * so it gets its own wording rather than being told a parcel was shipped.
+ */
+function stepsFor(channel: 'courier' | 'pickup'): Array<{ status: Status; label: string }> {
+  return [
+    { status: 'requested', label: 'Order পেয়েছি' },
+    { status: 'pending', label: 'Confirm হয়েছে' },
+    channel === 'pickup'
+      ? { status: 'shipped', label: 'নেওয়ার জন্য তৈরি' }
+      : { status: 'shipped', label: 'Courier-এ দেওয়া হয়েছে' },
+    channel === 'pickup'
+      ? { status: 'delivered', label: 'নেওয়া হয়েছে' }
+      : { status: 'delivered', label: 'পৌঁছে গেছে' },
+  ];
+}
 
 const ENDED: Partial<Record<Status, { title: string; body: string; tone: string }>> = {
   returned: {
     title: 'Order ফেরত গেছে',
-    body: 'পণ্যটি দোকানে ফিরে এসেছে। প্রয়োজনে দোকানে ফোন করুন।',
+    body: 'পণ্যটি দোকানে ফিরে গেছে। প্রয়োজনে দোকানে ফোন করুন।',
     tone: 'bg-red-50 text-red-800 border-red-200',
   },
   cancelled: {
@@ -85,7 +94,8 @@ export default async function TrackPage({ params }: Props) {
   const { token } = await params;
   const t = await getTracking(token);
   const ended = ENDED[t.status];
-  const currentStep = STEPS.findIndex((s) => s.status === t.status);
+  const steps = stepsFor(t.channel);
+  const currentStep = steps.findIndex((s) => s.status === t.status);
 
   return (
     <main className="mx-auto min-h-screen max-w-md bg-slate-50 px-4 py-8">
@@ -105,7 +115,7 @@ export default async function TrackPage({ params }: Props) {
             </div>
           ) : (
             <ol className="flex flex-col gap-0">
-              {STEPS.map((step, i) => {
+              {steps.map((step, i) => {
                 const done = i <= currentStep;
                 const isNow = i === currentStep;
                 return (
@@ -118,7 +128,7 @@ export default async function TrackPage({ params }: Props) {
                       >
                         {done ? '✓' : i + 1}
                       </span>
-                      {i < STEPS.length - 1 && (
+                      {i < steps.length - 1 && (
                         <span className={`h-8 w-0.5 ${i < currentStep ? 'bg-green-600' : 'bg-slate-200'}`} />
                       )}
                     </div>

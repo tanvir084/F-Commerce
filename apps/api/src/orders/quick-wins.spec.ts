@@ -1,6 +1,8 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
+import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
+import { Types } from 'mongoose';
+import { OrderRepository } from '../database/repositories/order.repository';
 import { Test } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
@@ -130,6 +132,23 @@ describe('chat, payment & tracking (e2e)', () => {
       expect(body).not.toContain('buyPrice');
       expect(body).not.toContain('fraud');
       expect(body).not.toContain('address');
+    });
+
+    it('backfills orders that predate tracking, so every buyer can be given a link', async () => {
+      // Simulate a legacy row by stripping the token the schema just added.
+      const id = await order('01915151515');
+      const conn = app.get<import('mongoose').Connection>(getConnectionToken());
+      const orders = conn.collection('orders');
+      const oid = new Types.ObjectId(id);
+      await orders.updateOne({ _id: oid }, { $unset: { trackToken: '' } });
+      expect((await orders.findOne({ _id: oid }))?.trackToken).toBeUndefined();
+
+      // Boot-time backfill, run directly.
+      await app.get(OrderRepository).onModuleInit();
+
+      const filled = (await orders.findOne({ _id: oid }))?.trackToken as string;
+      expect(filled).toMatch(/^[\w-]{12}$/);
+      await request(app.getHttpServer()).get(`/public/track/${filled}`).expect(200);
     });
 
     it('404s an unknown token', async () => {

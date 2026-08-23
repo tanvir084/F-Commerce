@@ -6,6 +6,7 @@ import {
 } from './fraud-provider.interface';
 import { NoneFraudProvider } from './none.provider';
 import { FraudBdProvider } from './fraudbd.provider';
+import { CachingFraudProvider } from './caching.provider';
 
 /**
  * Pick the external fraud-check adapter from config. This is strictly an
@@ -30,7 +31,9 @@ export function createFraudProvider(
         );
         return new NoneFraudProvider();
       }
-      return new FraudBdProvider(key);
+      // Every real adapter is a paid network round trip on the checkout
+      // path, so it is always wrapped. 'none' answers instantly and is not.
+      return new CachingFraudProvider(new FraudBdProvider(key));
     }
     default:
       logger.warn(

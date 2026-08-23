@@ -5,7 +5,7 @@ import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 export type OrderDocument = HydratedDocument<Order>;
 
 /** 12-char URL-safe token — long enough that guessing is pointless. */
-function generateTrackToken(): string {
+export function generateTrackToken(): string {
   return randomBytes(9).toString('base64url');
 }
 
