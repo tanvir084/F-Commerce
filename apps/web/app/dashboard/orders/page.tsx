@@ -20,6 +20,7 @@ import {
 } from '@/components/icons';
 import type { Product } from '@/lib/types';
 import { BD_DIVISIONS } from '@/lib/bd-geo';
+import { orderSummary, whatsappLink } from '@/lib/chat-links';
 
 type OrderStatus = 'requested' | 'pending' | 'shipped' | 'delivered' | 'returned' | 'cancelled';
 type OrderSource = 'dashboard' | 'storefront';
@@ -55,7 +56,12 @@ interface Order {
     otpRequired: boolean;
     otpVerifiedAt: string | null;
     advanceRequiredPoisha: number;
-    advanceClaim: { method: string; trxId: string; claimedAt: string } | null;
+    advanceClaim: {
+      method: string;
+      trxId: string;
+      claimedAt: string;
+      verifiedAt: string | null;
+    } | null;
     verified: boolean;
   } | null;
   note: string | null;
@@ -68,6 +74,9 @@ interface Order {
     bookedAt: string;
   } | null;
   createdAt: string;
+  trackToken: string | null;
+  /** Same transaction id claimed on another order. */
+  duplicateAdvance?: boolean;
   /** When the sale happened — a backdated manual order differs from createdAt. */
   placedAt: string;
   fraud: {
@@ -195,6 +204,7 @@ export default function OrdersPage() {
   const [unmatched, setUnmatched] = useState<string[]>([]);
   const [couriers, setCouriers] = useState({ steadfast: false, pathao: false });
   const [shopPickupDiscount, setShopPickupDiscount] = useState(0);
+  const [shopName, setShopName] = useState('');
   const [pathaoFor, setPathaoFor] = useState<Order | null>(null);
   const [cities, setCities] = useState<Array<{ id: number; name: string }>>([]);
   const [zones, setZones] = useState<Array<{ id: number; name: string }>>([]);
@@ -231,10 +241,12 @@ export default function OrdersPage() {
       steadfastConnected: boolean;
       pathaoConnected: boolean;
       pickupDiscountPoisha?: number;
+      name?: { bn: string; en: string };
     }>('/shops/me')
       .then((s) => {
         setCouriers({ steadfast: s.steadfastConnected, pathao: s.pathaoConnected });
         setShopPickupDiscount(s.pickupDiscountPoisha ?? 0);
+        setShopName(s.name?.bn ?? '');
       })
       .catch(() => {});
   }, [filter, sourceFilter, refresh]);
@@ -480,6 +492,15 @@ export default function OrdersPage() {
       setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed'));
     } finally {
       setBooking(false);
+    }
+  }
+
+  async function verifyAdvance(order: Order) {
+    try {
+      await api(`/orders/${order.id}/advance/verify`, { method: 'POST' });
+      refresh(filter, sourceFilter);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not update the order'));
     }
   }
 
@@ -958,12 +979,39 @@ export default function OrdersPage() {
                   </p>
                 )}
                 {o.verification?.advanceClaim && (
-                  <p className="mt-1 text-[12px] text-slate-600">
-                    {t('Advance claimed')}: {o.verification.advanceClaim.method}{' '}
-                    <span className="font-mono font-semibold">{o.verification.advanceClaim.trxId}</span>
-                    {' — '}
-                    {t('check your statement before confirming')}
-                  </p>
+                  <div
+                    className={`mt-1.5 rounded-lg border px-2.5 py-2 text-[12px] ${
+                      o.duplicateAdvance
+                        ? 'border-red-300 bg-red-50 text-red-800'
+                        : 'border-slate-200 bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>
+                        {t('Advance claimed')}: {o.verification.advanceClaim.method}{' '}
+                        <span className="font-mono font-semibold">
+                          {o.verification.advanceClaim.trxId}
+                        </span>
+                      </span>
+                      {o.verification.advanceClaim.verifiedAt ? (
+                        <span className="font-semibold text-green-700">
+                          {t('money received ✓')}
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => verifyAdvance(o)}
+                          className="rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white"
+                        >
+                          {t('I received it')}
+                        </button>
+                      )}
+                    </p>
+                    {o.duplicateAdvance && (
+                      <p className="mt-1 font-semibold">
+                        {t('This transaction ID was used on another order — check before shipping.')}
+                      </p>
+                    )}
+                  </div>
                 )}
                 {o.channel === 'courier' && (o.address || o.district) && (
                   <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-600">
@@ -1102,6 +1150,50 @@ export default function OrdersPage() {
                 >
                   {o.blocked ? t('Unblock') : t('Block')}
                 </button>
+                {/* The message the seller used to retype for every order. */}
+                {(() => {
+                  const trackUrl = o.trackToken
+                    ? `${typeof window === 'undefined' ? '' : window.location.origin}/t/${o.trackToken}`
+                    : null;
+                  const link = whatsappLink(
+                    o.buyerPhone,
+                    orderSummary({
+                      shopName,
+                      buyerName: o.buyerName,
+                      items: o.items,
+                      codDueTaka: formatTaka(o.codDuePoisha),
+                      channel: o.channel,
+                      trackingUrl: trackUrl,
+                      courier: o.courierBooking
+                        ? {
+                            provider: o.courierBooking.provider,
+                            trackingCode: o.courierBooking.trackingCode,
+                          }
+                        : null,
+                    }),
+                  );
+                  if (!link) return null;
+                  return (
+                    <a
+                      href={link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg bg-[#25D366] px-3 py-1 text-xs font-semibold text-white"
+                    >
+                      {t('Send summary')}
+                    </a>
+                  );
+                })()}
+                {o.trackToken && (
+                  <button
+                    onClick={() =>
+                      void copyText(`${window.location.origin}/t/${o.trackToken}`)
+                    }
+                    className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-50"
+                  >
+                    {t('Copy tracking link')}
+                  </button>
+                )}
                 {(NEXT_ACTIONS[o.status] ?? []).map((next) => (
                   <button
                     key={next}

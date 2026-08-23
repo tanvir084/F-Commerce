@@ -68,6 +68,43 @@ export class OrderRepository implements OnModuleInit {
       .exec();
   }
 
+  /**
+   * Other orders in this shop claiming the same transaction id — the reused
+   * payment-screenshot scam. Compared case-insensitively because a buyer may
+   * retype the id in any case.
+   */
+  findByAdvanceTrxId(
+    shopId: ShopId,
+    trxId: string,
+    excludeOrderId?: string,
+  ): Promise<OrderDocument[]> {
+    return this.model
+      .find({
+        shopId,
+        'verification.advanceClaim.trxId': trxId.trim().toUpperCase(),
+        ...(excludeOrderId ? { _id: { $ne: excludeOrderId } } : {}),
+      })
+      .exec();
+  }
+
+  /** Advances the buyer says they paid but the seller has not checked yet. */
+  findUnverifiedAdvances(shopId: ShopId): Promise<OrderDocument[]> {
+    return this.model
+      .find({
+        shopId,
+        'verification.advanceClaim': { $ne: null },
+        'verification.advanceClaim.verifiedAt': null,
+        status: { $nin: ['cancelled', 'returned'] },
+      })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .exec();
+  }
+
+  findByTrackToken(token: string): Promise<OrderDocument | null> {
+    return this.model.findOne({ trackToken: token }).exec();
+  }
+
   /** Lean phone+status rows for fraud signals (optionally one phone). */
   phoneHistory(
     shopId: ShopId,

@@ -225,6 +225,13 @@ export class OrdersService {
       if (h.status === 'cancelled') s.cancelled += 1;
       byPhone.set(h.buyerPhone, s);
     }
+    // One pass to spot a transaction id claimed on more than one order.
+    const trxCount = new Map<string, number>();
+    for (const o of orders) {
+      const trx = o.verification?.advanceClaim?.trxId;
+      if (trx) trxCount.set(trx, (trxCount.get(trx) ?? 0) + 1);
+    }
+
     return orders.map((o) => {
       const all =
         byPhone.get(o.buyerPhone) ??
@@ -235,10 +242,13 @@ export class OrdersService {
         returned: all.returned - (o.status === 'returned' ? 1 : 0),
         cancelled: all.cancelled - (o.status === 'cancelled' ? 1 : 0),
       };
+      const trx = o.verification?.advanceClaim?.trxId;
       return {
         ...this.view(o),
         fraud: { ...prior, risk: riskLevel(prior) },
         blocked: blockedPhones.has(o.buyerPhone),
+        /** Same transaction id claimed on another order in this shop. */
+        duplicateAdvance: trx ? (trxCount.get(trx) ?? 0) > 1 : false,
       };
     });
   }
@@ -629,6 +639,76 @@ export class OrdersService {
     return this.view(updated);
   }
 
+  /** The morning checklist: advances claimed but not yet checked off. */
+  async unverifiedAdvances(shopId: string) {
+    const orders = await this.orders.findUnverifiedAdvances(shopId);
+    const trxCount = new Map<string, number>();
+    for (const o of orders) {
+      const trx = o.verification?.advanceClaim?.trxId;
+      if (trx) trxCount.set(trx, (trxCount.get(trx) ?? 0) + 1);
+    }
+    return orders.map((o) => {
+      const trx = o.verification?.advanceClaim?.trxId;
+      return {
+        ...this.view(o),
+        duplicateAdvance: trx ? (trxCount.get(trx) ?? 0) > 1 : false,
+      };
+    });
+  }
+
+  /** Seller confirms the money actually landed in their bKash/Nagad. */
+  async verifyAdvance(shopId: string, orderId: string) {
+    const order = await this.orders.findById(shopId, orderId);
+    if (!order?.verification?.advanceClaim) {
+      throw new NotFoundException('No advance was claimed on this order');
+    }
+    const updated = await this.orders.updateById(shopId, orderId, {
+      $set: { 'verification.advanceClaim.verifiedAt': new Date() },
+    });
+    if (!updated) throw new NotFoundException('Order not found');
+    this.events.emit(shopId, 'order.updated', { orderId, status: updated.status });
+    return this.view(updated);
+  }
+
+  /**
+   * Public tracking by token. Deliberately thin: status, items and courier
+   * tracking — never the buyer's address, the fraud signals, or buy prices.
+   */
+  async trackByToken(token: string) {
+    const order = await this.orders.findByTrackToken(token);
+    if (!order) throw new NotFoundException('Tracking link not found');
+    const shop = await this.shops.findById(order.shopId.toString());
+    if (!shop) throw new NotFoundException('Tracking link not found');
+
+    return {
+      status: order.status,
+      placedAt: order.placedAt ?? (order as unknown as { createdAt: Date }).createdAt,
+      items: order.items.map((i) => ({
+        name: i.name,
+        variantLabel: i.variantLabel ?? '',
+        qty: i.qty,
+      })),
+      subtotalPoisha: order.subtotalPoisha,
+      courierPoisha: order.courierPoisha,
+      codDuePoisha: order.codDuePoisha,
+      channel: order.channel,
+      deliveredAt: order.deliveredAt ?? null,
+      courierBooking: order.courierBooking
+        ? {
+            provider: order.courierBooking.provider,
+            trackingCode: order.courierBooking.trackingCode,
+            trackingUrl: order.courierBooking.trackingUrl,
+          }
+        : null,
+      shop: {
+        name: shop.name,
+        slug: shop.slug,
+        contactPhone: shop.contactPhone,
+        whatsapp: shop.whatsapp ?? null,
+      },
+    };
+  }
+
   private view(o: OrderDocument) {
     return {
       id: o._id.toString(),
@@ -679,6 +759,7 @@ export class OrdersService {
           }
         : null,
       deliveredAt: o.deliveredAt ?? null,
+      trackToken: o.trackToken ?? null,
       createdAt: (o as unknown as { createdAt: Date }).createdAt,
       // Orders written before backdating existed carry no placedAt.
       placedAt: o.placedAt ?? (o as unknown as { createdAt: Date }).createdAt,

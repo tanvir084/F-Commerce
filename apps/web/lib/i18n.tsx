@@ -240,6 +240,12 @@ const BN: Record<string, string> = {
   'Advance not submitted yet.': 'অগ্রিম এখনো জমা দেয়নি।',
   'Call before booking.': 'Book করার আগে ফোন করুন।',
   'Advance claimed': 'অগ্রিম দাবি করেছে',
+  'money received ✓': 'টাকা পেয়েছি ✓',
+  'I received it': 'টাকা পেয়েছি',
+  'This transaction ID was used on another order — check before shipping.':
+    'এই transaction ID আরেকটি order-এও দেওয়া হয়েছে — পাঠানোর আগে মিলিয়ে নিন।',
+  'Send summary': 'Summary পাঠান',
+  'Copy tracking link': 'Tracking link কপি',
   'check your statement before confirming': 'confirm করার আগে statement মিলিয়ে নিন',
   'Turn off anything that does not apply to your products.':
     'যেটা আপনার পণ্যের সাথে যায় না সেটা বন্ধ করে দিন।',
@@ -506,6 +512,11 @@ const BN: Record<string, string> = {
   'blank = product default': 'ফাঁকা রাখলে product-এর default',
   'blank = shop default': 'ফাঁকা রাখলে দোকানের default',
   'Pickup discount (৳)': 'Pickup ছাড় (৳)',
+  'WhatsApp number': 'WhatsApp নম্বর',
+  'Adds a chat button to your storefront and lets you send order summaries in one tap. Leave empty to hide it.':
+    'Storefront-এ chat button আসবে, আর এক tap-এ order summary পাঠাতে পারবেন। ফাঁকা রাখলে দেখাবে না।',
+  'Messenger page': 'Messenger পেজ',
+  'page username, or the full link': 'পেজের username, বা পুরো link',
   'Taken off any order the buyer collects instead of couriers. A product can set its own amount.':
     'ক্রেতা নিজে এসে নিলে যেকোনো order থেকে বাদ যাবে। কোনো product চাইলে নিজের অঙ্ক দিতে পারে।',
   'pickup discount': 'pickup ছাড়',

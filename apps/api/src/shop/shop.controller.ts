@@ -247,6 +247,8 @@ export class ShopController {
       facebookPixelId: shop.facebookPixelId ?? null,
       features: resolveFeatures(shop),
       trustBadges: resolveTrustBadges(shop),
+      whatsapp: shop.whatsapp ?? null,
+      messenger: shop.messenger ?? null,
       rtoShield: shop.rtoShield ?? DEFAULT_RTO_SHIELD,
       // Platform-level; sellers cannot switch it on themselves. Lets the
       // settings page say honestly which signals the shield is using.

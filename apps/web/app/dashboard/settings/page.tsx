@@ -34,6 +34,8 @@ interface ShopSettings {
   pathaoConnected: boolean;
   features?: ShopFeatures;
   trustBadges?: TrustBadge[];
+  whatsapp: string | null;
+  messenger: string | null;
   rtoShield?: RtoShieldRule;
   crossCourierCheck?: boolean;
 }
@@ -108,6 +110,8 @@ export default function SettingsPage() {
             insideDhakaPoisha: takaInputToPoisha(insideFee || '0'),
             outsideDhakaPoisha: takaInputToPoisha(outsideFee || '0'),
           },
+          whatsapp: shop.whatsapp?.trim() || '',
+          messenger: shop.messenger?.trim() || '',
           pickupDiscountPoisha: takaInputToPoisha(pickupDiscount || '0'),
           pickupDiscountRules: shop.pickupDiscountRules || undefined,
           answerStyle: shop.answerStyle || undefined,
@@ -321,6 +325,28 @@ export default function SettingsPage() {
               className={field}
             />
           </label>
+          <label className="block">
+            <span className={label}>{t('WhatsApp number')}</span>
+            <input
+              value={shop.whatsapp ?? ''}
+              onChange={(e) => setShop({ ...shop, whatsapp: e.target.value })}
+              placeholder="01XXXXXXXXX"
+              className={field}
+            />
+            <span className="mt-1 block text-xs text-gray-500">
+              {t('Adds a chat button to your storefront and lets you send order summaries in one tap. Leave empty to hide it.')}
+            </span>
+          </label>
+          <label className="block">
+            <span className={label}>{t('Messenger page')}</span>
+            <input
+              value={shop.messenger ?? ''}
+              onChange={(e) => setShop({ ...shop, messenger: e.target.value })}
+              placeholder={t('page username, or the full link')}
+              className={field}
+            />
+          </label>
+
           <label className="block">
             <span className={label}>{t('Pickup discount (৳)')}</span>
             <input

@@ -104,6 +104,20 @@ export class OrdersController {
     return this.orders.parseScreenshot(user.shopId, file);
   }
 
+  /** Morning checklist: advances a buyer claims but the seller has not checked. */
+  @Get('advances/unverified')
+  unverifiedAdvances(@CurrentUser() user: AuthenticatedUser) {
+    return this.orders.unverifiedAdvances(user.shopId);
+  }
+
+  @Post(':id/advance/verify')
+  verifyAdvance(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.orders.verifyAdvance(user.shopId, id);
+  }
+
   @Get('fraud-check/:phone')
   fraudCheck(
     @CurrentUser() user: AuthenticatedUser,

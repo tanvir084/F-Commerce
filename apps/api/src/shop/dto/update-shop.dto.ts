@@ -201,6 +201,17 @@ export class UpdateShopDto {
   @Type(() => FeaturesDto)
   features?: FeaturesDto;
 
+  /** Buyer chat handles; empty hides the button. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  whatsapp?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  messenger?: string;
+
   /** RTO shield rule; null switches it off entirely. */
   @IsOptional()
   @ValidateIf((o: UpdateShopDto) => o.rtoShield !== null)

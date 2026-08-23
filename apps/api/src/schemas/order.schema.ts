@@ -1,7 +1,13 @@
+import { randomBytes } from 'node:crypto';
 import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export type OrderDocument = HydratedDocument<Order>;
+
+/** 12-char URL-safe token — long enough that guessing is pointless. */
+function generateTrackToken(): string {
+  return randomBytes(9).toString('base64url');
+}
 
 export const ORDER_STATUSES = [
   'requested',
@@ -27,7 +33,12 @@ export interface OrderVerification {
   otpRequired: boolean;
   otpVerifiedAt: Date | null;
   advanceRequiredPoisha: number;
-  advanceClaim: { method: string; trxId: string; claimedAt: Date } | null;
+  advanceClaim: {
+    method: string;
+    trxId: string;
+    claimedAt: Date;
+    verifiedAt: Date | null;
+  } | null;
 }
 
 /** Where an order came from: typed in by the seller, or placed by a buyer. */
@@ -177,6 +188,8 @@ export class Order {
           method: { type: String, required: true },
           trxId: { type: String, required: true, trim: true },
           claimedAt: { type: Date, required: true },
+          /** Set when the seller confirms the money actually arrived. */
+          verifiedAt: { type: Date, default: null },
         }),
         default: null,
         _id: false,
@@ -186,6 +199,13 @@ export class Order {
     _id: false,
   })
   verification: OrderVerification | null;
+
+  /**
+   * Unguessable token for the public tracking page. Guests are ~90% of
+   * checkouts and get nothing after the confirmation screen without it.
+   */
+  @Prop({ unique: true, sparse: true, default: generateTrackToken })
+  trackToken: string;
 
   /** Courier consignment id / any tracking note. */
   @Prop({ trim: true })

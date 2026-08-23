@@ -377,6 +377,17 @@ export class Shop {
   trustBadges?: Array<{ icon: TrustBadgeIcon; text: string }> | null;
 
   /**
+   * Where buyers can chat. Most F-commerce buyers never fill a form — they
+   * message. Empty means the button is simply not shown.
+   */
+  @Prop({ trim: true })
+  whatsapp?: string;
+
+  /** Page username or full m.me/facebook.com link. */
+  @Prop({ trim: true })
+  messenger?: string;
+
+  /**
    * Facebook Pixel id for this shop's storefront. Social traffic is where
    * these shops actually live, so retargeting matters more than SEO here.
    */

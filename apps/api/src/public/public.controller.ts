@@ -116,6 +116,12 @@ export class PublicController {
     return this.publicService.createReview(slug, productId, dto);
   }
 
+  /** Guest order tracking — the token IS the credential, so no auth. */
+  @Get('track/:token')
+  track(@Param('token') token: string) {
+    return this.publicService.trackOrder(token);
+  }
+
   @Get('verify/:publicSlug')
   verify(@Param('publicSlug') publicSlug: string) {
     return this.publicService.verifyUnit(publicSlug);

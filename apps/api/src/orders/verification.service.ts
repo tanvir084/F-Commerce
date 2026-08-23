@@ -212,15 +212,30 @@ export class VerificationService {
     if (trxId.length < 6) {
       throw new BadRequestException('Enter the transaction ID from the payment SMS');
     }
+    // The same trxId on two orders means one payment is being claimed twice —
+    // the reused-screenshot scam. It is recorded either way; the seller sees
+    // the clash on both order cards and decides.
+    const clashes = await this.orders.findByAdvanceTrxId(
+      shop._id.toString(),
+      trxId,
+      orderId,
+    );
     const updated = await this.orders.updateById(shop._id.toString(), orderId, {
       $set: {
         'verification.advanceClaim': {
           method: dto.method,
           trxId,
           claimedAt: new Date(),
+          verifiedAt: null,
         },
       },
     });
+    if (clashes.length > 0) {
+      this.events.emit(shop._id.toString(), 'order.updated', {
+        orderId,
+        status: updated?.status ?? 'requested',
+      });
+    }
     if (!updated) throw new NotFoundException('Order not found');
     this.events.emit(shop._id.toString(), 'order.updated', {
       orderId,

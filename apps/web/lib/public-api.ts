@@ -35,6 +35,8 @@ export interface PublicShopPage {
     courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
     pickupDiscountPoisha: number;
     pickupDiscountRules: string | null;
+    whatsapp?: string | null;
+    messenger?: string | null;
     theme: ShopTheme;
     /** Legacy text-only banner; prefer `promo`. */
     activeBanner: string | null;

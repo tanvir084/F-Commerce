@@ -366,7 +366,7 @@ SMS/OTP, advances, per-phone fraud signals, order history.
   - Products without variants behave exactly as today (single implicit
     variant) — no migration for existing catalogues
 
-- [ ] **D. Chat, payment & tracking quick wins** (each ~a day, no APIs needed)
+- [x] **D. Chat, payment & tracking quick wins**
   - Click-to-chat: configurable WhatsApp/Messenger button on storefront and
     product pages, opening with the product name + price pre-filled in
     Bengali — the buyers who never fill forms still chat

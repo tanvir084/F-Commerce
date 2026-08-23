@@ -11,6 +11,7 @@ import { WishlistButton } from '@/components/WishlistButton';
 import { JsonLd, productJsonLd } from '@/components/JsonLd';
 import { FacebookPixel } from '@/components/FacebookPixel';
 import { ShareButtons } from '@/components/ShareButtons';
+import { ChatButtons } from '@/components/ChatButtons';
 import { ShieldIcon } from '@/components/icons';
 
 const WEB_URL = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
@@ -231,6 +232,15 @@ export default async function ProductPage({ params }: Props) {
             </a>
           </section>
         )}
+
+        <ChatButtons
+          whatsapp={shop.whatsapp}
+          messenger={shop.messenger}
+          productName={product.name}
+          price={takaIn(lang, product.salePricePoisha ?? product.pricePoisha)}
+          url={canonical}
+          label={S.callShop}
+        />
 
         <WishlistButton shopSlug={shop.slug} productId={product.id} lang={lang} />
 

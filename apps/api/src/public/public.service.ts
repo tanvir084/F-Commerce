@@ -331,6 +331,10 @@ export class PublicService {
     return shop;
   }
 
+  trackOrder(token: string) {
+    return this.orders.trackByToken(token);
+  }
+
   /** Trust page for /v/[publicSlug]. */
   async verifyUnit(publicSlug: string) {
     const unit = await this.usedUnits.findByPublicSlug(publicSlug);
@@ -404,6 +408,8 @@ export class PublicService {
         insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
         outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,
       },
+      whatsapp: shop.whatsapp ?? null,
+      messenger: shop.messenger ?? null,
       pickupDiscountPoisha: shop.pickupDiscountPoisha ?? 0,
       pickupDiscountRules: shop.pickupDiscountRules ?? null,
       // Only surfaced when the seller actually filled a number in.

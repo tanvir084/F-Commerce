@@ -17,6 +17,7 @@ import {
 import { SortSelect } from '@/components/SortSelect';
 import { Countdown } from '@/components/Countdown';
 import { ShareButtons } from '@/components/ShareButtons';
+import { ChatButtons } from '@/components/ChatButtons';
 import { JsonLd, shopJsonLd } from '@/components/JsonLd';
 import { FacebookPixel } from '@/components/FacebookPixel';
 import { PushOptIn } from '@/components/PushOptIn';
@@ -524,6 +525,16 @@ function DeliveryCard({
               {S.pickupSaveLine(takaIn(lang, shop.pickupDiscountPoisha))}
             </span>
           </p>
+        )}
+        {(shop.whatsapp || shop.messenger) && (
+          <div className="pt-1">
+            <ChatButtons
+              whatsapp={shop.whatsapp}
+              messenger={shop.messenger}
+              url={`${WEB_URL}/s/${shop.slug}`}
+              label={S.callShop}
+            />
+          </div>
         )}
         {shop.pickupDiscountRules && (
           <p className="flex items-center gap-2.5">
