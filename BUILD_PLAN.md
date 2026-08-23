@@ -405,8 +405,15 @@ SMS/OTP, advances, per-phone fraud signals, order history.
   - A scoped coupon discounts only the lines it covers; one unfillable line
     fails the whole basket rather than silently dropping out of it
 
+- [x] **H. Storefront search** (added 2026-08-23)
+  - Buyers search by name, model, category, spec value or variant value;
+    category tabs alone stop working past a few dozen products
+  - Folds case, Bengali digits and punctuation, so "8 GB", "8gb" and "৮GB"
+    all find the same thing on a Bangla keyboard
+  - Every term must match, so a second word narrows rather than widens; the
+    query lives in the URL, keeping a result shareable
+
 Deferred with this phase (picked from the same research, buildable later):
-storefront search box,
 courier status auto-sync from Steadfast/Pathao APIs (would automate part B's
 outcomes), duplicate-order merge (same phone twice in an hour → one parcel),
 size-exchange workflow (pairs with variants), pre-orders (notify-me → paid

@@ -19,6 +19,8 @@ import { Countdown } from '@/components/Countdown';
 import { ShareButtons } from '@/components/ShareButtons';
 import { ChatButtons } from '@/components/ChatButtons';
 import { CartLink } from '@/components/CartLink';
+import { StorefrontSearch } from '@/components/StorefrontSearch';
+import { searchProducts } from '@/lib/product-search';
 import { JsonLd, shopJsonLd } from '@/components/JsonLd';
 import { FacebookPixel } from '@/components/FacebookPixel';
 import { PushOptIn } from '@/components/PushOptIn';
@@ -47,7 +49,13 @@ const NOTICE_TONES: Record<'info' | 'success' | 'warning', React.CSSProperties> 
 
 interface Props {
   params: Promise<{ shopSlug: string }>;
-  searchParams: Promise<{ category?: string; preview?: string; theme?: string; sort?: string }>;
+  searchParams: Promise<{
+    category?: string;
+    q?: string;
+    preview?: string;
+    theme?: string;
+    sort?: string;
+  }>;
 }
 
 type PublicProduct = PublicShopPage['products'][number];
@@ -77,7 +85,7 @@ function monogram(name: string): string {
 
 export default async function ShopPage({ params, searchParams }: Props) {
   const { shopSlug } = await params;
-  const { category, preview, theme: draftTheme, sort } = await searchParams;
+  const { category, q, preview, theme: draftTheme, sort } = await searchParams;
   // Design-editor preview: skip the cache and render the (unsaved) draft
   // theme passed in the URL instead of the stored one.
   const { shop, products } = await getShopPage(shopSlug, {
@@ -101,10 +109,15 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const features = shop.features ?? ALL_FEATURES_ON;
   const trustBadges = shop.trustBadges ?? [];
   const categories = [...new Set(products.map((p) => p.category))];
-  const visible = (category
-    ? products.filter((p) => p.category === category)
-    : products
-  ).sort((a, b) => {
+  // A search spans the whole catalogue; a category tab narrows it. They are
+  // never both applied, so the result always matches what the UI claims.
+  const query = q?.trim() ?? '';
+  const matched = query
+    ? searchProducts(products, query)
+    : category
+      ? products.filter((p) => p.category === category)
+      : products;
+  const visible = [...matched].sort((a, b) => {
     const priceOf = (p: PublicProduct) => p.salePricePoisha ?? p.pricePoisha;
     if (sort === 'price-asc') return priceOf(a) - priceOf(b);
     if (sort === 'price-desc') return priceOf(b) - priceOf(a);
@@ -113,10 +126,11 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
   /** Keep category + sort in sync across both controls. */
   const buildUrl = (cat: string | undefined, s: string | undefined) => {
-    const query = new URLSearchParams();
-    if (cat) query.set('category', cat);
-    if (s) query.set('sort', s);
-    const qs = query.toString();
+    const params = new URLSearchParams();
+    if (cat) params.set('category', cat);
+    if (s) params.set('sort', s);
+    // Deliberately drops `q`: picking a category means leaving the search.
+    const qs = params.toString();
     return `/s/${shop.slug}${qs ? `?${qs}` : ''}`;
   };
 
@@ -399,19 +413,48 @@ export default async function ShopPage({ params, searchParams }: Props) {
             case 'products':
               return (
                 <section key={key} className="flex flex-col gap-3">
+                  {/* Search sits above the grid: past a few dozen products
+                      the category tabs stop being enough to find anything. */}
+                  <StorefrontSearch
+                    shopSlug={shop.slug}
+                    initialQuery={query}
+                    category={category}
+                    sort={sort}
+                    lang={lang}
+                    accent={accent}
+                  />
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="font-baloo text-lg font-bold">
-                      {category ? category : S.allProducts}
+                      {query
+                        ? S.searchResults(nIn(lang, visible.length), query)
+                        : category
+                          ? category
+                          : S.allProducts}
                     </h2>
                     <span className="flex items-center gap-2.5">
-                      <span className="text-xs text-slate-500">
-                        {S.itemsCount(nIn(lang, visible.length))}
-                      </span>
+                      {!query && (
+                        <span className="text-xs text-slate-500">
+                          {S.itemsCount(nIn(lang, visible.length))}
+                        </span>
+                      )}
                       <SortSelect value={sort ?? 'newest'} options={sortOptions} />
                     </span>
                   </div>
                   {visible.length === 0 ? (
-                    <p className="py-12 text-center text-slate-500">{S.noProducts}</p>
+                    <div className="py-12 text-center">
+                      <p className="text-slate-500">
+                        {query ? S.searchNothing(query) : S.noProducts}
+                      </p>
+                      {query && (
+                        <Link
+                          href={`/s/${shop.slug}`}
+                          className="mt-3 inline-block text-sm font-semibold underline"
+                          style={{ color: accent }}
+                        >
+                          {S.searchClearCta}
+                        </Link>
+                      )}
+                    </div>
                   ) : (
                     <ProductList
                       products={visible}

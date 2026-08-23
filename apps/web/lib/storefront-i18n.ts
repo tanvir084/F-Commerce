@@ -17,6 +17,12 @@ export function takaIn(lang: ThemeLang, pricePoisha: number): string {
 
 export interface StorefrontStrings {
   allProducts: string;
+  searchPlaceholder: string;
+  searchGo: string;
+  searchClear: string;
+  searchResults: (n: string, q: string) => string;
+  searchNothing: (q: string) => string;
+  searchClearCta: string;
   deliveryInfo: string;
   nationwide: string;
   verifiedUnits: string;
@@ -166,6 +172,12 @@ export interface StorefrontStrings {
 
 const BN: StorefrontStrings = {
   allProducts: 'সব Product',
+  searchPlaceholder: 'কী খুঁজছেন? নাম, model বা spec লিখুন',
+  searchGo: 'খুঁজুন',
+  searchClear: 'খোঁজা বাতিল',
+  searchResults: (n: string, q: string) => `"${q}" — ${n}টি পাওয়া গেছে`,
+  searchNothing: (q: string) => `"${q}" দিয়ে কিছু পাওয়া যায়নি`,
+  searchClearCta: 'সব product দেখুন',
   deliveryInfo: 'ডেলিভারি তথ্য',
   nationwide: 'সারাদেশে delivery',
   verifiedUnits: 'Verified used units',
@@ -324,6 +336,12 @@ const BN: StorefrontStrings = {
 
 const EN: StorefrontStrings = {
   allProducts: 'All Products',
+  searchPlaceholder: 'Search by name, model or spec',
+  searchGo: 'Search',
+  searchClear: 'Clear search',
+  searchResults: (n: string, q: string) => `"${q}" — ${n} found`,
+  searchNothing: (q: string) => `Nothing matched "${q}"`,
+  searchClearCta: 'See all products',
   deliveryInfo: 'Delivery info',
   nationwide: 'Nationwide delivery',
   verifiedUnits: 'Verified used units',
