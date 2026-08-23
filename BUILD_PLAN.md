@@ -413,6 +413,18 @@ SMS/OTP, advances, per-phone fraud signals, order history.
   - Every term must match, so a second word narrows rather than widens; the
     query lives in the URL, keeping a result shareable
 
+- [x] **I. Pre-orders** (added 2026-08-23)
+  - A product can be sold while out of stock, against a promised date and an
+    optional advance. Opt-in per product: overselling by accident is worse
+    than not having it
+  - A pre-ordered line never moves stock — in either direction — so a promise
+    cannot drive inventory negative or invent goods on cancellation
+  - Buyers see the date before ordering; the seller's order card warns not to
+    ship until the goods arrive
+
+Owner's call (2026-08-23): the rest of this list waits until there are real
+users asking for it. Building for hypothetical shops is speculative work.
+
 Deferred with this phase (picked from the same research, buildable later):
 courier status auto-sync from Steadfast/Pathao APIs (would automate part B's
 outcomes), duplicate-order merge (same phone twice in an hour → one parcel),

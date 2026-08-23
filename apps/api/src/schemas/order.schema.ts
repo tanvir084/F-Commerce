@@ -98,6 +98,10 @@ export class Order {
         // a snapshot: renaming "8 GB" later must not rewrite past orders.
         variantId: { type: SchemaTypes.ObjectId, default: null },
         variantLabel: { type: String, default: '' },
+        // Bought while out of stock. The seller must not try to ship it yet,
+        // and the date is a snapshot of what the buyer was promised.
+        preOrder: { type: Boolean, default: false },
+        preOrderExpectedAt: { type: Date, default: null },
         condition: { type: String, required: true },
         unitPricePoisha: {
           type: Number,
@@ -118,6 +122,8 @@ export class Order {
     name: string;
     variantId: Types.ObjectId | null;
     variantLabel: string;
+    preOrder: boolean;
+    preOrderExpectedAt: Date | null;
     condition: string;
     unitPricePoisha: number;
     buyPricePoisha: number;

@@ -93,6 +93,11 @@ export interface StorefrontStrings {
   callShop: string;
   backToShop: string;
   stockOutNotice: string;
+  preOrderTitle: string;
+  preOrderBy: (date: string) => string;
+  preOrderNoDate: string;
+  preOrderAdvance: (amount: string) => string;
+  preOrderBadge: string;
   nameRequired: string;
   phoneInvalid: string;
   addressRequired: string;
@@ -248,6 +253,11 @@ const BN: StorefrontStrings = {
   callShop: 'দোকানে call করুন',
   backToShop: '← দোকানে ফিরে যান',
   stockOutNotice: 'এই product এখন stock এ নেই — পরে আবার দেখুন।',
+  preOrderTitle: 'এখন pre-order করুন',
+  preOrderBy: (date: string) => `এখন stock-এ নেই — ${date} নাগাদ আসবে বলে আশা করছি।`,
+  preOrderNoDate: 'এখন stock-এ নেই, তবে order নেওয়া হচ্ছে। কবে আসবে দোকান জানিয়ে দেবে।',
+  preOrderAdvance: (amount: string) => `Order confirm করতে ${amount} অগ্রিম লাগবে।`,
+  preOrderBadge: 'Pre-order',
   nameRequired: 'নাম লিখুন',
   phoneInvalid: 'সঠিক mobile নম্বর দিন (01XXXXXXXXX)',
   addressRequired: 'Courier delivery-র জন্য ঠিকানা লিখুন',
@@ -414,6 +424,11 @@ const EN: StorefrontStrings = {
   callShop: 'Call the shop',
   backToShop: '← Back to shop',
   stockOutNotice: 'This product is out of stock — check back later.',
+  preOrderTitle: 'Pre-order it now',
+  preOrderBy: (date: string) => `Out of stock — expected around ${date}.`,
+  preOrderNoDate: 'Out of stock, but the shop is taking orders and will confirm a date.',
+  preOrderAdvance: (amount: string) => `An advance of ${amount} is needed to confirm.`,
+  preOrderBadge: 'Pre-order',
   nameRequired: 'Please enter your name',
   phoneInvalid: 'Enter a valid mobile number (01XXXXXXXXX)',
   addressRequired: 'Address is required for courier delivery',

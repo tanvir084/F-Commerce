@@ -56,6 +56,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/** The promised date, in the buyer's own script. */
+function formatExpected(iso: string, lang: 'bn' | 'en'): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+    dateStyle: 'long',
+  }).format(d);
+}
+
 export default async function ProductPage({ params }: Props) {
   const { shopSlug, productId } = await params;
   // Fresh read: the buyer is about to order at this price.
@@ -196,8 +205,26 @@ export default async function ProductPage({ params }: Props) {
         </section>
 
         {/* Order form */}
-        {product.inStock ? (
-          <OrderForm
+        {/* A pre-orderable product still checks out; the notice above the
+            form is what changes. */}
+        {product.inStock || product.preOrder ? (
+          <>
+            {product.preOrder && (
+              <section className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
+                <p className="text-[14px] font-bold text-amber-900">{S.preOrderTitle}</p>
+                <p className="mt-1 text-[13px] leading-5 text-amber-900/80">
+                  {product.preOrder.expectedAt
+                    ? S.preOrderBy(formatExpected(product.preOrder.expectedAt, lang))
+                    : S.preOrderNoDate}
+                </p>
+                {product.preOrder.advancePoisha > 0 && (
+                  <p className="mt-1.5 text-[13px] font-semibold text-amber-900">
+                    {S.preOrderAdvance(takaIn(lang, product.preOrder.advancePoisha))}
+                  </p>
+                )}
+              </section>
+            )}
+            <OrderForm
             shopSlug={shop.slug}
             productId={product.id}
             unitPricePoisha={product.salePricePoisha ?? product.pricePoisha}
@@ -212,6 +239,7 @@ export default async function ProductPage({ params }: Props) {
             accentText={accentText}
             advancePayment={shop.advancePayment ?? null}
           />
+          </>
         ) : (
           <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-center text-sm font-semibold text-red-700">

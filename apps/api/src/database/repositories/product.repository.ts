@@ -21,6 +21,9 @@ export interface CreateProductInput {
   /** null = follow the shop's pickup discount. */
   pickupDiscountPoisha?: number | null;
   specs?: Array<{ label: string; value: string }>;
+  preOrderEnabled?: boolean;
+  preOrderExpectedAt?: Date | string | null;
+  preOrderAdvancePoisha?: number;
   options?: ProductOption[];
   /** stock/buyPrice are optional here; the schema defaults them to 0. */
   variants?: Array<

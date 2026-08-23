@@ -2,6 +2,8 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
+  IsDateString,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -106,6 +108,21 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   warrantyNotes?: string;
+
+  /** Sell while out of stock, against a promised date. */
+  @IsOptional()
+  @IsBoolean()
+  preOrderEnabled?: boolean;
+
+  @IsOptional()
+  @ValidateIf((o: CreateProductDto) => o.preOrderExpectedAt !== null)
+  @IsDateString()
+  preOrderExpectedAt?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  preOrderAdvancePoisha?: number;
 
   /** Option axes, e.g. RAM → 4 GB / 8 GB. At most two. */
   @IsOptional()

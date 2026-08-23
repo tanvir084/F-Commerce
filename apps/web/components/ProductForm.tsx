@@ -23,6 +23,9 @@ export interface ProductFormValues {
   warrantyMonths: number;
   warrantyUnit: 'days' | 'months' | 'years';
   warrantyNotes?: string;
+  preOrderEnabled: boolean;
+  preOrderExpectedAt: string | null;
+  preOrderAdvancePoisha: number;
   /** null = follow the shop's pickup discount. */
   pickupDiscountPoisha: number | null;
   options: ProductOption[];
@@ -80,6 +83,13 @@ export function ProductForm({
   const [variants, setVariants] = useState<VariantDraft[]>(() =>
     draftsFromVariants(initial?.variants ?? []),
   );
+  const [preOrderEnabled, setPreOrderEnabled] = useState(initial?.preOrderEnabled ?? false);
+  const [preOrderExpectedAt, setPreOrderExpectedAt] = useState(
+    initial?.preOrderExpectedAt ? initial.preOrderExpectedAt.slice(0, 10) : '',
+  );
+  const [preOrderAdvanceTaka, setPreOrderAdvanceTaka] = useState(
+    initial?.preOrderAdvancePoisha ? poishaToTakaInput(initial.preOrderAdvancePoisha) : '',
+  );
   const [specs, setSpecs] = useState<Spec[]>(initial?.specs ?? []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,6 +119,11 @@ export function ProductForm({
         stock: toInt(stock, 0),
         options,
         variants: variantsFromDrafts(variants),
+        preOrderEnabled,
+        preOrderExpectedAt: preOrderExpectedAt
+          ? new Date(`${preOrderExpectedAt}T12:00:00`).toISOString()
+          : null,
+        preOrderAdvancePoisha: takaInputToPoisha(preOrderAdvanceTaka || '0'),
         warrantyMonths: toInt(warrantyMonths, 0),
       warrantyUnit,
         warrantyNotes: warrantyNotes.trim() || undefined,
@@ -276,6 +291,57 @@ export function ProductForm({
               className={field}
             />
           </label>
+        )}
+      </div>
+
+      {/* Selling past zero stock, deliberately opt-in: overselling by
+          accident is worse than not having the feature. */}
+      <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={preOrderEnabled}
+            onChange={(e) => setPreOrderEnabled(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-blue-600"
+          />
+          <span className="flex flex-col">
+            <span className="text-sm font-medium">{t('Take pre-orders when out of stock')}</span>
+            <span className="text-xs text-gray-500">
+              {t('Buyers can still order it and you promise a date — for anything you import or restock on demand.')}
+            </span>
+          </span>
+        </label>
+
+        {preOrderEnabled && (
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className={label}>{t('Expected date')}</span>
+              <input
+                type="date"
+                value={preOrderExpectedAt}
+                onChange={(e) => setPreOrderExpectedAt(e.target.value)}
+                className={field}
+              />
+              <span className="mt-1 block text-xs text-gray-500">
+                {t('Shown to the buyer before they order. Leave empty if you cannot promise one yet.')}
+              </span>
+            </label>
+            <label className="block">
+              <span className={label}>{t('Advance to collect (৳)')}</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={preOrderAdvanceTaka}
+                onChange={(e) => setPreOrderAdvanceTaka(e.target.value)}
+                placeholder="0"
+                className={field}
+              />
+              <span className="mt-1 block text-xs text-gray-500">
+                {t('A commitment filters out buyers who change their mind. 0 = none.')}
+              </span>
+            </label>
+          </div>
         )}
       </div>
 

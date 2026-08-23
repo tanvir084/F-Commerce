@@ -133,6 +133,7 @@ export class OrdersService {
       }
       // A variant's own price is what the discount applies to.
       const unit = resolveUnit(product, line.variantId);
+      const preOrder = unit.stock < line.qty && product.preOrderEnabled;
       const sale = computeSale(
         { _id: product._id, category: product.category, pricePoisha: unit.pricePoisha },
         campaigns,
@@ -146,6 +147,8 @@ export class OrdersService {
         unitPricePoisha: sale?.salePricePoisha ?? unit.pricePoisha,
         buyPricePoisha: unit.buyPricePoisha,
         qty: line.qty,
+        preOrder,
+        preOrderExpectedAt: preOrder ? product.preOrderExpectedAt : null,
       });
       // A buyer collecting from the shop gets the same discount whether they
       // ordered on the storefront or over chat.
@@ -191,6 +194,7 @@ export class OrdersService {
     // Sold units leave the shelf: decrement stock (floor 0) and re-embed so
     // the assistant/storefront see the new availability.
     for (const item of items) {
+      if (item.preOrder) continue; // promised, not yet on the shelf
       await this.products.adjustStock(
         shopId,
         item.productId.toString(),
@@ -383,9 +387,15 @@ export class OrdersService {
       const product = await this.products.findById(shopId, line.productId);
       if (!product) throw new NotFoundException('Product not found');
       const unit = resolveUnit(product, line.variantId);
-      if (unit.stock <= 0) throw new BadRequestException('Stock out');
-      if (line.qty > unit.stock) {
-        throw new BadRequestException('Not enough stock');
+      // Short stock is only an error for a product that is not on pre-order.
+      // A pre-order line is a promise, not a shipment, so it does not consume
+      // stock the shop does not have.
+      const preOrder = unit.stock < line.qty && product.preOrderEnabled;
+      if (!preOrder) {
+        if (unit.stock <= 0) throw new BadRequestException('Stock out');
+        if (line.qty > unit.stock) {
+          throw new BadRequestException('Not enough stock');
+        }
       }
       const sale = computeSale(
         { _id: product._id, category: product.category, pricePoisha: unit.pricePoisha },
@@ -400,6 +410,8 @@ export class OrdersService {
         unitPricePoisha: sale?.salePricePoisha ?? unit.pricePoisha,
         buyPricePoisha: unit.buyPricePoisha,
         qty: line.qty,
+        preOrder,
+        preOrderExpectedAt: preOrder ? product.preOrderExpectedAt : null,
       });
       pickupDiscount += pickupDiscountFor(product, shop ?? {}, line.qty, dto.channel);
     }
@@ -472,6 +484,9 @@ export class OrdersService {
       // Confirming a request takes the items off the shelf.
       if (order.status === 'requested' && dto.status === 'pending') {
         for (const item of order.items) {
+          // A pre-ordered line has no stock to take off the shelf; the goods
+          // are counted when they arrive and the seller restocks.
+          if (item.preOrder) continue;
           await this.products.adjustStock(
             shopId,
             item.productId.toString(),
@@ -487,6 +502,7 @@ export class OrdersService {
       // Cancelled/returned stock goes back on the shelf — only if it left it.
       if (TERMINAL_STATUSES.includes(dto.status) && order.stockApplied) {
         for (const item of order.items) {
+          if (item.preOrder) continue; // nothing left the shelf to return
           await this.products.adjustStock(
             shopId,
             item.productId.toString(),
@@ -760,6 +776,8 @@ export class OrdersService {
       items: order.items.map((i) => ({
         name: i.name,
         variantLabel: i.variantLabel ?? '',
+        preOrder: i.preOrder ?? false,
+        preOrderExpectedAt: i.preOrderExpectedAt ?? null,
         qty: i.qty,
       })),
       subtotalPoisha: order.subtotalPoisha,
@@ -791,12 +809,16 @@ export class OrdersService {
       address: o.address ?? null,
       district: o.district ?? null,
       thana: o.thana ?? null,
+      /** Contains at least one line that cannot ship yet. */
+      hasPreOrder: o.items.some((i) => i.preOrder),
       channel: o.channel,
       courier: o.courier ?? o.courierBooking?.provider ?? null,
       items: o.items.map((i) => ({
         productId: (i.productId as Types.ObjectId).toString(),
         name: i.name,
         variantLabel: i.variantLabel ?? '',
+        preOrder: i.preOrder ?? false,
+        preOrderExpectedAt: i.preOrderExpectedAt ?? null,
         condition: i.condition,
         unitPricePoisha: i.unitPricePoisha,
         buyPricePoisha: i.buyPricePoisha ?? 0,

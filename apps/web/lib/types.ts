@@ -38,6 +38,9 @@ export interface Product {
   warrantyMonths: number;
   warrantyUnit: 'days' | 'months' | 'years';
   warrantyNotes?: string;
+  preOrderEnabled: boolean;
+  preOrderExpectedAt: string | null;
+  preOrderAdvancePoisha: number;
   /** null = follow the shop's pickup discount. */
   pickupDiscountPoisha: number | null;
   options: ProductOption[];

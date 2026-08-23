@@ -86,6 +86,24 @@ export class Product {
   pickupDiscountPoisha: number | null;
 
   /**
+   * Sell it while it is out of stock. A shop that imports on demand, or
+   * restocks in batches, otherwise turns away a buyer who was ready to pay —
+   * the "notify me" list captures interest, a pre-order captures the sale.
+   *
+   * `expectedAt` is what the buyer is promised; `advancePoisha` is what they
+   * must commit (0 = none). Off by default: overselling by accident is worse
+   * than missing the feature.
+   */
+  @Prop({ default: false })
+  preOrderEnabled: boolean;
+
+  @Prop({ type: Date, default: null })
+  preOrderExpectedAt: Date | null;
+
+  @Prop({ default: 0, min: 0, validate: Number.isInteger })
+  preOrderAdvancePoisha: number;
+
+  /**
    * Option axes, e.g. [{ name: 'RAM', values: ['4 GB', '8 GB'] }]. At most
    * two (RAM × Color is already a big grid for a phone screen). Empty for a
    * product sold as a single thing — the overwhelming majority.

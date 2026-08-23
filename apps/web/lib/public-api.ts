@@ -66,6 +66,8 @@ export interface PublicShopPage {
     warrantyMonths: number;
     warrantyUnit?: 'days' | 'months' | 'years';
     warrantyNotes?: string;
+    /** Out of stock but still orderable, against a promised date. */
+    preOrder?: { expectedAt: string | null; advancePoisha: number } | null;
     pickupDiscountPoisha: number;
     options?: Array<{ name: string; values: string[] }>;
     /** Present when the product is sold in variants; price is per variant. */

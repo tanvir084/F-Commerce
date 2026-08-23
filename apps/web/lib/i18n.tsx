@@ -114,6 +114,18 @@ const BN: Record<string, string> = {
   // ---- orders --------------------------------------------------------------
   '+ New order': '+ নতুন order',
   'Buyer name': 'ক্রেতার নাম',
+  'Take pre-orders when out of stock': 'Stock শেষ হলেও pre-order নিন',
+  'Buyers can still order it and you promise a date — for anything you import or restock on demand.':
+    'ক্রেতা তখনো order করতে পারবে, আপনি একটি তারিখ দেবেন — চাহিদা অনুযায়ী আনা বা restock করা জিনিসের জন্য।',
+  'Expected date': 'আসার সম্ভাব্য তারিখ',
+  'Shown to the buyer before they order. Leave empty if you cannot promise one yet.':
+    'Order করার আগেই ক্রেতা দেখবে। এখনো নিশ্চিত না হলে ফাঁকা রাখুন।',
+  'Advance to collect (৳)': 'অগ্রিম নেবেন (৳)',
+  'A commitment filters out buyers who change their mind. 0 = none.':
+    'অগ্রিম নিলে মন বদলানো ক্রেতা বাদ পড়ে। ০ = লাগবে না।',
+  'Contains a pre-order — do not ship until the stock arrives.':
+    'এতে pre-order আছে — মাল না আসা পর্যন্ত পাঠাবেন না।',
+  Promised: 'কথা দেওয়া',
   District: 'জেলা',
   'Thana / upazila': 'থানা / উপজেলা',
   Courier: 'Courier',

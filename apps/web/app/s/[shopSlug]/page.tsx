@@ -693,7 +693,11 @@ function badgeFor(
   showCondition: boolean,
 ) {
   if (theme.cardOptions.stockStatus && !product.inStock) {
-    return { text: S.stockOutBadge, bg: '#dc2626' };
+    // A pre-orderable product is still buyable — saying "sold out" would
+    // turn away the sale the shop is willing to take.
+    return product.preOrder
+      ? { text: S.preOrderBadge, bg: '#b45309' }
+      : { text: S.stockOutBadge, bg: '#dc2626' };
   }
   // A shop that does not sell used goods has no "new vs pre-owned" to show.
   if (!showCondition || !theme.cardOptions.conditionBadge) return null;
@@ -708,7 +712,9 @@ function warrantyLine(
   S: StorefrontStrings,
   showWarranty: boolean,
 ) {
-  if (theme.cardOptions.stockStatus && !product.inStock) return S.restocking;
+  if (theme.cardOptions.stockStatus && !product.inStock) {
+    return product.preOrder ? null : S.restocking;
+  }
   if (!showWarranty || !theme.cardOptions.warranty) return null;
   if (product.warrantyMonths <= 0) return S.noWarranty;
   return S.warrantyFor(

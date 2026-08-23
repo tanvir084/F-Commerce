@@ -40,6 +40,9 @@ interface Order {
     name: string;
     /** '' for a product without variants. */
     variantLabel: string;
+    /** Sold while out of stock — cannot ship until the goods arrive. */
+    preOrder?: boolean;
+    preOrderExpectedAt?: string | null;
     unitPricePoisha: number;
     qty: number;
   }>;
@@ -75,6 +78,7 @@ interface Order {
     bookedAt: string;
   } | null;
   createdAt: string;
+  hasPreOrder?: boolean;
   trackToken: string | null;
   /** Same transaction id claimed on another order. */
   duplicateAdvance?: boolean;
@@ -1053,10 +1057,23 @@ export default function OrdersPage() {
                   {o.items
                     .map(
                       (i) =>
-                        `${i.name}${i.variantLabel ? ` (${i.variantLabel})` : ''} ×${i.qty}`,
+                        `${i.name}${i.variantLabel ? ` (${i.variantLabel})` : ''} ×${i.qty}${
+                          i.preOrder ? ' — pre-order' : ''
+                        }`,
                     )
                     .join(' · ')}
                 </p>
+                {o.hasPreOrder && (
+                  <p className="mt-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[12px] font-semibold text-amber-800">
+                    {t('Contains a pre-order — do not ship until the stock arrives.')}
+                    {(() => {
+                      const line = o.items.find((i) => i.preOrder && i.preOrderExpectedAt);
+                      return line?.preOrderExpectedAt
+                        ? ` ${t('Promised')}: ${formatDate(line.preOrderExpectedAt)}`
+                        : '';
+                    })()}
+                  </p>
+                )}
                 {o.note && (
                   <p className="mt-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[12px] text-slate-600">
                     {o.note}

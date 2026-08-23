@@ -235,6 +235,9 @@ export class CatalogueService {
       condition: p.condition,
       pricePoisha: p.pricePoisha,
       stock: p.stock,
+      preOrderEnabled: p.preOrderEnabled ?? false,
+      preOrderExpectedAt: p.preOrderExpectedAt ?? null,
+      preOrderAdvancePoisha: p.preOrderAdvancePoisha ?? 0,
       options: (p.options ?? []).map((o) => ({ name: o.name, values: o.values })),
       variants: (p.variants ?? []).map((v) => ({
         id: v._id?.toString() ?? '',

@@ -169,6 +169,14 @@ export class PublicService {
           salePricePoisha: sale?.salePricePoisha ?? null,
           discountPercent: sale?.discountPercent ?? null,
           inStock: p.stock > 0,
+          // Out of stock but still orderable, against a promised date.
+          preOrder:
+            p.stock <= 0 && p.preOrderEnabled
+              ? {
+                  expectedAt: p.preOrderExpectedAt ?? null,
+                  advancePoisha: p.preOrderAdvancePoisha ?? 0,
+                }
+              : null,
           options: (p.options ?? []).map((o) => ({ name: o.name, values: o.values })),
           variants: (p.variants ?? []).map((v) => ({
             id: v._id?.toString() ?? '',
