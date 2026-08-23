@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { OrderDocument } from '../schemas';
 import { OrderRepository } from '../database/repositories/order.repository';
+import { ExpenseRepository } from '../database/repositories/expense.repository';
 import { UnansweredRepository } from '../database/repositories/unanswered.repository';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -115,13 +116,17 @@ function startOfDay(date: Date): number {
 export class AnalyticsService {
   constructor(
     private readonly orders: OrderRepository,
+    private readonly expenses: ExpenseRepository,
     private readonly unanswered: UnansweredRepository,
   ) {}
 
   async summary(shopId: string) {
     const now = new Date();
     const windowStart = new Date(now.getTime() - 92 * DAY);
-    const all = await this.orders.findSince(shopId, windowStart);
+    const [all, expenses] = await Promise.all([
+      this.orders.findSince(shopId, windowStart),
+      this.expenses.findSince(shopId, windowStart),
+    ]);
     const sales = all.filter(isSale);
 
     // ---- stat tiles --------------------------------------------------------
@@ -287,7 +292,37 @@ export class AnalyticsService {
       (o) => o.channel === 'courier' && (o.status === 'delivered' || o.status === 'returned'),
     );
 
+    // ---- running costs -------------------------------------------------------
+    // Gross margin minus what it costs to run the shop. Without this the
+    // report shows margin and calls it profit.
+    const monthExpenses = expenses.filter(
+      (e) => new Date(e.spentAt).getTime() >= monthStart,
+    );
+    const byCategory = new Map<string, number>();
+    for (const e of monthExpenses) {
+      byCategory.set(e.category, (byCategory.get(e.category) ?? 0) + e.amountPoisha);
+    }
+    const monthExpensePoisha = monthExpenses.reduce(
+      (sum, e) => sum + e.amountPoisha,
+      0,
+    );
+
     return {
+      expenses: {
+        monthPoisha: monthExpensePoisha,
+        byCategory: [...byCategory.entries()]
+          .map(([category, amountPoisha]) => ({ category, amountPoisha }))
+          .sort((a, b) => b.amountPoisha - a.amountPoisha),
+        /**
+         * Gross margin less running costs. Null when no buy prices exist,
+         * because subtracting real costs from an unknown margin would read
+         * as a loss the shop is not actually making.
+         */
+        netProfitPoisha:
+          monthMargin.coveredPoisha > 0
+            ? monthMargin.profitPoisha - monthExpensePoisha
+            : null,
+      },
       tiles: {
         todayPoisha: sum(todayOrders),
         todayOrders: todayOrders.length,

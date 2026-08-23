@@ -51,6 +51,7 @@ const GROUPS: Array<{
       { href: '/dashboard/discounts', label: 'Discounts', Icon: PercentIcon },
       { href: '/dashboard/coupons', label: 'Coupons', Icon: GiftIcon },
       { href: '/dashboard/cod', label: 'COD to collect', Icon: TruckIcon },
+      { href: '/dashboard/expenses', label: 'Expenses', Icon: ChartIcon },
       { href: '/dashboard/reports', label: 'Sales report', Icon: TrendIcon },
       { href: '/dashboard/reviews', label: 'Reviews', Icon: ShieldCheckIcon },
     ],

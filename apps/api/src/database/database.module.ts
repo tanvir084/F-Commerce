@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import {
+  Expense,
+  ExpenseSchema,
   Shop,
   ShopSchema,
   Product,
@@ -51,6 +53,7 @@ import { EvalRunRepository } from './repositories/eval-run.repository';
 import { StyleProfileRepository } from './repositories/style-profile.repository';
 import { DiscountRepository } from './repositories/discount.repository';
 import { OrderRepository } from './repositories/order.repository';
+import { ExpenseRepository } from './repositories/expense.repository';
 import { UnansweredRepository } from './repositories/unanswered.repository';
 import { BlockedBuyerRepository } from './repositories/blocked-buyer.repository';
 import { PaymentRepository } from './repositories/payment.repository';
@@ -74,6 +77,7 @@ const repositories = [
   StyleProfileRepository,
   DiscountRepository,
   OrderRepository,
+  ExpenseRepository,
   UnansweredRepository,
   BlockedBuyerRepository,
   PaymentRepository,
@@ -102,6 +106,7 @@ const repositories = [
       { name: StyleProfile.name, schema: StyleProfileSchema },
       { name: DiscountCampaign.name, schema: DiscountCampaignSchema },
       { name: Order.name, schema: OrderSchema },
+      { name: Expense.name, schema: ExpenseSchema },
       { name: UnansweredQuestion.name, schema: UnansweredQuestionSchema },
       { name: BlockedBuyer.name, schema: BlockedBuyerSchema },
       { name: SubscriptionPayment.name, schema: SubscriptionPaymentSchema },

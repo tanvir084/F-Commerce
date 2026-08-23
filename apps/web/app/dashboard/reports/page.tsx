@@ -45,6 +45,11 @@ interface Summary {
     marginPercent: number | null;
   }>;
   unanswered: Array<{ question: string; count: number }>;
+  expenses?: {
+    monthPoisha: number;
+    byCategory: Array<{ category: string; amountPoisha: number }>;
+    netProfitPoisha: number | null;
+  };
   delivery?: {
     windowDays: number;
     decided: number;
@@ -108,6 +113,7 @@ export default function ReportsPage() {
     mostProfitable = [],
     unanswered = [],
     delivery,
+    expenses,
   } = summary;
   const maxWeek = Math.max(1, ...weeks.map((w) => w.newPoisha + w.usedPoisha));
   const plotH = PLOT.height - PLOT.bottom;
@@ -225,6 +231,36 @@ export default function ReportsPage() {
             <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-600">
               {t('No buy prices recorded yet — add them on a product to see real profit.')}
             </p>
+          )}
+
+          {/* Running costs turn gross margin into money actually kept. */}
+          {expenses && expenses.monthPoisha > 0 && (
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold">{t('After running costs')}</span>
+                <span className="text-xs text-slate-500">
+                  −{formatTaka(expenses.monthPoisha)}{' '}
+                  {expenses.byCategory
+                    .slice(0, 3)
+                    .map((c) => `${t(c.category)} ${formatTaka(c.amountPoisha)}`)
+                    .join(' · ')}
+                </span>
+              </div>
+              <p
+                className={`font-baloo text-2xl font-bold ${
+                  (expenses.netProfitPoisha ?? 0) >= 0 ? 'text-green-700' : 'text-red-600'
+                }`}
+              >
+                {expenses.netProfitPoisha === null
+                  ? '—'
+                  : formatTaka(expenses.netProfitPoisha)}
+              </p>
+              {expenses.netProfitPoisha === null && (
+                <p className="text-[12px] text-slate-500">
+                  {t('Add buy prices to see profit after costs.')}
+                </p>
+              )}
+            </div>
           )}
         </div>
       )}

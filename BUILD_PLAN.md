@@ -388,11 +388,16 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     — with ageing, so a late or short payout is visible instead of silent
   - The amount received is entered rather than assumed from codDue, because
     couriers deduct their charge from the settlement
-  - Still to pair with it: the expense ledger (courier bills, packaging, FB
-    boosting) that turns the report into a true monthly P&L
+- [x] **F. Expense ledger** (added 2026-08-23)
+  - Courier bills, packaging, boosting, rent — the spend that decides whether
+    a good month was profitable. Buy price stays on the product
+  - Costs carry their own spend date, so a bill entered late still lands in
+    the month it belongs to
+  - The report now shows profit after running costs, broken down by category;
+    it stays null without buy prices rather than reading as a false loss
 
 Deferred with this phase (picked from the same research, buildable later):
-expense ledger (the other half of a true monthly P&L), multi-item
+multi-item
 storefront cart (checkout is single-product today), storefront search box,
 courier status auto-sync from Steadfast/Pathao APIs (would automate part B's
 outcomes), duplicate-order merge (same phone twice in an hour → one parcel),

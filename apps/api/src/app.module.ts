@@ -18,6 +18,7 @@ import { EvalsModule } from './evals/evals.module';
 import { ListingModule } from './listing/listing.module';
 import { DiscountsModule } from './discounts/discounts.module';
 import { OrdersModule } from './orders/orders.module';
+import { ExpensesModule } from './expenses/expenses.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { BillingModule } from './billing/billing.module';
 import { CustomersModule } from './customers/customers.module';
@@ -67,6 +68,7 @@ import { ComebackModule } from './comeback/comeback.module';
     DiscountsModule,
     OrdersModule,
     AnalyticsModule,
+    ExpensesModule,
     BillingModule,
     CustomersModule,
     CouponsModule,

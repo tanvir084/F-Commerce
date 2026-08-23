@@ -18,3 +18,4 @@ export * from './review.schema';
 export * from './push-subscription.schema';
 export * from './abandoned-checkout.schema';
 export * from './wishlist.schema';
+export * from './expense.schema';
