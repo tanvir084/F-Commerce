@@ -225,13 +225,6 @@ export class OrdersService {
       if (h.status === 'cancelled') s.cancelled += 1;
       byPhone.set(h.buyerPhone, s);
     }
-    // One pass to spot a transaction id claimed on more than one order.
-    const trxCount = new Map<string, number>();
-    for (const o of orders) {
-      const trx = o.verification?.advanceClaim?.trxId;
-      if (trx) trxCount.set(trx, (trxCount.get(trx) ?? 0) + 1);
-    }
-
     return orders.map((o) => {
       const all =
         byPhone.get(o.buyerPhone) ??
@@ -242,13 +235,15 @@ export class OrdersService {
         returned: all.returned - (o.status === 'returned' ? 1 : 0),
         cancelled: all.cancelled - (o.status === 'cancelled' ? 1 : 0),
       };
-      const trx = o.verification?.advanceClaim?.trxId;
       return {
         ...this.view(o),
         fraud: { ...prior, risk: riskLevel(prior) },
         blocked: blockedPhones.has(o.buyerPhone),
-        /** Same transaction id claimed on another order in this shop. */
-        duplicateAdvance: trx ? (trxCount.get(trx) ?? 0) > 1 : false,
+        /**
+         * Recorded when the claim was made, so a clash with an order outside
+         * this page or filter is still shown.
+         */
+        duplicateAdvance: o.verification?.advanceClaim?.duplicate ?? false,
       };
     });
   }
@@ -642,18 +637,10 @@ export class OrdersService {
   /** The morning checklist: advances claimed but not yet checked off. */
   async unverifiedAdvances(shopId: string) {
     const orders = await this.orders.findUnverifiedAdvances(shopId);
-    const trxCount = new Map<string, number>();
-    for (const o of orders) {
-      const trx = o.verification?.advanceClaim?.trxId;
-      if (trx) trxCount.set(trx, (trxCount.get(trx) ?? 0) + 1);
-    }
-    return orders.map((o) => {
-      const trx = o.verification?.advanceClaim?.trxId;
-      return {
-        ...this.view(o),
-        duplicateAdvance: trx ? (trxCount.get(trx) ?? 0) > 1 : false,
-      };
-    });
+    return orders.map((o) => ({
+      ...this.view(o),
+      duplicateAdvance: o.verification?.advanceClaim?.duplicate ?? false,
+    }));
   }
 
   /** Seller confirms the money actually landed in their bKash/Nagad. */

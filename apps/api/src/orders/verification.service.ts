@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { randomInt } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
-import { OrderDocument, ShopDocument } from '../schemas';
+import { OrderDocument, ShopDocument, TERMINAL_STATUSES } from '../schemas';
 import { OrderRepository } from '../database/repositories/order.repository';
 import { ShopEventsService } from '../events/shop-events.service';
 import { SMS_PROVIDER, SmsProvider } from '../customers/sms.interface';
@@ -220,6 +220,7 @@ export class VerificationService {
       trxId,
       orderId,
     );
+    const isDuplicate = clashes.length > 0;
     const updated = await this.orders.updateById(shop._id.toString(), orderId, {
       $set: {
         'verification.advanceClaim': {
@@ -227,10 +228,18 @@ export class VerificationService {
           trxId,
           claimedAt: new Date(),
           verifiedAt: null,
+          duplicate: isDuplicate,
         },
       },
     });
-    if (clashes.length > 0) {
+    // Flag the earlier claims too — the seller may only ever look at one of
+    // the two orders, and either one is enough to stop a parcel going out.
+    for (const other of clashes) {
+      await this.orders.updateById(shop._id.toString(), other._id.toString(), {
+        $set: { 'verification.advanceClaim.duplicate': true },
+      });
+    }
+    if (isDuplicate) {
       this.events.emit(shop._id.toString(), 'order.updated', {
         orderId,
         status: updated?.status ?? 'requested',
@@ -259,7 +268,16 @@ export class VerificationService {
     if (!order || !order.verification) {
       throw new NotFoundException('Order not found');
     }
-    if (normalizeBdPhone(phone) !== normalizeBdPhone(order.buyerPhone)) throw new NotFoundException('Order not found');
+    if (normalizeBdPhone(phone) !== normalizeBdPhone(order.buyerPhone)) {
+      throw new NotFoundException('Order not found');
+    }
+    // A dead order takes no more confirmations. Without this a buyer could
+    // still send an advance against a cancelled order and claim it here.
+    if (TERMINAL_STATUSES.includes(order.status)) {
+      throw new BadRequestException(
+        `This order is already ${order.status} — please call the shop`,
+      );
+    }
     return order;
   }
 

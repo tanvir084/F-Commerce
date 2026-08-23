@@ -38,6 +38,7 @@ export interface OrderVerification {
     trxId: string;
     claimedAt: Date;
     verifiedAt: Date | null;
+    duplicate: boolean;
   } | null;
 }
 
@@ -190,6 +191,12 @@ export class Order {
           claimedAt: { type: Date, required: true },
           /** Set when the seller confirms the money actually arrived. */
           verifiedAt: { type: Date, default: null },
+          /**
+           * This transaction id was already claimed on another order. Stored
+           * rather than recomputed per page: the clash may be with an order
+           * outside the current filter or beyond the fetched window.
+           */
+          duplicate: { type: Boolean, default: false },
         }),
         default: null,
         _id: false,

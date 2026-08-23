@@ -205,6 +205,48 @@ describe('chat, payment & tracking (e2e)', () => {
       expect(before.body.length - after.body.length).toBe(1);
     });
 
+    it('flags a clash even when the other order is outside the current filter', async () => {
+      // The flag is recorded on the claim, not recomputed per page — so a
+      // clash with an order in another status still shows.
+      const older = await order('01912121212');
+      await claim(older, '01912121212', 'CROSS-FILTER-1').expect(201);
+      // Move it out of "requested" so a status-filtered list cannot see it.
+      await request(app.getHttpServer())
+        .patch(`/orders/${older}`)
+        .set(auth())
+        .send({ status: 'pending' })
+        .expect(200);
+
+      const newer = await order('01913131313');
+      await claim(newer, '01913131313', 'CROSS-FILTER-1').expect(201);
+
+      const requested = await request(app.getHttpServer())
+        .get('/orders?status=requested')
+        .set(auth())
+        .expect(200);
+      const row = requested.body.find((o: { id: string }) => o.id === newer);
+      expect(row.duplicateAdvance).toBe(true);
+
+      // And the earlier order is flagged too, though it was claimed first.
+      const pending = await request(app.getHttpServer())
+        .get('/orders?status=pending')
+        .set(auth())
+        .expect(200);
+      const first = pending.body.find((o: { id: string }) => o.id === older);
+      expect(first.duplicateAdvance).toBe(true);
+    });
+
+    it('refuses a claim on an order that is already cancelled', async () => {
+      const dead = await order('01914141414');
+      await request(app.getHttpServer())
+        .patch(`/orders/${dead}`)
+        .set(auth())
+        .send({ status: 'cancelled' })
+        .expect(200);
+
+      await claim(dead, '01914141414', 'TOO-LATE-1').expect(400);
+    });
+
     it('404s verifying an order with no claim', async () => {
       const plain = await order('01977777777');
       await request(app.getHttpServer())

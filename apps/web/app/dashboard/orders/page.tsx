@@ -20,7 +20,7 @@ import {
 } from '@/components/icons';
 import type { Product } from '@/lib/types';
 import { BD_DIVISIONS } from '@/lib/bd-geo';
-import { orderSummary, whatsappLink } from '@/lib/chat-links';
+import { orderSummary, whatsappLink, whatsappNumber } from '@/lib/chat-links';
 
 type OrderStatus = 'requested' | 'pending' | 'shipped' | 'delivered' | 'returned' | 'cancelled';
 type OrderSource = 'dashboard' | 'storefront';
@@ -61,6 +61,7 @@ interface Order {
       trxId: string;
       claimedAt: string;
       verifiedAt: string | null;
+      duplicate: boolean;
     } | null;
     verified: boolean;
   } | null;
@@ -493,6 +494,35 @@ export default function OrdersPage() {
     } finally {
       setBooking(false);
     }
+  }
+
+  /**
+   * Opens WhatsApp with the order summary. Built on click, not during
+   * render: window.location.origin does not exist on the server, so a href
+   * computed in the markup would differ between the server and the client
+   * and trip a hydration mismatch.
+   */
+  function sendSummary(order: Order) {
+    const link = whatsappLink(
+      order.buyerPhone,
+      orderSummary({
+        shopName,
+        buyerName: order.buyerName,
+        items: order.items,
+        codDueTaka: formatTaka(order.codDuePoisha),
+        channel: order.channel,
+        trackingUrl: order.trackToken
+          ? `${window.location.origin}/t/${order.trackToken}`
+          : null,
+        courier: order.courierBooking
+          ? {
+              provider: order.courierBooking.provider,
+              trackingCode: order.courierBooking.trackingCode,
+            }
+          : null,
+      }),
+    );
+    if (link) window.open(link, '_blank', 'noopener,noreferrer');
   }
 
   async function verifyAdvance(order: Order) {
@@ -1150,40 +1180,16 @@ export default function OrdersPage() {
                 >
                   {o.blocked ? t('Unblock') : t('Block')}
                 </button>
-                {/* The message the seller used to retype for every order. */}
-                {(() => {
-                  const trackUrl = o.trackToken
-                    ? `${typeof window === 'undefined' ? '' : window.location.origin}/t/${o.trackToken}`
-                    : null;
-                  const link = whatsappLink(
-                    o.buyerPhone,
-                    orderSummary({
-                      shopName,
-                      buyerName: o.buyerName,
-                      items: o.items,
-                      codDueTaka: formatTaka(o.codDuePoisha),
-                      channel: o.channel,
-                      trackingUrl: trackUrl,
-                      courier: o.courierBooking
-                        ? {
-                            provider: o.courierBooking.provider,
-                            trackingCode: o.courierBooking.trackingCode,
-                          }
-                        : null,
-                    }),
-                  );
-                  if (!link) return null;
-                  return (
-                    <a
-                      href={link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg bg-[#25D366] px-3 py-1 text-xs font-semibold text-white"
-                    >
-                      {t('Send summary')}
-                    </a>
-                  );
-                })()}
+                {/* The message the seller used to retype for every order.
+                    Only offered when the buyer's number can take it. */}
+                {whatsappNumber(o.buyerPhone) && (
+                  <button
+                    onClick={() => sendSummary(o)}
+                    className="rounded-lg bg-[#25D366] px-3 py-1 text-xs font-semibold text-white"
+                  >
+                    {t('Send summary')}
+                  </button>
+                )}
                 {o.trackToken && (
                   <button
                     onClick={() =>
