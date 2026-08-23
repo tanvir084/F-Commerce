@@ -72,6 +72,14 @@ export function buildListingPrompt(
     product.pickupDiscountPoisha
       ? `Pickup discount: ${formatTakaBn(product.pickupDiscountPoisha)}`
       : null,
+    ...((product.variants ?? []).length > 0
+      ? [
+          'Variants (প্রতিটির নিজস্ব দাম — post-এ সবগুলো দেখাবে):',
+          ...(product.variants ?? []).map(
+            (v) => `  - ${v.values.filter(Boolean).join(' / ')}: ${formatTakaBn(v.pricePoisha)}`,
+          ),
+        ]
+      : []),
     'Specs:',
     ...(product.specs ?? []).map((s) => `  - ${s.label}: ${s.value}`),
   ].filter(Boolean);

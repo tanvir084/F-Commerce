@@ -23,6 +23,7 @@ import { computeSale } from '../discounts/pricing.util';
 import { sniffImageType } from '../common/image-sniff.util';
 import { pickupDiscountFor } from '../discounts/pickup.util';
 import { areaForDistrict, fullAddress } from '../common/bd-geo';
+import { resolveUnit } from '../catalogue/variants.util';
 import {
   EXTERNAL_FRAUD_PROVIDER,
   ExternalFraudProvider,
@@ -130,13 +131,20 @@ export class OrdersService {
       if (!product) {
         throw new NotFoundException(`Product not found: ${line.productId}`);
       }
-      const sale = computeSale(product, campaigns);
+      // A variant's own price is what the discount applies to.
+      const unit = resolveUnit(product, line.variantId);
+      const sale = computeSale(
+        { _id: product._id, category: product.category, pricePoisha: unit.pricePoisha },
+        campaigns,
+      );
       items.push({
         productId: product._id,
         name: product.name,
+        variantId: unit.variantId,
+        variantLabel: unit.label,
         condition: product.condition,
-        unitPricePoisha: sale?.salePricePoisha ?? product.pricePoisha,
-        buyPricePoisha: product.buyPricePoisha ?? 0,
+        unitPricePoisha: sale?.salePricePoisha ?? unit.pricePoisha,
+        buyPricePoisha: unit.buyPricePoisha,
         qty: line.qty,
       });
       // A buyer collecting from the shop gets the same discount whether they
@@ -183,11 +191,12 @@ export class OrdersService {
     // Sold units leave the shelf: decrement stock (floor 0) and re-embed so
     // the assistant/storefront see the new availability.
     for (const item of items) {
-      const product = await this.products.findById(shopId, item.productId);
-      if (!product) continue;
-      await this.products.updateById(shopId, item.productId, {
-        stock: Math.max(0, product.stock - item.qty),
-      });
+      await this.products.adjustStock(
+        shopId,
+        item.productId.toString(),
+        item.variantId?.toString() ?? null,
+        -item.qty,
+      );
       this.reembed.entityChanged(shopId, item.productId.toString());
     }
 
@@ -345,6 +354,7 @@ export class OrdersService {
       qty: number;
       buyerName: string;
       buyerPhone: string;
+      variantId?: string;
       channel: 'courier' | 'pickup';
       area?: 'inside' | 'outside';
       address?: string;
@@ -359,14 +369,20 @@ export class OrdersService {
   ) {
     const product = await this.products.findById(shopId, dto.productId);
     if (!product) throw new NotFoundException('Product not found');
-    if (product.stock <= 0) throw new BadRequestException('Stock out');
-    if (dto.qty > product.stock) {
+    // Stock is checked against the chosen variant, not the product total —
+    // 8 GB being sold out must block even when 4 GB is on the shelf.
+    const unit = resolveUnit(product, dto.variantId);
+    if (unit.stock <= 0) throw new BadRequestException('Stock out');
+    if (dto.qty > unit.stock) {
       throw new BadRequestException('Not enough stock');
     }
 
     const campaigns = await this.discounts.findActive(shopId);
-    const sale = computeSale(product, campaigns);
-    const unitPricePoisha = sale?.salePricePoisha ?? product.pricePoisha;
+    const sale = computeSale(
+      { _id: product._id, category: product.category, pricePoisha: unit.pricePoisha },
+      campaigns,
+    );
+    const unitPricePoisha = sale?.salePricePoisha ?? unit.pricePoisha;
 
     const shop = await this.shops.findById(shopId);
     const pickupDiscount = pickupDiscountFor(
@@ -401,9 +417,11 @@ export class OrdersService {
         {
           productId: product._id,
           name: product.name,
+          variantId: unit.variantId,
+          variantLabel: unit.label,
           condition: product.condition,
           unitPricePoisha,
-          buyPricePoisha: product.buyPricePoisha ?? 0,
+          buyPricePoisha: unit.buyPricePoisha,
           qty: dto.qty,
         },
       ],
@@ -454,11 +472,12 @@ export class OrdersService {
       // Confirming a request takes the items off the shelf.
       if (order.status === 'requested' && dto.status === 'pending') {
         for (const item of order.items) {
-          const product = await this.products.findById(shopId, item.productId);
-          if (!product) continue;
-          await this.products.updateById(shopId, item.productId.toString(), {
-            stock: Math.max(0, product.stock - item.qty),
-          });
+          await this.products.adjustStock(
+            shopId,
+            item.productId.toString(),
+            item.variantId?.toString() ?? null,
+            -item.qty,
+          );
           this.reembed.entityChanged(shopId, item.productId.toString());
         }
         await this.orders.updateById(shopId, orderId, {
@@ -468,11 +487,12 @@ export class OrdersService {
       // Cancelled/returned stock goes back on the shelf — only if it left it.
       if (TERMINAL_STATUSES.includes(dto.status) && order.stockApplied) {
         for (const item of order.items) {
-          const product = await this.products.findById(shopId, item.productId);
-          if (!product) continue;
-          await this.products.updateById(shopId, item.productId.toString(), {
-            stock: product.stock + item.qty,
-          });
+          await this.products.adjustStock(
+            shopId,
+            item.productId.toString(),
+            item.variantId?.toString() ?? null,
+            item.qty,
+          );
           this.reembed.entityChanged(shopId, item.productId.toString());
         }
       }
@@ -622,6 +642,7 @@ export class OrdersService {
       items: o.items.map((i) => ({
         productId: (i.productId as Types.ObjectId).toString(),
         name: i.name,
+        variantLabel: i.variantLabel ?? '',
         condition: i.condition,
         unitPricePoisha: i.unitPricePoisha,
         buyPricePoisha: i.buyPricePoisha ?? 0,

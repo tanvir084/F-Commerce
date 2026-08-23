@@ -158,7 +158,9 @@ export default async function ProductPage({ params }: Props) {
               </p>
             ) : (
               <p className="font-baloo text-[26px] font-bold" style={{ color: palette.priceColor }}>
-                {takaIn(lang, product.pricePoisha)}
+                {(product.variants?.length ?? 0) > 0
+                  ? S.fromPrice(takaIn(lang, product.pricePoisha))
+                  : takaIn(lang, product.pricePoisha)}
               </p>
             )}
             {features.warranty && (
@@ -197,6 +199,8 @@ export default async function ProductPage({ params }: Props) {
             shopSlug={shop.slug}
             productId={product.id}
             unitPricePoisha={product.salePricePoisha ?? product.pricePoisha}
+            options={product.options}
+            variants={product.variants}
             pickupDiscountPoisha={product.pickupDiscountPoisha}
             courierFees={shop.courierFees}
             pickupPoint={shop.pickupPoint}

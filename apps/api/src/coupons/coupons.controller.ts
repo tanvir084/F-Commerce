@@ -140,10 +140,17 @@ export class CouponsController {
     @Body() dto: CreateCouponDto,
   ) {
     checkRules(dto);
+    const code = dto.code.trim().toUpperCase();
+    // Checked explicitly rather than leaning on the unique index alone: on a
+    // fresh database that index is still building, and a duplicate created in
+    // that window would be accepted. The 11000 catch stays as the backstop.
+    if (await this.coupons.findByCode(user.shopId, code)) {
+      throw new BadRequestException('You already have a coupon with this code');
+    }
     try {
       const coupon = await this.coupons.create(user.shopId, {
         ...dto,
-        code: dto.code.trim().toUpperCase(),
+        code,
         categories: (dto.categories ?? []).map((c) => c.toLowerCase().trim()),
         productIds: dto.productIds ?? [],
         minOrderPoisha: dto.minOrderPoisha ?? 0,

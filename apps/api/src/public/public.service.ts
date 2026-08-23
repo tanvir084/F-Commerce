@@ -20,6 +20,7 @@ import { normalizeTheme } from '../shop/theme.util';
 import { resolveFeatures, resolveTrustBadges } from '../shop/features.util';
 import { computeSale } from '../discounts/pricing.util';
 import { resolvePickupDiscount } from '../discounts/pickup.util';
+import { variantLabel } from '../catalogue/variants.util';
 import { CouponsService } from '../coupons/coupons.service';
 import { StockAlertRepository } from '../database/repositories/stock-alert.repository';
 import { ReviewRepository } from '../database/repositories/review.repository';
@@ -168,6 +169,15 @@ export class PublicService {
           salePricePoisha: sale?.salePricePoisha ?? null,
           discountPercent: sale?.discountPercent ?? null,
           inStock: p.stock > 0,
+          options: (p.options ?? []).map((o) => ({ name: o.name, values: o.values })),
+          variants: (p.variants ?? []).map((v) => ({
+            id: v._id?.toString() ?? '',
+            values: v.values,
+            label: variantLabel(v),
+            pricePoisha: v.pricePoisha,
+            // Exact per-variant stock stays private, like the product's does.
+            inStock: v.stock > 0,
+          })),
           warrantyMonths: p.warrantyMonths,
           warrantyUnit: p.warrantyUnit ?? 'months',
           warrantyNotes: p.warrantyNotes,
@@ -223,6 +233,7 @@ export class PublicService {
       order = await this.orders.createRequest(shopId, {
         shield,
         productId: dto.productId,
+        variantId: dto.variantId,
         qty: dto.qty,
         buyerName: dto.buyerName,
         buyerPhone: dto.buyerPhone,

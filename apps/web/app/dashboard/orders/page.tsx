@@ -34,7 +34,14 @@ interface Order {
   channel: 'courier' | 'pickup';
   /** Carrier for this parcel — API booking or the seller's own hand-over. */
   courier: string | null;
-  items: Array<{ productId: string; name: string; unitPricePoisha: number; qty: number }>;
+  items: Array<{
+    productId: string;
+    name: string;
+    /** '' for a product without variants. */
+    variantLabel: string;
+    unitPricePoisha: number;
+    qty: number;
+  }>;
   subtotalPoisha: number;
   courierPoisha: number;
   advancePoisha: number;
@@ -150,6 +157,8 @@ const label = 'mb-1 block text-xs font-medium text-slate-600';
 
 interface FormLine {
   productId: string;
+  /** '' when the picked product has no variants. */
+  variantId: string;
   qty: string;
 }
 
@@ -175,7 +184,7 @@ export default function OrdersPage() {
   const [thana, setThana] = useState('');
   const [courierName, setCourierName] = useState('');
   const [channel, setChannel] = useState<'courier' | 'pickup'>('courier');
-  const [lines, setLines] = useState<FormLine[]>([{ productId: '', qty: '1' }]);
+  const [lines, setLines] = useState<FormLine[]>([{ productId: '', variantId: '', qty: '1' }]);
   const [courierTk, setCourierTk] = useState('');
   const [advanceTk, setAdvanceTk] = useState('');
   // Sale date + seller note: a Facebook order is often entered the next day.
@@ -249,10 +258,17 @@ export default function OrdersPage() {
       }
     });
 
-  const grossSubtotal = lines.reduce((sum, line) => {
+  /** What one unit of this line costs — the variant's price when chosen. */
+  const linePrice = (line: FormLine): number => {
     const p = products.find((x) => x.id === line.productId);
-    return sum + (p ? p.pricePoisha * toInt(line.qty, 0) : 0);
-  }, 0);
+    if (!p) return 0;
+    const v = p.variants?.find((x) => x.id === line.variantId);
+    return v?.pricePoisha ?? p.pricePoisha;
+  };
+  const grossSubtotal = lines.reduce(
+    (sum, line) => sum + linePrice(line) * toInt(line.qty, 0),
+    0,
+  );
   // Mirrors the server: a pickup order gets the product's own discount, or
   // the shop-wide one when the product doesn't set its own.
   const pickupOff =
@@ -287,7 +303,11 @@ export default function OrdersPage() {
           channel,
           items: lines
             .filter((l) => l.productId)
-            .map((l) => ({ productId: l.productId, qty: toInt(l.qty, 1) || 1 })),
+            .map((l) => ({
+              productId: l.productId,
+              ...(l.variantId ? { variantId: l.variantId } : {}),
+              qty: toInt(l.qty, 1) || 1,
+            })),
           courierPoisha: takaInputToPoisha(courierTk || '0'),
           advancePoisha: takaInputToPoisha(advanceTk || '0'),
           // Only sent when actually backdating. Today's date must NOT be sent
@@ -306,7 +326,7 @@ export default function OrdersPage() {
       setDistrict('');
       setThana('');
       setCourierName('');
-      setLines([{ productId: '', qty: '1' }]);
+      setLines([{ productId: '', variantId: '', qty: '1' }]);
       setCourierTk('');
       setAdvanceTk('');
       setPlacedAt(today());
@@ -344,8 +364,8 @@ export default function OrdersPage() {
       const matched = draft.items.filter((i) => i.productId);
       setLines(
         matched.length > 0
-          ? matched.map((i) => ({ productId: i.productId!, qty: String(i.qty) }))
-          : [{ productId: '', qty: '1' }],
+          ? matched.map((i) => ({ productId: i.productId!, variantId: '', qty: String(i.qty) }))
+          : [{ productId: '', variantId: '', qty: '1' }],
       );
       setUnmatched(draft.items.filter((i) => !i.productId).map((i) => i.name));
       setShowShot(false);
@@ -668,17 +688,50 @@ export default function OrdersPage() {
                     required
                     value={line.productId}
                     onChange={(e) =>
-                      setLines((ls) => ls.map((l, j) => (j === i ? { ...l, productId: e.target.value } : l)))
+                      setLines((ls) =>
+                        ls.map((l, j) =>
+                          j === i ? { ...l, productId: e.target.value, variantId: '' } : l,
+                        ),
+                      )
                     }
                     className={field}
                   >
                     <option value="">{t('Pick a product…')}</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} — {formatTaka(p.pricePoisha)} (stock {p.stock})
+                        {p.name} —{' '}
+                        {p.variants?.length ? `${t('from')} ` : ''}
+                        {formatTaka(p.pricePoisha)} (stock {p.stock})
                       </option>
                     ))}
                   </select>
+                  {/* Only shown for a product actually sold in variants. */}
+                  {(() => {
+                    const picked = products.find((x) => x.id === line.productId);
+                    if (!picked?.variants?.length) return null;
+                    return (
+                      <select
+                        required
+                        value={line.variantId}
+                        onChange={(e) =>
+                          setLines((ls) =>
+                            ls.map((l, j) =>
+                              j === i ? { ...l, variantId: e.target.value } : l,
+                            ),
+                          )
+                        }
+                        className={`${field} w-44 flex-none`}
+                      >
+                        <option value="">{t('Choose…')}</option>
+                        {picked.variants.map((v) => (
+                          <option key={v.id} value={v.id} disabled={v.stock <= 0}>
+                            {v.label} — {formatTaka(v.pricePoisha)}
+                            {v.stock <= 0 ? ` (${t('sold out')})` : ` (${v.stock})`}
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  })()}
                   <input
                     type="number"
                     min="1"
@@ -703,7 +756,7 @@ export default function OrdersPage() {
             </div>
             <button
               type="button"
-              onClick={() => setLines((ls) => [...ls, { productId: '', qty: '1' }])}
+              onClick={() => setLines((ls) => [...ls, { productId: '', variantId: '', qty: '1' }])}
               className="mt-2 text-sm font-medium text-blue-600 hover:underline"
             >
               {t('+ Add item')}
@@ -919,7 +972,12 @@ export default function OrdersPage() {
                   </p>
                 )}
                 <p className="mt-1 text-[13px] text-slate-600">
-                  {o.items.map((i) => `${i.name} ×${i.qty}`).join(' · ')}
+                  {o.items
+                    .map(
+                      (i) =>
+                        `${i.name}${i.variantLabel ? ` (${i.variantLabel})` : ''} ×${i.qty}`,
+                    )
+                    .join(' · ')}
                 </p>
                 {o.note && (
                   <p className="mt-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[12px] text-slate-600">

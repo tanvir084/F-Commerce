@@ -82,13 +82,21 @@ export class BillingController {
     if (dto.plan === 'free') {
       throw new BadRequestException('The Free plan needs no payment');
     }
+    const trxId = dto.trxId.trim();
+    // Checked explicitly rather than leaning on the unique index alone: the
+    // index is built asynchronously on a fresh database, and a duplicate
+    // submitted in that window would otherwise be accepted. The 11000 catch
+    // below stays as the backstop for two truly simultaneous submissions.
+    if (await this.payments.findByTrxId(trxId)) {
+      throw new BadRequestException('This transaction id was already submitted');
+    }
     try {
       const payment = await this.payments.create(user.shopId, {
         plan: dto.plan,
         months: dto.months,
         amountPoisha: PLAN_PRICES[dto.plan] * dto.months,
         method: dto.method,
-        trxId: dto.trxId.trim(),
+        trxId,
         senderPhone: dto.senderPhone?.trim(),
       } as never);
       return this.view(payment);

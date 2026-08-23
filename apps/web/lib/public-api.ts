@@ -65,6 +65,15 @@ export interface PublicShopPage {
     warrantyUnit?: 'days' | 'months' | 'years';
     warrantyNotes?: string;
     pickupDiscountPoisha: number;
+    options?: Array<{ name: string; values: string[] }>;
+    /** Present when the product is sold in variants; price is per variant. */
+    variants?: Array<{
+      id: string;
+      values: string[];
+      label: string;
+      pricePoisha: number;
+      inStock: boolean;
+    }>;
     specs: Array<{ label: string; value: string }>;
     images: string[];
     rating?: { average: number; count: number } | null;

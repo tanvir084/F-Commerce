@@ -3,7 +3,13 @@
 import { useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha, toInt } from '@/lib/format';
-import type { Product, ProductCondition, Spec } from '@/lib/types';
+import type { Product, ProductCondition, ProductOption, Spec } from '@/lib/types';
+import {
+  draftsFromVariants,
+  VariantDraft,
+  VariantEditor,
+  variantsFromDrafts,
+} from '@/components/VariantEditor';
 import { useShopConfig } from '@/lib/shop-features';
 import { useT } from '@/lib/i18n';
 
@@ -19,6 +25,13 @@ export interface ProductFormValues {
   warrantyNotes?: string;
   /** null = follow the shop's pickup discount. */
   pickupDiscountPoisha: number | null;
+  options: ProductOption[];
+  variants: Array<{
+    values: string[];
+    pricePoisha: number;
+    stock: number;
+    buyPricePoisha: number;
+  }>;
   specs: Spec[];
 }
 
@@ -63,9 +76,18 @@ export function ProductForm({
       ? ''
       : poishaToTakaInput(initial.pickupDiscountPoisha),
   );
+  const [options, setOptions] = useState<ProductOption[]>(initial?.options ?? []);
+  const [variants, setVariants] = useState<VariantDraft[]>(() =>
+    draftsFromVariants(initial?.variants ?? []),
+  );
   const [specs, setSpecs] = useState<Spec[]>(initial?.specs ?? []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // With a variant grid the product's own price/stock/buy price are derived,
+  // so the single-value fields for them are hidden rather than ignored.
+  const usingVariants =
+    options.length > 0 && options.every((o) => o.name && o.values.length > 0);
 
   function setSpec(index: number, key: keyof Spec, value: string) {
     setSpecs((all) =>
@@ -82,9 +104,11 @@ export function ProductForm({
         name: name.trim(),
         category: category.trim(),
         condition,
-        pricePoisha: takaInputToPoisha(priceTaka),
+        pricePoisha: takaInputToPoisha(priceTaka || '0'),
         buyPricePoisha: takaInputToPoisha(buyPriceTaka || '0'),
         stock: toInt(stock, 0),
+        options,
+        variants: variantsFromDrafts(variants),
         warrantyMonths: toInt(warrantyMonths, 0),
       warrantyUnit,
         warrantyNotes: warrantyNotes.trim() || undefined,
@@ -144,6 +168,7 @@ export function ProductForm({
           </label>
         )}
 
+        {!usingVariants && (
         <label className="block">
           <span className={label}>{t('Selling price (৳)')}</span>
           <input
@@ -156,7 +181,9 @@ export function ProductForm({
             className={field}
           />
         </label>
+        )}
 
+        {!usingVariants && (
         <label className="block">
           <span className={label}>{t('Buy price (৳)')}</span>
           <input
@@ -172,19 +199,22 @@ export function ProductForm({
             {t('Never shown to buyers — it is what turns the report into profit, not just sales.')}
           </span>
         </label>
+        )}
 
-        <label className="block">
-          <span className={label}>{t('Stock')}</span>
-          <input
-            required
-            type="number"
-            min="0"
-            step="1"
-            value={stock}
-            onChange={(e) => setStock(e.target.value)}
-            className={field}
-          />
-        </label>
+        {!usingVariants && (
+          <label className="block">
+            <span className={label}>{t('Stock')}</span>
+            <input
+              required
+              type="number"
+              min="0"
+              step="1"
+              value={stock}
+              onChange={(e) => setStock(e.target.value)}
+              className={field}
+            />
+          </label>
+        )}
 
         {features.warranty && (
           <div className="block">
@@ -248,6 +278,15 @@ export function ProductForm({
           </label>
         )}
       </div>
+
+      <VariantEditor
+        options={options}
+        variants={variants}
+        onChange={(next) => {
+          setOptions(next.options);
+          setVariants(next.variants);
+        }}
+      />
 
       <div>
         <div className="mb-2 flex items-center justify-between">

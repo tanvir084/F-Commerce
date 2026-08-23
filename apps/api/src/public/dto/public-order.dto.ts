@@ -20,6 +20,11 @@ export class PublicOrderDto {
   @IsMongoId()
   productId: string;
 
+  /** Required when the product has variants. */
+  @IsOptional()
+  @IsMongoId()
+  variantId?: string;
+
   @IsInt()
   @Min(1)
   @Max(20)

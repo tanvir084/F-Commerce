@@ -82,6 +82,10 @@ export class Order {
       raw({
         productId: { type: SchemaTypes.ObjectId, ref: 'Product', required: true },
         name: { type: String, required: true },
+        // Which variant was bought, and how it read at the time. The label is
+        // a snapshot: renaming "8 GB" later must not rewrite past orders.
+        variantId: { type: SchemaTypes.ObjectId, default: null },
+        variantLabel: { type: String, default: '' },
         condition: { type: String, required: true },
         unitPricePoisha: {
           type: Number,
@@ -100,6 +104,8 @@ export class Order {
   items: Array<{
     productId: Types.ObjectId;
     name: string;
+    variantId: Types.ObjectId | null;
+    variantLabel: string;
     condition: string;
     unitPricePoisha: number;
     buyPricePoisha: number;

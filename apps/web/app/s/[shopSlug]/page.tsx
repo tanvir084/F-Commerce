@@ -613,6 +613,17 @@ function ProductList({
   );
 }
 
+/** A variant product's price is a floor, not a fixed number. */
+function priceText(
+  product: PublicProduct,
+  lang: Lang,
+  S: StorefrontStrings,
+  poisha: number,
+): string {
+  const amount = takaIn(lang, poisha);
+  return (product.variants?.length ?? 0) > 0 ? S.fromPrice(amount) : amount;
+}
+
 function badgeFor(
   product: PublicProduct,
   theme: ShopTheme,
@@ -654,12 +665,14 @@ function specsPreview(product: PublicProduct) {
 function Price({
   product,
   theme,
+  S,
   priceColor,
   dim,
   size,
 }: {
   product: PublicProduct;
   theme: ShopTheme;
+  S: StorefrontStrings;
   priceColor: string;
   dim: boolean;
   size: 'grid' | 'list';
@@ -679,7 +692,7 @@ function Price({
   }
   return (
     <span className={`font-baloo ${main} font-bold`} style={{ color: dim ? '#64748b' : priceColor }}>
-      {takaIn(theme.lang, product.pricePoisha)}
+      {priceText(product, theme.lang, S, product.pricePoisha)}
     </span>
   );
 }
@@ -733,7 +746,7 @@ function GridCard({
         {theme.cardOptions.specsPreview && product.specs.length > 0 && (
           <p className="text-[11px] text-slate-500">{specsPreview(product)}</p>
         )}
-        <Price product={product} theme={theme} priceColor={priceColor} dim={dim} size="grid" />
+        <Price product={product} theme={theme} S={S} priceColor={priceColor} dim={dim} size="grid" />
         {warranty && (
           <p className="mt-auto flex items-center gap-1 pt-1 text-[11px] text-slate-500">
             <ShieldIcon size={11} stroke={dim ? '#94a3b8' : '#16a34a'} strokeWidth={2.4} />
@@ -786,7 +799,7 @@ function ListCard({
         <h3 className="font-grotesk text-sm font-semibold leading-[18px]">{product.name}</h3>
         {sub && <p className="text-[11px] text-slate-500">{sub}</p>}
         <div className="mt-auto flex items-center justify-between">
-          <Price product={product} theme={theme} priceColor={priceColor} dim={dim} size="list" />
+          <Price product={product} theme={theme} S={S} priceColor={priceColor} dim={dim} size="list" />
           {badge && (
             <span
               className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"

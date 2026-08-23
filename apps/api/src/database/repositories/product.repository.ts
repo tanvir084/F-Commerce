@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Product, ProductCondition, ProductDocument } from '../../schemas';
+import {
+  Product,
+  ProductCondition,
+  ProductDocument,
+  ProductOption,
+  ProductVariant,
+} from '../../schemas';
 import { ShopId } from './shop.repository';
 
 export interface CreateProductInput {
@@ -15,6 +21,12 @@ export interface CreateProductInput {
   /** null = follow the shop's pickup discount. */
   pickupDiscountPoisha?: number | null;
   specs?: Array<{ label: string; value: string }>;
+  options?: ProductOption[];
+  /** stock/buyPrice are optional here; the schema defaults them to 0. */
+  variants?: Array<
+    Pick<ProductVariant, 'values' | 'pricePoisha'> &
+      Partial<Pick<ProductVariant, 'stock' | 'buyPricePoisha'>>
+  >;
 }
 
 export interface ProductFilter {
@@ -57,6 +69,43 @@ export class ProductRepository {
       })
       .sort({ createdAt: -1 })
       .exec();
+  }
+
+  /**
+   * Move stock for one sellable unit. With a variantId the variant row moves
+   * and the product's derived stock is recomputed from all rows; without one
+   * the product's own stock moves. Either way stock never goes below zero.
+   *
+   * Done as a read-modify-write because the derived aggregate has to stay
+   * consistent with the rows — single API instance, so no contention today.
+   */
+  async adjustStock(
+    shopId: ShopId,
+    productId: ShopId,
+    variantId: string | null,
+    delta: number,
+  ): Promise<ProductDocument | null> {
+    const product = await this.findById(shopId, productId);
+    if (!product) return null;
+
+    if (!variantId || product.variants.length === 0) {
+      return this.updateById(shopId, productId, {
+        stock: Math.max(0, product.stock + delta),
+      });
+    }
+
+    // toObject() first: spreading a Mongoose sub-document copies its internals
+    // instead of its fields, and the write silently does nothing.
+    const current = product.toObject().variants as ProductVariant[];
+    const variants = current.map((v) =>
+      v._id?.toString() === variantId
+        ? { ...v, stock: Math.max(0, v.stock + delta) }
+        : v,
+    );
+    return this.updateById(shopId, productId, {
+      variants,
+      stock: variants.reduce((sum, v) => sum + v.stock, 0),
+    } as never);
   }
 
   updateById(

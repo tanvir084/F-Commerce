@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
   ValidateIf,
   ValidateNested,
@@ -27,6 +28,42 @@ export class SpecDto {
   @IsString()
   @IsNotEmpty()
   value: string;
+}
+
+class ProductOptionDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(30)
+  name: string;
+
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  values: string[];
+}
+
+class ProductVariantDto {
+  /** Positionally matches the options array. */
+  @IsArray()
+  @ArrayMaxSize(2)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  values: string[];
+
+  @IsInt()
+  @Min(0)
+  pricePoisha: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  stock?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  buyPricePoisha?: number;
 }
 
 export class CreateProductDto {
@@ -69,6 +106,22 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   warrantyNotes?: string;
+
+  /** Option axes, e.g. RAM → 4 GB / 8 GB. At most two. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(2)
+  @ValidateNested({ each: true })
+  @Type(() => ProductOptionDto)
+  options?: ProductOptionDto[];
+
+  /** One row per sellable combination; [] removes variants. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => ProductVariantDto)
+  variants?: ProductVariantDto[];
 
   /** null clears the override so the product follows the shop default. */
   @IsOptional()

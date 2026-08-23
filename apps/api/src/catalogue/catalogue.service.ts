@@ -20,6 +20,11 @@ import { PlanService } from '../billing/plan.service';
 import { ComebackService } from '../comeback/comeback.service';
 import { ReembedService } from '../engine/reembed.service';
 import { CreateProductDto } from './dto/create-product.dto';
+import {
+  aggregateFromVariants,
+  normaliseVariants,
+  variantLabel,
+} from './variants.util';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { CreateUsedUnitDto } from './dto/create-used-unit.dto';
 import { UpdateUsedUnitDto } from './dto/update-used-unit.dto';
@@ -46,7 +51,7 @@ export class CatalogueService {
     const existing = await this.products.findAll(shopId, {});
     await this.plans.assertCanAddProduct(shopId, existing.length);
 
-    const product = await this.products.create(shopId, dto);
+    const product = await this.products.create(shopId, withVariantAggregates(dto));
     this.reembed.entityChanged(shopId, product._id.toString());
     return this.productView(product);
   }
@@ -71,7 +76,11 @@ export class CatalogueService {
     // Read the old price first so a genuine drop can be told apart from a
     // rise or an unrelated edit.
     const before = await this.products.findById(shopId, productId);
-    const product = await this.products.updateById(shopId, productId, dto);
+    const product = await this.products.updateById(
+      shopId,
+      productId,
+      withVariantAggregates(dto, before ?? undefined),
+    );
     if (!product) throw new NotFoundException('Product not found');
     this.reembed.entityChanged(shopId, productId);
 
@@ -226,6 +235,15 @@ export class CatalogueService {
       condition: p.condition,
       pricePoisha: p.pricePoisha,
       stock: p.stock,
+      options: (p.options ?? []).map((o) => ({ name: o.name, values: o.values })),
+      variants: (p.variants ?? []).map((v) => ({
+        id: v._id?.toString() ?? '',
+        values: v.values,
+        label: variantLabel(v),
+        pricePoisha: v.pricePoisha,
+        stock: v.stock,
+        buyPricePoisha: v.buyPricePoisha ?? 0,
+      })),
       buyPricePoisha: p.buyPricePoisha ?? 0,
       warrantyMonths: p.warrantyMonths,
       warrantyUnit: p.warrantyUnit ?? 'months',
@@ -260,4 +278,30 @@ export class CatalogueService {
       publicSlug: u.publicSlug,
     };
   }
+}
+
+/**
+ * Normalise an incoming options/variants pair and derive the product-level
+ * price and stock from it. Those two fields stay authoritative for every
+ * existing feature — sorting, discounts, price-drop alerts, "in stock" —
+ * so nothing outside this file needs to know variants exist.
+ *
+ * `before` lets a partial update (say, just the name) keep the variants it
+ * already has instead of silently flattening the product.
+ */
+function withVariantAggregates<T extends CreateProductDto | UpdateProductDto>(
+  dto: T,
+  before?: ProductDocument,
+): T {
+  if (dto.options === undefined && dto.variants === undefined) return dto;
+
+  const { options, variants } = normaliseVariants(
+    dto.options ?? before?.options,
+    dto.variants ?? before?.variants,
+  );
+  if (variants.length === 0) {
+    // Options cleared → back to a plain product keeping its own price/stock.
+    return { ...dto, options: [], variants: [] };
+  }
+  return { ...dto, options, variants, ...aggregateFromVariants(variants) };
 }

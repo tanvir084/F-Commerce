@@ -33,6 +33,8 @@ export interface ProductLike {
   warrantyNotes?: string;
   pickupDiscountPoisha: number;
   specs: Array<{ label: string; value: string }>;
+  /** Per-variant prices, so "8 GB কত?" retrieves the right number. */
+  variants?: Array<{ values: string[]; pricePoisha: number; stock: number }>;
 }
 
 /**
@@ -71,7 +73,9 @@ export function buildProductChunk(
     product.name,
     `Category: ${product.category} ${categoryBn}`.trim(),
     hasCondition ? `Condition: ${conditionLine}` : '',
-    `দাম Price: ৳${taka} taka (${product.pricePoisha} poisha)`,
+    (product.variants?.length ?? 0) > 0
+      ? `দাম Price: ৳${taka} taka থেকে from (সবচেয়ে কম variant)`
+      : `দাম Price: ৳${taka} taka (${product.pricePoisha} poisha)`,
     `Stock: ${stockLine}`,
     !hasWarranty
       ? ''
@@ -83,6 +87,11 @@ export function buildProductChunk(
     product.pickupDiscountPoisha > 0
       ? `Pickup discount ছাড়: ৳${product.pickupDiscountPoisha / 100}`
       : '',
+    ...(product.variants ?? []).map((v) => {
+      const label = v.values.filter(Boolean).join(' / ');
+      const stock = v.stock > 0 ? 'in stock আছে' : 'stock out নেই';
+      return `Variant ${label}: ৳${v.pricePoisha / 100} taka — ${stock}`;
+    }),
     ...product.specs.map((s) => `${s.label}: ${s.value}`),
   ].filter(Boolean);
 

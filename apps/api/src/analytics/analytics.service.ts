@@ -219,9 +219,11 @@ export class AnalyticsService {
     >();
     for (const order of sales) {
       for (const item of order.items) {
-        const key = item.productId.toString();
+        // Variants are separate lines: "8 GB" outselling "4 GB" is exactly
+        // the signal a seller restocks on.
+        const key = `${item.productId.toString()}::${item.variantLabel ?? ''}`;
         const entry = byProduct.get(key) ?? {
-          name: item.name,
+          name: item.variantLabel ? `${item.name} (${item.variantLabel})` : item.name,
           qty: 0,
           revenuePoisha: 0,
           coveredPoisha: 0,

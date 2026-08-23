@@ -11,6 +11,22 @@ export interface ProductImage {
   url: string;
 }
 
+/** An option axis, e.g. RAM → 4 GB / 8 GB. At most two per product. */
+export interface ProductOption {
+  name: string;
+  values: string[];
+}
+
+export interface ProductVariant {
+  id: string;
+  /** Positionally matches `options`. */
+  values: string[];
+  label: string;
+  pricePoisha: number;
+  stock: number;
+  buyPricePoisha: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -24,6 +40,8 @@ export interface Product {
   warrantyNotes?: string;
   /** null = follow the shop's pickup discount. */
   pickupDiscountPoisha: number | null;
+  options: ProductOption[];
+  variants: ProductVariant[];
   specs: Spec[];
   images: ProductImage[];
   createdAt: string;

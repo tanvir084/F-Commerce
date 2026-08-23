@@ -20,7 +20,16 @@ const MAX_QTY = 20;
 interface Props {
   shopSlug: string;
   productId: string;
+  /** Fallback price for a product with no variants. */
   unitPricePoisha: number;
+  options?: Array<{ name: string; values: string[] }>;
+  variants?: Array<{
+    id: string;
+    values: string[];
+    label: string;
+    pricePoisha: number;
+    inStock: boolean;
+  }>;
   pickupDiscountPoisha: number;
   courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
   pickupPoint: string | null;
@@ -50,6 +59,8 @@ export function OrderForm({
   shopSlug,
   productId,
   unitPricePoisha,
+  options = [],
+  variants = [],
   pickupDiscountPoisha,
   courierFees,
   pickupPoint,
@@ -61,6 +72,13 @@ export function OrderForm({
 }: Props) {
   const S = storefrontStrings(lang);
   const [qty, setQty] = useState(1);
+  // Preselect the first variant that is actually available, so a buyer who
+  // just taps "order" is never blocked on a sold-out default.
+  const [variantId, setVariantId] = useState<string>(
+    () => variants.find((v) => v.inStock)?.id ?? variants[0]?.id ?? '',
+  );
+  const chosen = variants.find((v) => v.id === variantId) ?? null;
+  const effectivePricePoisha = chosen?.pricePoisha ?? unitPricePoisha;
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -95,7 +113,7 @@ export function OrderForm({
   const totals = useMemo(() => {
     const pickupOff = channel === 'pickup' ? pickupDiscountPoisha * qty : 0;
     const couponOff = coupon?.discountPoisha ?? 0;
-    const subtotal = Math.max(0, unitPricePoisha * qty - pickupOff - couponOff);
+    const subtotal = Math.max(0, effectivePricePoisha * qty - pickupOff - couponOff);
     const courier =
       channel === 'pickup'
         ? 0
@@ -103,7 +121,7 @@ export function OrderForm({
           ? courierFees.outsideDhakaPoisha
           : courierFees.insideDhakaPoisha;
     return { pickupOff, couponOff, subtotal, courier, cod: subtotal + courier };
-  }, [qty, channel, area, unitPricePoisha, pickupDiscountPoisha, courierFees, coupon]);
+  }, [qty, channel, area, effectivePricePoisha, pickupDiscountPoisha, courierFees, coupon]);
 
   /**
    * If the buyer typed a valid phone but leaves without ordering, tell the
@@ -194,6 +212,7 @@ export function OrderForm({
     setError(null);
     if (!name.trim()) return setError(S.nameRequired);
     if (!/^01\d{9}$/.test(phone.trim())) return setError(S.phoneInvalid);
+    if (variants.length > 0 && !chosen?.inStock) return setError(S.stockOutNotice);
     if (channel === 'courier' && (!district || !thana.trim())) return setError(S.placeRequired);
     if (channel === 'courier' && !address.trim()) return setError(S.addressRequired);
 
@@ -210,6 +229,7 @@ export function OrderForm({
             buyerName: name.trim(),
             buyerPhone: phone.trim(),
             channel,
+            ...(variantId ? { variantId } : {}),
             ...(channel === 'courier' ? { area, district, thana: thana.trim() } : {}),
             ...(address.trim() ? { address: address.trim() } : {}),
             ...(coupon ? { couponCode: coupon.code } : {}),
@@ -367,6 +387,45 @@ export function OrderForm({
       <p className="font-baloo text-base font-bold">{S.orderTitle}</p>
 
       <div className="mt-4 flex flex-col gap-3.5">
+        {/* Variant picker — one row per option axis. Sold-out values stay
+            visible but unpickable, so the buyer sees what exists. */}
+        {variants.length > 0 &&
+          options.map((option, axis) => (
+            <div key={option.name} className="flex flex-col gap-1.5">
+              <span className={labelCls}>{S.chooseOption(option.name)}</span>
+              <div className="flex flex-wrap gap-2">
+                {option.values.map((value) => {
+                  // A value is pickable if some in-stock variant uses it
+                  // alongside what is already chosen on the other axis.
+                  const candidate = variants.find(
+                    (v) =>
+                      v.values[axis] === value &&
+                      (chosen === null ||
+                        v.values.every((val, i) => i === axis || val === chosen.values[i])),
+                  );
+                  const available = candidate?.inStock ?? false;
+                  const active = chosen?.values[axis] === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={!candidate}
+                      onClick={() => candidate && setVariantId(candidate.id)}
+                      className={`rounded-xl border px-3.5 py-2 text-[13px] font-semibold ${
+                        active
+                          ? 'border-blue-500 bg-blue-50 text-blue-700'
+                          : 'border-slate-200 text-slate-600'
+                      } ${available ? '' : 'opacity-50 line-through'}`}
+                    >
+                      {value}
+                      {!available && ` · ${S.optionSoldOut}`}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
         {/* Quantity stepper */}
         <div className="flex items-center justify-between">
           <span className={labelCls}>{S.qtyLabel}</span>
@@ -556,7 +615,7 @@ export function OrderForm({
             <span>
               {S.subtotal} ({nIn(lang, qty)} × {takaIn(lang, unitPricePoisha)})
             </span>
-            <span>{takaIn(lang, unitPricePoisha * qty)}</span>
+            <span>{takaIn(lang, effectivePricePoisha * qty)}</span>
           </p>
           {totals.pickupOff > 0 && (
             <p className="mt-1 flex justify-between text-green-700">

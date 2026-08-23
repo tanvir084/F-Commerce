@@ -7,6 +7,21 @@ export type ProductDocument = HydratedDocument<Product>;
 export const PRODUCT_CONDITIONS = ['new', 'pre-owned'] as const;
 export type ProductCondition = (typeof PRODUCT_CONDITIONS)[number];
 
+export interface ProductOption {
+  name: string;
+  values: string[];
+}
+
+export interface ProductVariant {
+  /** Mongo sub-document id — what an order line references. */
+  _id?: Types.ObjectId;
+  /** Positionally matches Product.options. */
+  values: string[];
+  pricePoisha: number;
+  stock: number;
+  buyPricePoisha: number;
+}
+
 /** Mongoose runs validators on null too, and null is a valid "unset" here. */
 function isNullableInteger(value: number | null): boolean {
   return value === null || Number.isInteger(value);
@@ -28,9 +43,16 @@ export class Product {
   condition: ProductCondition;
 
   /** Integer poisha (1 ৳ = 100 poisha) — never floats. */
+  /**
+   * With variants, this is DERIVED: the cheapest variant's price ("from ৳X").
+   * Without variants it is the product's own price. Kept on the product so
+   * every existing query — sorting, discounts, price-drop alerts, chunks —
+   * keeps working whether or not a product has variants.
+   */
   @Prop({ required: true, min: 0, validate: Number.isInteger })
   pricePoisha: number;
 
+  /** With variants, DERIVED: the sum of variant stock. */
   @Prop({ required: true, min: 0, default: 0, validate: Number.isInteger })
   stock: number;
 
@@ -62,6 +84,42 @@ export class Product {
    */
   @Prop({ type: Number, min: 0, default: null, validate: isNullableInteger })
   pickupDiscountPoisha: number | null;
+
+  /**
+   * Option axes, e.g. [{ name: 'RAM', values: ['4 GB', '8 GB'] }]. At most
+   * two (RAM × Color is already a big grid for a phone screen). Empty for a
+   * product sold as a single thing — the overwhelming majority.
+   */
+  @Prop({
+    type: [
+      raw({
+        name: { type: String, required: true, trim: true },
+        values: { type: [String], required: true },
+      }),
+    ],
+    default: [],
+    _id: false,
+  })
+  options: ProductOption[];
+
+  /**
+   * One row per sellable combination. `values` lines up positionally with
+   * `options`, so ['8 GB'] under [{name:'RAM'}] means the 8 GB variant.
+   * Each carries its own price, stock and buy price; warranty and pickup
+   * discount always come from the parent product.
+   */
+  @Prop({
+    type: [
+      raw({
+        values: { type: [String], required: true },
+        pricePoisha: { type: Number, required: true, min: 0, validate: Number.isInteger },
+        stock: { type: Number, required: true, min: 0, default: 0, validate: Number.isInteger },
+        buyPricePoisha: { type: Number, default: 0, min: 0, validate: Number.isInteger },
+      }),
+    ],
+    default: [],
+  })
+  variants: ProductVariant[];
 
   @Prop({
     type: [

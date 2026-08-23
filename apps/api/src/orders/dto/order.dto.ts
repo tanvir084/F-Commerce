@@ -26,6 +26,11 @@ class OrderItemDto {
   @IsMongoId()
   productId: string;
 
+  /** Required when the product has variants. */
+  @IsOptional()
+  @IsMongoId()
+  variantId?: string;
+
   @IsInt()
   @Min(1)
   qty: number;

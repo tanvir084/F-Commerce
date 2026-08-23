@@ -22,6 +22,14 @@ export class PaymentRepository {
     return this.model.create({ ...input, shopId, status: 'pending' });
   }
 
+  /**
+   * Cross-tenant by design: a transaction id is claimed once platform-wide,
+   * so the same bKash receipt cannot be submitted from a second shop.
+   */
+  findByTrxId(trxId: string): Promise<SubscriptionPaymentDocument | null> {
+    return this.model.findOne({ trxId }).exec();
+  }
+
   findByShop(shopId: ShopId): Promise<SubscriptionPaymentDocument[]> {
     return this.model.find({ shopId }).sort({ createdAt: -1 }).limit(50).exec();
   }

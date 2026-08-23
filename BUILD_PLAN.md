@@ -351,7 +351,7 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     as free text: ~500 upazila names are not something to reproduce from
     memory (no-invented-data rule). A thana dropdown needs a real dataset
     file first — worth doing, but as its own task.
-- [ ] **C. Product variants (option-based, e.g. RAM 4 GB / 8 GB)**
+- [x] **C. Product variants (option-based, e.g. RAM 4 GB / 8 GB)**
   - A product may define up to 2 option axes (e.g. "RAM" → 4 GB / 8 GB, or
     "Size" × "Color"); each combination = a variant with its own price,
     stock, and optional buy price — all integer poisha, inheriting warranty

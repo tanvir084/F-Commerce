@@ -46,6 +46,9 @@ export interface StorefrontStrings {
   yourName: string;
   phoneLabel: string;
   addressLabel: string;
+  fromPrice: (amount: string) => string;
+  chooseOption: (name: string) => string;
+  optionSoldOut: string;
   districtLabel: string;
   districtPick: string;
   thanaLabel: string;
@@ -181,6 +184,9 @@ const BN: StorefrontStrings = {
   yourName: 'আপনার নাম',
   phoneLabel: 'Mobile নম্বর',
   addressLabel: 'ঠিকানা',
+  fromPrice: (amount: string) => `${amount} থেকে`,
+  chooseOption: (name: string) => `${name} বাছুন`,
+  optionSoldOut: 'শেষ',
   districtLabel: 'জেলা',
   districtPick: 'জেলা বাছুন…',
   thanaLabel: 'থানা / উপজেলা',
@@ -327,6 +333,9 @@ const EN: StorefrontStrings = {
   yourName: 'Your name',
   phoneLabel: 'Mobile number',
   addressLabel: 'Address',
+  fromPrice: (amount: string) => `from ${amount}`,
+  chooseOption: (name: string) => `Choose ${name}`,
+  optionSoldOut: 'sold out',
   districtLabel: 'District',
   districtPick: 'Choose a district…',
   thanaLabel: 'Thana / upazila',
