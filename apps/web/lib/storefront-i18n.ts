@@ -46,6 +46,14 @@ export interface StorefrontStrings {
   yourName: string;
   phoneLabel: string;
   addressLabel: string;
+  districtLabel: string;
+  districtPick: string;
+  thanaLabel: string;
+  thanaPlaceholder: string;
+  streetLabel: string;
+  streetPlaceholder: string;
+  placeRequired: string;
+  courierFeeFor: (district: string, fee: string) => string;
   qtyLabel: string;
   deliveryMethod: string;
   courierOpt: string;
@@ -173,6 +181,14 @@ const BN: StorefrontStrings = {
   yourName: 'আপনার নাম',
   phoneLabel: 'Mobile নম্বর',
   addressLabel: 'ঠিকানা',
+  districtLabel: 'জেলা',
+  districtPick: 'জেলা বাছুন…',
+  thanaLabel: 'থানা / উপজেলা',
+  thanaPlaceholder: 'যেমন মিরপুর, পাঁচলাইশ',
+  streetLabel: 'বাসা / রোড / এলাকা',
+  streetPlaceholder: 'বাসা নম্বর, রোড, পরিচিত কোনো জায়গা',
+  placeRequired: 'জেলা ও থানা দিন — courier ঠিকানা খুঁজে পাবে',
+  courierFeeFor: (district: string, fee: string) => `${district}-এ courier charge ${fee}`,
   qtyLabel: 'পরিমাণ',
   deliveryMethod: 'Delivery',
   courierOpt: 'Courier',
@@ -311,6 +327,14 @@ const EN: StorefrontStrings = {
   yourName: 'Your name',
   phoneLabel: 'Mobile number',
   addressLabel: 'Address',
+  districtLabel: 'District',
+  districtPick: 'Choose a district…',
+  thanaLabel: 'Thana / upazila',
+  thanaPlaceholder: 'e.g. Mirpur, Panchlaish',
+  streetLabel: 'House / road / area',
+  streetPlaceholder: 'House number, road, a known landmark',
+  placeRequired: 'Add the district and thana — the courier needs them to find you',
+  courierFeeFor: (district: string, fee: string) => `Courier charge for ${district}: ${fee}`,
   qtyLabel: 'Quantity',
   deliveryMethod: 'Delivery',
   courierOpt: 'Courier',

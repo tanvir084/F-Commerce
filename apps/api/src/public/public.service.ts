@@ -229,6 +229,8 @@ export class PublicService {
         channel: dto.channel,
         area: dto.area,
         address: dto.address?.trim() || undefined,
+        district: dto.district,
+        thana: dto.thana?.trim() || undefined,
         courierFees: {
           insideDhakaPoisha: shop.courierFees.insideDhakaPoisha,
           outsideDhakaPoisha: shop.courierFees.outsideDhakaPoisha,

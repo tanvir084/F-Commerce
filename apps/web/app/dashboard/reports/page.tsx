@@ -42,6 +42,23 @@ interface Summary {
     marginPercent: number | null;
   }>;
   unanswered: Array<{ question: string; count: number }>;
+  delivery?: {
+    windowDays: number;
+    decided: number;
+    successPercent: number | null;
+    returned: number;
+    rtoCostPoisha: number;
+    byCourier: DeliveryRow[];
+    byDistrict: DeliveryRow[];
+  };
+}
+
+interface DeliveryRow {
+  key: string;
+  delivered: number;
+  returned: number;
+  total: number;
+  successPercent: number;
 }
 
 // Chart palette validated for CVD safety (#2563eb + #d97706 on white).
@@ -87,6 +104,7 @@ export default function ReportsPage() {
     bestSellers = [],
     mostProfitable = [],
     unanswered = [],
+    delivery,
   } = summary;
   const maxWeek = Math.max(1, ...weeks.map((w) => w.newPoisha + w.usedPoisha));
   const plotH = PLOT.height - PLOT.bottom;
@@ -316,6 +334,41 @@ export default function ReportsPage() {
           )}
         </div>
 
+        {/* Delivery success — where parcels come back, and what that costs */}
+        {delivery && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">{t('Delivery success (90 days)')}</p>
+                <p className="text-[11px] text-slate-400">
+                  {t('Counted from your own delivered / returned marks on courier orders.')}
+                </p>
+              </div>
+              {delivery.decided > 0 && (
+                <p className="text-xs text-slate-600">
+                  <span className="font-baloo text-lg font-bold text-slate-900">
+                    {num(delivery.successPercent ?? 0)}%
+                  </span>{' '}
+                  {t('delivered')} · {num(delivery.returned)} {t('returned')} ·{' '}
+                  <span className="font-semibold text-red-700">
+                    {formatTaka(delivery.rtoCostPoisha)} {t('lost to return fees')}
+                  </span>
+                </p>
+              )}
+            </div>
+            {delivery.decided === 0 ? (
+              <p className="py-6 text-center text-sm text-slate-400">
+                {t('Mark courier orders delivered or returned and this fills in by courier and by district.')}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <DeliveryTable title={t('By courier')} rows={delivery.byCourier} num={num} t={t} />
+                <DeliveryTable title={t('By district')} rows={delivery.byDistrict} num={num} t={t} />
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Unanswered questions */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-semibold">{t('What buyers asked for — but you did not stock')}</p>
@@ -363,6 +416,52 @@ function Tile({
       <p className="text-xs text-slate-500">{label}</p>
       <p className={`font-baloo text-[24px] font-bold leading-8 ${valueClass ?? ''}`}>{value}</p>
       <p className={`text-[11px] ${subClass ?? 'text-slate-400'}`}>{sub}</p>
+    </div>
+  );
+}
+
+/**
+ * One dimension of delivery outcomes. The bar is the success share; the
+ * colour says at a glance whether this courier/district is a problem.
+ */
+function DeliveryTable({
+  title,
+  rows,
+  num,
+  t,
+}: {
+  title: string;
+  rows: DeliveryRow[];
+  num: (n: number) => string;
+  t: (s: string) => string;
+}) {
+  const color = (pct: number) => (pct >= 85 ? '#16a34a' : pct >= 70 ? '#d97706' : '#dc2626');
+  return (
+    <div>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</p>
+      {rows.length === 0 ? (
+        <p className="text-xs text-slate-400">{t('Nothing recorded yet.')}</p>
+      ) : (
+        <div className="flex flex-col gap-2 text-xs">
+          {rows.map((r) => (
+            <div key={r.key} className="flex items-center gap-2.5">
+              <span className="w-28 flex-none truncate capitalize text-slate-700">{r.key}</span>
+              <span className="relative h-3.5 flex-1 overflow-hidden rounded bg-slate-100">
+                <span
+                  className="absolute inset-y-0 left-0 rounded"
+                  style={{ width: `${r.successPercent}%`, background: color(r.successPercent) }}
+                />
+              </span>
+              <span className="w-10 text-right font-semibold" style={{ color: color(r.successPercent) }}>
+                {num(r.successPercent)}%
+              </span>
+              <span className="w-20 text-right text-slate-500">
+                {num(r.delivered)}/{num(r.total)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

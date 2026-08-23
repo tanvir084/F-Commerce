@@ -22,6 +22,7 @@ import { ReembedService } from '../engine/reembed.service';
 import { computeSale } from '../discounts/pricing.util';
 import { sniffImageType } from '../common/image-sniff.util';
 import { pickupDiscountFor } from '../discounts/pickup.util';
+import { areaForDistrict, fullAddress } from '../common/bd-geo';
 import {
   EXTERNAL_FRAUD_PROVIDER,
   ExternalFraudProvider,
@@ -163,7 +164,10 @@ export class OrdersService {
       buyerName: dto.buyerName,
       buyerPhone: dto.buyerPhone,
       address: dto.address,
+      district: dto.district,
+      thana: dto.thana?.trim() || undefined,
       channel,
+      courier: channel === 'courier' ? dto.courier?.trim() || undefined : undefined,
       placedAt: resolvePlacedAt(dto.placedAt),
       note: dto.note?.trim() || undefined,
       items,
@@ -344,6 +348,8 @@ export class OrdersService {
       channel: 'courier' | 'pickup';
       area?: 'inside' | 'outside';
       address?: string;
+      district?: string;
+      thana?: string;
       courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
       /** Already validated and claimed by CouponsService. */
       coupon?: { code: string; discountPoisha: number };
@@ -374,10 +380,13 @@ export class OrdersService {
       0,
       unitPricePoisha * dto.qty - pickupDiscount - couponDiscount,
     );
+    // The district decides the fee tier; the legacy inside/outside toggle
+    // is only consulted when no district was sent (older clients).
+    const area = dto.district ? areaForDistrict(dto.district) : dto.area;
     const courierPoisha =
       dto.channel === 'pickup'
         ? 0
-        : dto.area === 'outside'
+        : area === 'outside'
           ? dto.courierFees.outsideDhakaPoisha
           : dto.courierFees.insideDhakaPoisha;
 
@@ -385,6 +394,8 @@ export class OrdersService {
       buyerName: dto.buyerName,
       buyerPhone: dto.buyerPhone,
       address: dto.address,
+      district: dto.district,
+      thana: dto.thana?.trim() || undefined,
       channel: dto.channel,
       items: [
         {
@@ -472,6 +483,7 @@ export class OrdersService {
         ...(dto.status ? { status: dto.status } : {}),
         ...(dto.trackingNote !== undefined ? { trackingNote: dto.trackingNote } : {}),
         ...(dto.note !== undefined ? { note: dto.note } : {}),
+        ...(dto.courier !== undefined ? { courier: dto.courier.trim() || null } : {}),
         ...(dto.status === 'delivered' ? { deliveredAt: new Date() } : {}),
       },
     });
@@ -531,7 +543,7 @@ export class OrdersService {
       invoice: order._id.toString().slice(-8).toUpperCase(),
       recipientName: order.buyerName,
       recipientPhone: order.buyerPhone,
-      recipientAddress: order.address,
+      recipientAddress: fullAddress(order),
       codAmountTaka: Math.round(order.codDuePoisha / 100),
       note: order.items.map((i) => `${i.name} x${i.qty}`).join(', '),
     };
@@ -578,6 +590,9 @@ export class OrdersService {
         },
         status: 'shipped',
         trackingNote: parcel.trackingCode,
+        // API bookings record the carrier themselves; manual hand-overs
+        // rely on the seller picking one on the order card.
+        courier: providerName,
       },
     });
     if (!updated) throw new NotFoundException('Order not found');
@@ -600,7 +615,10 @@ export class OrdersService {
       buyerName: o.buyerName,
       buyerPhone: o.buyerPhone,
       address: o.address ?? null,
+      district: o.district ?? null,
+      thana: o.thana ?? null,
       channel: o.channel,
+      courier: o.courier ?? o.courierBooking?.provider ?? null,
       items: o.items.map((i) => ({
         productId: (i.productId as Types.ObjectId).toString(),
         name: i.name,

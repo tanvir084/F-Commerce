@@ -51,11 +51,31 @@ export class Order {
   @Prop({ required: true, trim: true })
   buyerPhone: string;
 
+  /** Street-level detail (house, road, landmark). */
   @Prop({ trim: true })
   address?: string;
 
+  /**
+   * Structured place. District is validated against the 64-district list and
+   * is what per-district delivery analytics and the Dhaka fee tier key on;
+   * thana/upazila is free text. Older orders have only `address`.
+   */
+  @Prop({ trim: true })
+  district?: string;
+
+  @Prop({ trim: true })
+  thana?: string;
+
   @Prop({ type: String, required: true, enum: ORDER_CHANNELS, default: 'courier' })
   channel: OrderChannel;
+
+  /**
+   * Which courier carried the parcel — set automatically by an API booking,
+   * or by the seller on a manual hand-over. Per-courier success rates need it
+   * on every shipped order, not only the API-booked ones.
+   */
+  @Prop({ trim: true })
+  courier?: string;
 
   @Prop({
     type: [

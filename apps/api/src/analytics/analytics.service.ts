@@ -45,6 +45,41 @@ function itemRevenue(
   return Math.round(item.unitPricePoisha * item.qty * discountScale(order));
 }
 
+interface DeliveryBucket {
+  key: string;
+  delivered: number;
+  returned: number;
+}
+
+/**
+ * Delivery outcomes grouped by some dimension (courier, district). Only
+ * parcels that reached a verdict count: delivered vs returned. Pending and
+ * shipped are still in flight; cancelled-before-dispatch never left, so it is
+ * not a delivery failure and would only muddy the rate.
+ */
+function deliveryOutcomes(
+  orders: OrderDocument[],
+  keyOf: (o: OrderDocument) => string | undefined,
+): Array<DeliveryBucket & { total: number; successPercent: number }> {
+  const buckets = new Map<string, DeliveryBucket>();
+  for (const o of orders) {
+    if (o.channel !== 'courier') continue;
+    if (o.status !== 'delivered' && o.status !== 'returned') continue;
+    const key = keyOf(o)?.trim();
+    if (!key) continue;
+    const b = buckets.get(key) ?? { key, delivered: 0, returned: 0 };
+    if (o.status === 'delivered') b.delivered += 1;
+    else b.returned += 1;
+    buckets.set(key, b);
+  }
+  return [...buckets.values()]
+    .map((b) => {
+      const total = b.delivered + b.returned;
+      return { ...b, total, successPercent: Math.round((b.delivered / total) * 100) };
+    })
+    .sort((a, b) => b.total - a.total);
+}
+
 function orderMargin(order: OrderDocument) {
   let revenuePoisha = 0;
   let coveredPoisha = 0;
@@ -223,6 +258,22 @@ export class AnalyticsService {
       .sort((a, b) => (b.profitPoisha ?? 0) - (a.profitPoisha ?? 0))
       .slice(0, 5);
 
+    // ---- delivery success (the RTO picture) ---------------------------------
+    // Courier name is normalised so "Pathao" and "pathao" are one row.
+    const byCourier = deliveryOutcomes(all, (o) =>
+      (o.courier ?? o.courierBooking?.provider)?.toLowerCase(),
+    );
+    const byDistrict = deliveryOutcomes(all, (o) => o.district);
+    const returnedCourier = all.filter(
+      (o) => o.channel === 'courier' && o.status === 'returned',
+    );
+    // A returned parcel costs the fee out AND the fee back; the buyer paid
+    // nothing, so the whole round trip is the shop's loss.
+    const rtoCostPoisha = returnedCourier.reduce((s, o) => s + o.courierPoisha * 2, 0);
+    const decided = all.filter(
+      (o) => o.channel === 'courier' && (o.status === 'delivered' || o.status === 'returned'),
+    );
+
     return {
       tiles: {
         todayPoisha: sum(todayOrders),
@@ -243,6 +294,20 @@ export class AnalyticsService {
       weeks,
       bestSellers,
       mostProfitable,
+      delivery: {
+        windowDays: 92,
+        decided: decided.length,
+        successPercent:
+          decided.length > 0
+            ? Math.round((returnedCourier.length === 0
+                ? 100
+                : ((decided.length - returnedCourier.length) / decided.length) * 100))
+            : null,
+        returned: returnedCourier.length,
+        rtoCostPoisha,
+        byCourier,
+        byDistrict,
+      },
       unanswered: await this.unanswered.top(
         shopId,
         new Date(now.getTime() - 30 * DAY),

@@ -1,3 +1,4 @@
+import { BD_DISTRICTS } from '../../common/bd-geo';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -47,8 +48,23 @@ export class CreateOrderDto {
   address?: string;
 
   @IsOptional()
+  @IsIn(BD_DISTRICTS, { message: 'district must be one of the 64 districts' })
+  district?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  thana?: string;
+
+  @IsOptional()
   @IsIn(ORDER_CHANNELS)
   channel?: OrderChannel;
+
+  /** Courier the seller hands the parcel to (Steadfast, Pathao, RedX, …). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  courier?: string;
 
   @IsArray()
   @ArrayMinSize(1)
@@ -95,4 +111,10 @@ export class UpdateOrderDto {
   @IsString()
   @MaxLength(300)
   note?: string;
+
+  /** Recorded when the seller hands over a parcel outside the API booking. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  courier?: string;
 }

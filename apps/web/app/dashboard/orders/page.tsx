@@ -19,6 +19,7 @@ import {
   XIcon,
 } from '@/components/icons';
 import type { Product } from '@/lib/types';
+import { BD_DIVISIONS } from '@/lib/bd-geo';
 
 type OrderStatus = 'requested' | 'pending' | 'shipped' | 'delivered' | 'returned' | 'cancelled';
 type OrderSource = 'dashboard' | 'storefront';
@@ -28,7 +29,11 @@ interface Order {
   buyerName: string;
   buyerPhone: string;
   address: string | null;
+  district: string | null;
+  thana: string | null;
   channel: 'courier' | 'pickup';
+  /** Carrier for this parcel — API booking or the seller's own hand-over. */
+  courier: string | null;
   items: Array<{ productId: string; name: string; unitPricePoisha: number; qty: number }>;
   subtotalPoisha: number;
   courierPoisha: number;
@@ -166,6 +171,9 @@ export default function OrdersPage() {
   const [buyerName, setBuyerName] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [district, setDistrict] = useState('');
+  const [thana, setThana] = useState('');
+  const [courierName, setCourierName] = useState('');
   const [channel, setChannel] = useState<'courier' | 'pickup'>('courier');
   const [lines, setLines] = useState<FormLine[]>([{ productId: '', qty: '1' }]);
   const [courierTk, setCourierTk] = useState('');
@@ -273,6 +281,9 @@ export default function OrdersPage() {
           buyerName: buyerName.trim(),
           buyerPhone: buyerPhone.trim(),
           address: address.trim() || undefined,
+          district: channel === 'courier' && district ? district : undefined,
+          thana: channel === 'courier' && thana.trim() ? thana.trim() : undefined,
+          courier: channel === 'courier' && courierName.trim() ? courierName.trim() : undefined,
           channel,
           items: lines
             .filter((l) => l.productId)
@@ -292,6 +303,9 @@ export default function OrdersPage() {
       setBuyerName('');
       setBuyerPhone('');
       setAddress('');
+      setDistrict('');
+      setThana('');
+      setCourierName('');
       setLines([{ productId: '', qty: '1' }]);
       setCourierTk('');
       setAdvanceTk('');
@@ -389,6 +403,13 @@ export default function OrdersPage() {
     }
   }
 
+  /** Pathao's city list uses the district names; pick the matching one automatically. */
+  function cityMatching(list: Array<{ id: number; name: string }>, district: string | null) {
+    if (!district) return null;
+    const want = district.toLowerCase();
+    return list.find((c) => c.name.toLowerCase() === want) ?? null;
+  }
+
   function openPathao(order: Order) {
     setPathaoFor(order);
     setCityId('');
@@ -397,10 +418,17 @@ export default function OrdersPage() {
     setError(null);
     if (cities.length === 0) {
       api<Array<{ id: number; name: string }>>('/shops/me/pathao/cities')
-        .then(setCities)
+        .then((list) => {
+          setCities(list);
+          const match = cityMatching(list, order.district);
+          if (match) pickCity(String(match.id));
+        })
         .catch((err) =>
           setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed')),
         );
+    } else {
+      const match = cityMatching(cities, order.district);
+      if (match) pickCity(String(match.id));
     }
   }
 
@@ -432,6 +460,15 @@ export default function OrdersPage() {
       setError(err instanceof ApiError ? t(err.message) : t('Courier booking failed'));
     } finally {
       setBooking(false);
+    }
+  }
+
+  async function setCourier(order: Order, courier: string) {
+    try {
+      await api(`/orders/${order.id}`, { method: 'PATCH', body: { courier } });
+      refresh(filter, sourceFilter);
+    } catch (err) {
+      setError(err instanceof ApiError ? t(err.message) : t('Could not update the order'));
     }
   }
 
@@ -468,6 +505,12 @@ export default function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
+      {/* Suggestions only — a seller can type any courier's name. */}
+      <datalist id="courier-names">
+        {['Steadfast', 'Pathao', 'RedX', 'Sundarban', 'SA Paribahan', 'Paperfly'].map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
       <div className="mb-5 flex items-end justify-between">
         <div>
           <h1 className="font-grotesk text-2xl font-bold">{t('Orders')}</h1>
@@ -579,10 +622,40 @@ export default function OrdersPage() {
               </div>
             </div>
             {channel === 'courier' && (
-              <label className="block sm:col-span-3">
-                <span className={label}>{t('Address')}</span>
-                <input value={address} onChange={(e) => setAddress(e.target.value)} className={field} />
-              </label>
+              <>
+                <label className="block">
+                  <span className={label}>{t('District')}</span>
+                  <select value={district} onChange={(e) => setDistrict(e.target.value)} className={field}>
+                    <option value="">—</option>
+                    {BD_DIVISIONS.map((div) => (
+                      <optgroup key={div.division} label={div.division}>
+                        {div.districts.map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className={label}>{t('Thana / upazila')}</span>
+                  <input value={thana} onChange={(e) => setThana(e.target.value)} maxLength={60} className={field} />
+                </label>
+                <label className="block">
+                  <span className={label}>{t('Courier')}</span>
+                  <input
+                    list="courier-names"
+                    value={courierName}
+                    onChange={(e) => setCourierName(e.target.value)}
+                    maxLength={40}
+                    placeholder={t('e.g. Steadfast')}
+                    className={field}
+                  />
+                </label>
+                <label className="block sm:col-span-3">
+                  <span className={label}>{t('House / road / area')}</span>
+                  <input value={address} onChange={(e) => setAddress(e.target.value)} className={field} />
+                </label>
+              </>
             )}
           </div>
 
@@ -839,10 +912,10 @@ export default function OrdersPage() {
                     {t('check your statement before confirming')}
                   </p>
                 )}
-                {o.status === 'requested' && o.address && (
+                {o.channel === 'courier' && (o.address || o.district) && (
                   <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-600">
                     <MapPinIcon size={13} stroke="#64748b" />
-                    {o.address}
+                    {[o.address, o.thana, o.district].filter(Boolean).join(', ')}
                   </p>
                 )}
                 <p className="mt-1 text-[13px] text-slate-600">
@@ -853,6 +926,25 @@ export default function OrdersPage() {
                     {o.note}
                   </p>
                 )}
+                {o.channel === 'courier' &&
+                  !o.courierBooking &&
+                  (o.status === 'shipped' || o.status === 'delivered' || o.status === 'returned') && (
+                    <p className="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                      <TruckIcon size={12} stroke="#64748b" />
+                      <span>{t('Courier')}:</span>
+                      <input
+                        list="courier-names"
+                        defaultValue={o.courier ?? ''}
+                        placeholder={t('who carried it?')}
+                        maxLength={40}
+                        onBlur={(e) => {
+                          const v = e.target.value.trim();
+                          if (v !== (o.courier ?? '')) setCourier(o, v);
+                        }}
+                        className="w-36 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs"
+                      />
+                    </p>
+                  )}
                 {o.courierBooking && (
                   <p className="mt-1 flex items-center gap-2 text-xs">
                     <span className="flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 font-mono font-semibold text-blue-700">

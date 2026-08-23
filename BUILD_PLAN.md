@@ -337,7 +337,7 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     success/return counts across Steadfast/Pathao/RedX — so a serial
     parcel-refuser is flagged on their FIRST order here, not their fourth.
     Adapter + env key only; provider stays swappable, "none" stays default
-- [ ] **B. Delivery success analytics + structured addresses**
+- [x] **B. Delivery success analytics + structured addresses**
   - Aggregate what orders already store: success/RTO rate per courier and per
     district from this shop's own history ("Pathao 92% in Chattogram"), plus
     a returned-orders cost line (two-way courier fees lost)
@@ -347,6 +347,10 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     city/zone picker
   - Needs no courier webhooks: outcomes come from the seller's own status
     changes (delivered/returned), which already exist
+  - Shipped with district as a validated dropdown (64, by division) and thana
+    as free text: ~500 upazila names are not something to reproduce from
+    memory (no-invented-data rule). A thana dropdown needs a real dataset
+    file first — worth doing, but as its own task.
 - [ ] **C. Product variants (option-based, e.g. RAM 4 GB / 8 GB)**
   - A product may define up to 2 option axes (e.g. "RAM" → 4 GB / 8 GB, or
     "Size" × "Color"); each combination = a variant with its own price,

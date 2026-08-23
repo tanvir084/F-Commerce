@@ -1,3 +1,4 @@
+import { BD_DISTRICTS } from '../../common/bd-geo';
 import { Type } from 'class-transformer';
 import {
   IsObject,
@@ -44,6 +45,17 @@ export class PublicOrderDto {
   @IsString()
   @MaxLength(400)
   address?: string;
+
+  /** Structured place; the checkout always sends both for courier orders. */
+  @IsOptional()
+  @IsIn(BD_DISTRICTS, { message: 'district must be one of the 64 districts' })
+  district?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  thana?: string;
 
   @IsOptional()
   @IsString()

@@ -6,6 +6,7 @@ import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import type { ThemeLang } from '@/lib/theme';
 import { MapPinIcon, MinusIcon, PlusIcon } from '@/components/icons';
 import { trackPixel } from '@/components/FacebookPixel';
+import { BD_DIVISIONS, areaForDistrict } from '@/lib/bd-geo';
 import { OrderVerification } from '@/components/OrderVerification';
 import {
   CustomerProfile,
@@ -64,7 +65,10 @@ export function OrderForm({
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [channel, setChannel] = useState<'courier' | 'pickup'>('courier');
-  const [area, setArea] = useState<'inside' | 'outside'>('inside');
+  const [district, setDistrict] = useState('');
+  const [thana, setThana] = useState('');
+  // The fee tier follows the district: only Dhaka district is "inside".
+  const area: 'inside' | 'outside' = district ? areaForDistrict(district) : 'inside';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<OrderResult | null>(null);
@@ -190,6 +194,7 @@ export function OrderForm({
     setError(null);
     if (!name.trim()) return setError(S.nameRequired);
     if (!/^01\d{9}$/.test(phone.trim())) return setError(S.phoneInvalid);
+    if (channel === 'courier' && (!district || !thana.trim())) return setError(S.placeRequired);
     if (channel === 'courier' && !address.trim()) return setError(S.addressRequired);
 
     setBusy(true);
@@ -205,7 +210,7 @@ export function OrderForm({
             buyerName: name.trim(),
             buyerPhone: phone.trim(),
             channel,
-            ...(channel === 'courier' ? { area } : {}),
+            ...(channel === 'courier' ? { area, district, thana: thana.trim() } : {}),
             ...(address.trim() ? { address: address.trim() } : {}),
             ...(coupon ? { couponCode: coupon.code } : {}),
           }),
@@ -432,35 +437,60 @@ export function OrderForm({
 
         {channel === 'courier' ? (
           <>
-            <div className="flex gap-2">
-              {(['inside', 'outside'] as const).map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  onClick={() => setArea(a)}
-                  className={`flex-1 rounded-xl border px-3 py-2 text-[13px] font-semibold ${
-                    area === a
-                      ? 'border-blue-500 bg-blue-50 text-blue-700'
-                      : 'border-slate-200 text-slate-500'
-                  }`}
+            {/* District drives the fee and is the one field a courier cannot
+                guess; thana narrows it; the street line is the rest. */}
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1">
+                <span className={labelCls}>{S.districtLabel}</span>
+                <select
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  className={inputCls}
                 >
-                  {a === 'inside' ? S.insideDhaka : S.outsideDhaka} ·{' '}
-                  {takaIn(
+                  <option value="">{S.districtPick}</option>
+                  {BD_DIVISIONS.map((div) => (
+                    <optgroup key={div.division} label={div.division}>
+                      {div.districts.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className={labelCls}>{S.thanaLabel}</span>
+                <input
+                  value={thana}
+                  onChange={(e) => setThana(e.target.value)}
+                  maxLength={60}
+                  placeholder={S.thanaPlaceholder}
+                  className={inputCls}
+                />
+              </label>
+            </div>
+            {district && (
+              <p className="text-[12px] font-semibold text-slate-600">
+                {S.courierFeeFor(
+                  district,
+                  takaIn(
                     lang,
-                    a === 'inside'
+                    area === 'inside'
                       ? courierFees.insideDhakaPoisha
                       : courierFees.outsideDhakaPoisha,
-                  )}
-                </button>
-              ))}
-            </div>
+                  ),
+                )}
+              </p>
+            )}
             <label className="flex flex-col gap-1">
-              <span className={labelCls}>{S.addressLabel}</span>
+              <span className={labelCls}>{S.streetLabel}</span>
               <textarea
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 maxLength={400}
                 rows={2}
+                placeholder={S.streetPlaceholder}
                 className={inputCls}
               />
             </label>

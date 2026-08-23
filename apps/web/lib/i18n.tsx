@@ -114,6 +114,12 @@ const BN: Record<string, string> = {
   // ---- orders --------------------------------------------------------------
   '+ New order': '+ নতুন order',
   'Buyer name': 'ক্রেতার নাম',
+  District: 'জেলা',
+  'Thana / upazila': 'থানা / উপজেলা',
+  Courier: 'Courier',
+  'e.g. Steadfast': 'যেমন Steadfast',
+  'House / road / area': 'বাসা / রোড / এলাকা',
+  'who carried it?': 'কে নিয়েছে?',
   Phone: 'ফোন',
   Address: 'ঠিকানা',
   Items: 'Items',
@@ -457,6 +463,15 @@ const BN: Record<string, string> = {
   'Weekly sales': 'সাপ্তাহিক বিক্রি',
   'No orders yet — the chart appears once you add your first order.':
     'এখনো কোনো order নেই — প্রথম order যোগ করলে chart এখানে আসবে।',
+  'Delivery success (90 days)': 'Delivery সাফল্য (৯০ দিন)',
+  'Counted from your own delivered / returned marks on courier orders.':
+    'Courier order-এ আপনার নিজের delivered / returned mark থেকে হিসাব।',
+  'lost to return fees': 'ফেরত fee-তে গেছে',
+  'Mark courier orders delivered or returned and this fills in by courier and by district.':
+    'Courier order delivered বা returned mark করুন — courier ও জেলা অনুযায়ী এখানে দেখাবে।',
+  'By courier': 'Courier অনুযায়ী',
+  'By district': 'জেলা অনুযায়ী',
+  'Nothing recorded yet.': 'এখনো কিছু নেই।',
   'Best sellers (90 days)': 'Best sellers (৯০ দিন)',
   'No sales yet.': 'এখনো বিক্রি নেই।',
   'What buyers asked for — but you did not stock':
