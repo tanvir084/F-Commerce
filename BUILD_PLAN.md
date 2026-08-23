@@ -24,7 +24,7 @@
 
 - [x] `git init`, save plan docs (`BUILD_PLAN.md`, `CLAUDE.md`)
 - [x] Node 22 via nvm (`.nvmrc` committed), pnpm via corepack
-- [ ] Private GitHub repo created, initial commit pushed
+- [x] Private GitHub repo created, initial commit pushed
 
 ---
 
