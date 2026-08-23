@@ -634,6 +634,98 @@ export class OrdersService {
     return this.view(updated);
   }
 
+  /**
+   * What couriers still owe this shop. Grouped by courier because that is
+   * how settlement actually arrives — one payout covering many parcels.
+   */
+  async codReceivables(shopId: string) {
+    const orders = await this.orders.findUnsettledCod(shopId);
+    const now = Date.now();
+    const DAY = 24 * 60 * 60_000;
+
+    const byCourier = new Map<
+      string,
+      { courier: string; parcels: number; owedPoisha: number; oldestDays: number }
+    >();
+    for (const o of orders) {
+      const courier = (o.courier ?? o.courierBooking?.provider ?? 'unknown').toLowerCase();
+      const days = o.deliveredAt
+        ? Math.floor((now - new Date(o.deliveredAt).getTime()) / DAY)
+        : 0;
+      const row =
+        byCourier.get(courier) ??
+        { courier, parcels: 0, owedPoisha: 0, oldestDays: 0 };
+      row.parcels += 1;
+      row.owedPoisha += o.codDuePoisha;
+      row.oldestDays = Math.max(row.oldestDays, days);
+      byCourier.set(courier, row);
+    }
+
+    return {
+      totalOwedPoisha: orders.reduce((sum, o) => sum + o.codDuePoisha, 0),
+      parcels: orders.length,
+      byCourier: [...byCourier.values()].sort((a, b) => b.owedPoisha - a.owedPoisha),
+      orders: orders.map((o) => ({
+        ...this.view(o),
+        /**
+         * Days since delivery. A courier settling weekly makes anything past
+         * ~10 days worth a phone call.
+         */
+        waitingDays: o.deliveredAt
+          ? Math.floor((now - new Date(o.deliveredAt).getTime()) / DAY)
+          : 0,
+      })),
+    };
+  }
+
+  /**
+   * Record what actually landed. The amount is entered by the seller rather
+   * than assumed from codDue, because couriers deduct their fee from the
+   * settlement — booking it as the full amount would overstate income.
+   */
+  async recordCodPayout(
+    shopId: string,
+    orderId: string,
+    dto: { amountPoisha: number; receivedAt?: string; note?: string },
+  ) {
+    const order = await this.orders.findById(shopId, orderId);
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.status !== 'delivered') {
+      throw new BadRequestException(
+        'Only a delivered order has cash for the courier to settle',
+      );
+    }
+    if (order.codPayout) {
+      throw new BadRequestException('This payout was already recorded');
+    }
+    const receivedAt = dto.receivedAt ? new Date(dto.receivedAt) : new Date();
+    if (Number.isNaN(receivedAt.getTime())) {
+      throw new BadRequestException('Invalid payout date');
+    }
+    const updated = await this.orders.updateById(shopId, orderId, {
+      $set: {
+        codPayout: {
+          receivedAt,
+          amountPoisha: dto.amountPoisha,
+          note: dto.note?.trim() ?? '',
+        },
+      },
+    });
+    if (!updated) throw new NotFoundException('Order not found');
+    this.events.emit(shopId, 'order.updated', { orderId, status: updated.status });
+    return this.view(updated);
+  }
+
+  /** Undo a mis-entered settlement. */
+  async clearCodPayout(shopId: string, orderId: string) {
+    const updated = await this.orders.updateById(shopId, orderId, {
+      $set: { codPayout: null },
+    });
+    if (!updated) throw new NotFoundException('Order not found');
+    this.events.emit(shopId, 'order.updated', { orderId, status: updated.status });
+    return this.view(updated);
+  }
+
   /** The morning checklist: advances claimed but not yet checked off. */
   async unverifiedAdvances(shopId: string) {
     const orders = await this.orders.findUnverifiedAdvances(shopId);
@@ -746,6 +838,13 @@ export class OrdersService {
           }
         : null,
       deliveredAt: o.deliveredAt ?? null,
+      codPayout: o.codPayout
+        ? {
+            receivedAt: o.codPayout.receivedAt,
+            amountPoisha: o.codPayout.amountPoisha,
+            note: o.codPayout.note ?? '',
+          }
+        : null,
       trackToken: o.trackToken ?? null,
       createdAt: (o as unknown as { createdAt: Date }).createdAt,
       // Orders written before backdating existed carry no placedAt.

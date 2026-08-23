@@ -15,12 +15,14 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import {
+  IsDateString,
   IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -36,6 +38,22 @@ import { CustomerRepository } from '../database/repositories/customer.repository
 import { StockAlertRepository } from '../database/repositories/stock-alert.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { CreateOrderDto, UpdateOrderDto } from './dto/order.dto';
+
+class RecordCodPayoutDto {
+  /** What actually landed — normally codDue minus the courier's fee. */
+  @IsInt()
+  @Min(0)
+  amountPoisha: number;
+
+  @IsOptional()
+  @IsDateString()
+  receivedAt?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  note?: string;
+}
 
 class ListOrdersQuery {
   @IsOptional()
@@ -102,6 +120,29 @@ export class OrdersController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     return this.orders.parseScreenshot(user.shopId, file);
+  }
+
+  /** What couriers still owe this shop, grouped the way settlement arrives. */
+  @Get('cod/receivables')
+  codReceivables(@CurrentUser() user: AuthenticatedUser) {
+    return this.orders.codReceivables(user.shopId);
+  }
+
+  @Post(':id/cod-payout')
+  recordCodPayout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: RecordCodPayoutDto,
+  ) {
+    return this.orders.recordCodPayout(user.shopId, id, dto);
+  }
+
+  @Delete(':id/cod-payout')
+  clearCodPayout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.orders.clearCodPayout(user.shopId, id);
   }
 
   /** Morning checklist: advances a buyer claims but the seller has not checked. */

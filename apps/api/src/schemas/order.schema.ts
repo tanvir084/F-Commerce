@@ -240,6 +240,31 @@ export class Order {
 
   @Prop()
   deliveredAt?: Date;
+
+  /**
+   * COD settlement. Delivered is NOT paid: the courier collected the cash
+   * from the buyer and holds it until the next settlement cycle, minus its
+   * own fee. Without this the reports count money the shop has not received
+   * and a short or late payout goes unnoticed.
+   *
+   * null = still owed. `amountPoisha` is what actually landed, which is
+   * normally codDue minus the courier's charge.
+   */
+  @Prop({
+    type: raw({
+      receivedAt: { type: Date, required: true },
+      amountPoisha: {
+        type: Number,
+        required: true,
+        min: 0,
+        validate: Number.isInteger,
+      },
+      note: { type: String, trim: true, default: '' },
+    }),
+    default: null,
+    _id: false,
+  })
+  codPayout: { receivedAt: Date; amountPoisha: number; note: string } | null;
 }
 
 export const OrderSchema = SchemaFactory.createForClass(Order);

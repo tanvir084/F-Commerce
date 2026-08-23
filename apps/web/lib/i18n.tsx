@@ -480,6 +480,22 @@ const BN: Record<string, string> = {
   'less than last month': 'গত মাস থেকে কম',
   'Orders (this month)': 'Order (এ মাসে)',
   'COD pending': 'COD বাকি',
+  'COD to collect': 'COD আদায়',
+  'Courier owes you': 'Courier আপনাকে দেবে',
+  'Parcels the buyer paid for and the courier still owes you. Tick them off when a settlement lands.':
+    'ক্রেতা টাকা দিয়েছে, courier এখনো আপনাকে দেয়নি — এমন parcel। Settlement এলে টিক দিন।',
+  'Total owed': 'মোট পাওনা',
+  parcels: 'parcel',
+  'Nothing outstanding ✓': 'কোনো পাওনা নেই ✓',
+  'Every delivered parcel has been settled.': 'পৌঁছে যাওয়া সব parcel-এর হিসাব মিলেছে।',
+  Delivered: 'পৌঁছেছে',
+  'days waiting': 'দিন ধরে বাকি',
+  Received: 'পেয়েছি',
+  'Amount actually received, if the courier deducted a fee':
+    'হাতে আসা টাকা — courier fee কেটে থাকলে সেটিই লিখুন',
+  'all settled': 'সব মিলেছে',
+  oldest: 'সবচেয়ে পুরনো',
+  d: 'দিন',
   'on the way': 'পথে',
   'Weekly sales': 'সাপ্তাহিক বিক্রি',
   'No orders yet — the chart appears once you add your first order.':

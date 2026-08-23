@@ -146,6 +146,25 @@ export class OrderRepository implements OnModuleInit {
       .exec();
   }
 
+  /**
+   * Delivered parcels whose cash the courier has not settled yet — the
+   * shop's COD receivable. Only courier orders: a pickup buyer paid at the
+   * counter, so nobody is holding that money.
+   */
+  findUnsettledCod(shopId: ShopId, limit = 500): Promise<OrderDocument[]> {
+    return this.model
+      .find({
+        shopId,
+        status: 'delivered',
+        channel: 'courier',
+        codDuePoisha: { $gt: 0 },
+        codPayout: null,
+      })
+      .sort({ deliveredAt: 1 }) // oldest debt first — that is what chases
+      .limit(limit)
+      .exec();
+  }
+
   findByTrackToken(token: string): Promise<OrderDocument | null> {
     return this.model.findOne({ trackToken: token }).exec();
   }

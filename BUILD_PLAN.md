@@ -380,8 +380,19 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     ~90% who check out as guests currently get nothing after the
     confirmation screen; this closes it and cuts "order kothay?" calls
 
+- [x] **E. COD payout reconciliation** (added 2026-08-23)
+  - Delivered is not paid: the courier holds the buyer's cash until its
+    settlement cycle, minus its fee. Orders carry a payout record, so the
+    reports stop counting money the shop has not received
+  - A receivables screen grouped by courier — that is how settlement arrives
+    — with ageing, so a late or short payout is visible instead of silent
+  - The amount received is entered rather than assumed from codDue, because
+    couriers deduct their charge from the settlement
+  - Still to pair with it: the expense ledger (courier bills, packaging, FB
+    boosting) that turns the report into a true monthly P&L
+
 Deferred with this phase (picked from the same research, buildable later):
-COD payout reconciliation + expense ledger (true monthly P&L), multi-item
+expense ledger (the other half of a true monthly P&L), multi-item
 storefront cart (checkout is single-product today), storefront search box,
 courier status auto-sync from Steadfast/Pathao APIs (would automate part B's
 outcomes), duplicate-order merge (same phone twice in an hour → one parcel),

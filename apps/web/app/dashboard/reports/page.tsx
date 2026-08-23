@@ -24,6 +24,9 @@ interface Summary {
     monthReturns: number;
     codPendingPoisha: number;
     codPendingCount: number;
+    codOwedPoisha?: number;
+    codOwedCount?: number;
+    codOwedOldestDays?: number;
   };
   profit: { today: Margin; month: Margin };
   weeks: Array<{ weekStart: string; newPoisha: number; usedPoisha: number }>;
@@ -154,6 +157,21 @@ export default function ReportsPage() {
           value={formatTaka(tiles.codPendingPoisha)}
           valueClass="text-amber-700"
           sub={`${count(tiles.codPendingCount, 'parcel')} ${t('on the way')}`}
+        />
+        {/* Delivered but unsettled — the buyer has paid, the courier has not
+            passed it on. Previously this money simply vanished from the
+            report the moment an order was marked delivered. */}
+        <Tile
+          label={t('Courier owes you')}
+          value={formatTaka(tiles.codOwedPoisha ?? 0)}
+          valueClass={
+            (tiles.codOwedOldestDays ?? 0) >= 10 ? 'text-red-600' : 'text-slate-900'
+          }
+          sub={
+            (tiles.codOwedCount ?? 0) === 0
+              ? t('all settled')
+              : `${count(tiles.codOwedCount ?? 0, 'parcel')} · ${t('oldest')} ${num(tiles.codOwedOldestDays ?? 0)}${t('d')}`
+          }
         />
       </div>
 

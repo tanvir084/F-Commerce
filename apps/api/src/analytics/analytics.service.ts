@@ -140,8 +140,19 @@ export class AnalyticsService {
     const monthPoisha = sum(monthSales);
     const prevMonthPoisha = sum(prevMonthSales);
 
+    // In flight: the buyer has not paid anyone yet.
     const codPending = all.filter(
       (o) => o.status === 'pending' || o.status === 'shipped',
+    );
+    // Delivered but unsettled: the buyer HAS paid — the courier is holding
+    // it. Counting this as money in hand is what made the old tile
+    // misleading, since a delivered order simply vanished from "pending".
+    const codOwed = all.filter(
+      (o) =>
+        o.status === 'delivered' &&
+        o.channel === 'courier' &&
+        o.codDuePoisha > 0 &&
+        !o.codPayout,
     );
 
     // ---- weekly chart (last 8 weeks, split new/used) -----------------------
@@ -291,6 +302,17 @@ export class AnalyticsService {
         ).length,
         codPendingPoisha: codPending.reduce((s, o) => s + o.codDuePoisha, 0),
         codPendingCount: codPending.length,
+        /** Delivered, cash collected by the courier, not yet settled to us. */
+        codOwedPoisha: codOwed.reduce((s, o) => s + o.codDuePoisha, 0),
+        codOwedCount: codOwed.length,
+        /** Longest a settled-nothing parcel has been waiting. */
+        codOwedOldestDays: codOwed.reduce((max, o) => {
+          if (!o.deliveredAt) return max;
+          const days = Math.floor(
+            (now.getTime() - new Date(o.deliveredAt).getTime()) / DAY,
+          );
+          return Math.max(max, days);
+        }, 0),
       },
       profit: { today: todayMargin, month: monthMargin },
       weeks,
