@@ -6,6 +6,7 @@ with courier booking, and a grounded Bengali inbox assistant (RAG).
 
 Dogfooded on the real shop **Tech Mohol** (pre-owned + new networking/PC gear).
 
+- Where the project stands, and what is left: [`HANDOFF.md`](HANDOFF.md)
 - Roadmap and build history: [`BUILD_PLAN.md`](BUILD_PLAN.md)
 - Conventions that are non-negotiable: [`CLAUDE.md`](CLAUDE.md)
 
