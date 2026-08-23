@@ -425,31 +425,50 @@ SMS/OTP, advances, per-phone fraud signals, order history.
     verification record, scales with quantity, and does not stack with the
     RTO shield's own advance — both are deposits, so the larger covers both
 
-Owner's call (2026-08-23): the rest of this list waits until there are real
-users asking for it. Building for hypothetical shops is speculative work.
+---
 
-Deferred with this phase (picked from the same research, buildable later):
-courier status auto-sync from Steadfast/Pathao APIs (would automate part B's
-outcomes), duplicate-order merge (same phone twice in an hour → one parcel),
-size-exchange workflow (pairs with variants), pre-orders (notify-me → paid
-commitment), store credit + loyalty points, per-district courier fee table,
-wholesale quantity pricing, trade-in intake form for used-goods shops,
-invoice/packing-slip PDF, live-sale mode with per-product short codes,
-spin-the-wheel coupon (one spin per phone; prizes ride the existing coupon
-engine — gamified popups convert 8–15% vs 3–5% plain), buyer-side digital
-warranty card with expiry-reminder push (warranty data + delivery date +
-push all exist), WhatsApp Business catalog export alongside the FB feed,
-opt-in platform shop directory ("mall" page), consumable reorder reminders,
-platform-wide cross-shop fraud signals (privacy-aware aggregate of the
-per-shop history this platform already holds), Eid/festival toolkit
-(order-by-X-for-Eid delivery-deadline countdown, holiday shipping notice,
-pre-peak stock checklist — pre-Eid delivery volume runs ~25% above normal),
-bulk product import from CSV/Excel (onboarding + migration from other
-platforms), public product Q&A on the storefront (trust + SEO, no AI),
-courier claim tracker for lost/damaged parcels (compensation follow-ups die
-in Messenger threads today), installable dashboard PWA (manifest + the
-existing service worker → home-screen app without a Play Store release),
-and accountant-friendly CSV export of orders and expenses.
+## Not building (owner's call, 2026-08-23)
+
+These came out of competitor and market research, not from anyone asking for
+them. Building for hypothetical shops is speculative work, so they wait for a
+real user to ask. Recorded here so the decision is not quietly re-litigated —
+and so nothing has to be rediscovered if one is ever wanted.
+
+**Selling**
+- Duplicate-order merge (same phone twice in an hour → one parcel)
+- Size-exchange workflow (pairs with variants)
+- Store credit + loyalty points
+- Wholesale quantity pricing; per-district courier fee table
+- Trade-in intake form for used-goods shops
+- Live-sale mode with per-product short codes
+- Spin-the-wheel coupon (prizes ride the existing coupon engine)
+- Consumable reorder reminders
+
+**Paperwork and money**
+- Invoice / packing-slip PDF
+- Accountant-friendly CSV export of orders and expenses
+- Courier claim tracker for lost or damaged parcels
+
+**Reach**
+- Bulk product import from CSV/Excel (onboarding and migration)
+- Public product Q&A on the storefront (trust + SEO, no AI)
+- WhatsApp Business catalog export alongside the FB feed
+- Opt-in platform shop directory ("mall" page)
+- Eid/festival toolkit (delivery-deadline countdown, holiday notice,
+  pre-peak stock checklist — pre-Eid volume runs ~25% above normal)
+- Installable dashboard PWA (manifest + the existing service worker)
+
+**Needs something we do not have yet**
+- Courier status auto-sync from Steadfast/Pathao (needs live API access)
+- Platform-wide cross-shop fraud signals (needs many shops to be meaningful,
+  and a privacy decision before it is built)
+- Buyer-side digital warranty card with expiry-reminder push (the data all
+  exists; folded into the QR work if that goes ahead)
+
+**Earlier parked items, unchanged**
+- AI photo cleanup for product images (background removal)
+- Referral codes, POS with camera barcode, label printing, staff roles,
+  ownership-transfer certificate for resold used units
 
 ---
 

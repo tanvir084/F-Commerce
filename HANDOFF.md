@@ -22,12 +22,12 @@ Repo: `github.com/tanvir084/F-Commerce`. Node 22 (`nvm use`), Mongo on **27018**
 
 ## Current state
 
-- **Tests:** ~315 API, 36 engine, 43 web. All green; `pnpm lint` clean
+- **Tests:** ~326 API, 36 engine, 43 web. All green; `pnpm lint` clean
   (`noUnusedLocals` + `noUnusedParameters` on in all three packages).
 - **Plan:** 70 of 85 items checked.
 - Weeks 0–7 complete. Phases 2–5 complete (5 = A RTO shield, B delivery
   analytics, C variants, D chat/tracking, E COD reconciliation, F expenses,
-  G cart, H search).
+  G cart, H search, I pre-orders).
 - Two security/design audits done; every high and medium finding closed.
 
 ---
@@ -89,23 +89,20 @@ that genuinely need a deployed environment:
 - JWTs from `localStorage` → httpOnly/Secure cookies + CSRF
 - rate limits and login cooldown → shared store (Redis)
 
-### Built, not yet done (ordered by value)
-1. **Bulk CSV/Excel product import** — onboarding accelerator; today every
-   seller retypes their catalogue.
-2. **Invoice / packing-slip PDF**.
-3. **Accountant CSV export** of orders and expenses.
-4. Duplicate-order merge (same phone twice in an hour → one parcel).
-5. Pre-orders (notify-me → paid commitment).
-6. Public product Q&A on the storefront (trust + SEO, no AI).
-7. Store credit + loyalty points.
-8. Installable dashboard PWA (manifest + the existing service worker).
-9. Eid/festival toolkit (delivery-deadline countdown, holiday notice,
-   pre-peak stock checklist — pre-Eid volume runs ~25% above normal).
-10. Courier status auto-sync (needs live courier API access).
-11. Size-exchange workflow, per-district fee table, wholesale tiers,
-    trade-in intake, live-sale short codes, spin-the-wheel coupon, digital
-    warranty card, WhatsApp catalog export, shop directory, reorder
-    reminders, cross-shop fraud signals, courier claim tracker.
+### Deliberately not built
+A research-derived backlog of ~25 features (invoice PDF, CSV import, store
+credit, PWA, Eid toolkit, live-sale codes and the rest) is listed under
+"Not building" in `BUILD_PLAN.md`. The owner's call on 2026-08-23: these wait
+for a real user to ask, because building for hypothetical shops is
+speculative. The list is kept so nothing has to be rediscovered.
+
+### Under consideration (2026-08-23)
+- **QR warranty depth + testing** — the genuine differentiator; nobody else in
+  this market does per-unit verification.
+- **Per-shop design customisation**, possibly paid.
+- **Prettier shop URLs** — subdomain (`tech-mohol.example.com`) or a seller's
+  own domain, instead of `/s/tech-mohol`. The routing layer is buildable now;
+  wildcard DNS and TLS are hosting work.
 
 ### Known minor issues, none blocking
 - Per-phone SMS cap not implemented — only matters once a real gateway
