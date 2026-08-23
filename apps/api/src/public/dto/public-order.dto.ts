@@ -133,6 +133,36 @@ export class AbandonedDto {
   qty?: number;
 }
 
+const BD_PHONE = /^01\d{9}$/;
+
+/** Buyer proves ownership of a shielded order: order id from the URL + the phone it was placed with. */
+export class VerifyOrderOtpDto {
+  @Matches(BD_PHONE, { message: 'phone must be a valid BD mobile number (01XXXXXXXXX)' })
+  phone: string;
+
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'code must be 6 digits' })
+  code: string;
+}
+
+export class ResendOrderOtpDto {
+  @Matches(BD_PHONE, { message: 'phone must be a valid BD mobile number (01XXXXXXXXX)' })
+  phone: string;
+}
+
+export class ClaimAdvanceDto {
+  @Matches(BD_PHONE, { message: 'phone must be a valid BD mobile number (01XXXXXXXXX)' })
+  phone: string;
+
+  @IsIn(['bkash', 'nagad'])
+  method: 'bkash' | 'nagad';
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  trxId: string;
+}
+
 export class NotifyMeDto {
   @Matches(/^01\d{9}$/, {
     message: 'phone must be a valid BD mobile number (01XXXXXXXXX)',

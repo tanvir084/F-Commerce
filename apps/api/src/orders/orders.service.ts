@@ -43,6 +43,7 @@ import {
   parseModelJson,
 } from './screenshot.util';
 import { CreateOrderDto, UpdateOrderDto } from './dto/order.dto';
+import { isVerified, ShieldDecision } from './verification.service';
 
 /** Buyer-facing wording for the statuses worth interrupting someone about. */
 const BUYER_STATUS_MESSAGES: Partial<
@@ -346,6 +347,8 @@ export class OrdersService {
       courierFees: { insideDhakaPoisha: number; outsideDhakaPoisha: number };
       /** Already validated and claimed by CouponsService. */
       coupon?: { code: string; discountPoisha: number };
+      /** RTO-shield decision for this phone, or null when it does not apply. */
+      shield?: ShieldDecision | null;
     },
   ) {
     const product = await this.products.findById(shopId, dto.productId);
@@ -402,6 +405,16 @@ export class OrdersService {
       status: 'requested',
       source: 'storefront',
       stockApplied: false,
+      verification: dto.shield
+        ? {
+            risk: dto.shield.risk,
+            reasons: dto.shield.reasons,
+            otpRequired: dto.shield.otpRequired,
+            otpVerifiedAt: null,
+            advanceRequiredPoisha: dto.shield.advanceRequiredPoisha,
+            advanceClaim: null,
+          }
+        : null,
     } as never);
 
     // Nudge any open dashboard: a buyer is waiting for confirmation.
@@ -604,6 +617,17 @@ export class OrdersService {
       couponCode: o.couponCode ?? null,
       couponDiscountPoisha: o.couponDiscountPoisha ?? 0,
       source: o.source ?? 'dashboard',
+      verification: o.verification
+        ? {
+            risk: o.verification.risk,
+            reasons: o.verification.reasons ?? [],
+            otpRequired: o.verification.otpRequired,
+            otpVerifiedAt: o.verification.otpVerifiedAt ?? null,
+            advanceRequiredPoisha: o.verification.advanceRequiredPoisha ?? 0,
+            advanceClaim: o.verification.advanceClaim ?? null,
+            verified: isVerified(o.verification),
+          }
+        : null,
       note: o.note ?? null,
       trackingNote: o.trackingNote ?? null,
       courierBooking: o.courierBooking

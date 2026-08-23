@@ -19,6 +19,17 @@ export const TERMINAL_STATUSES: OrderStatus[] = ['returned', 'cancelled'];
 export const ORDER_CHANNELS = ['courier', 'pickup'] as const;
 export type OrderChannel = (typeof ORDER_CHANNELS)[number];
 
+export interface OrderVerification {
+  /** Combined local + external risk at the moment of the request. */
+  risk: 'new' | 'good' | 'watch' | 'high';
+  /** Why the shield fired — shown to the seller, never to the buyer. */
+  reasons: string[];
+  otpRequired: boolean;
+  otpVerifiedAt: Date | null;
+  advanceRequiredPoisha: number;
+  advanceClaim: { method: string; trxId: string; claimedAt: Date } | null;
+}
+
 /** Where an order came from: typed in by the seller, or placed by a buyer. */
 export const ORDER_SOURCES = ['dashboard', 'storefront'] as const;
 export type OrderSource = (typeof ORDER_SOURCES)[number];
@@ -122,6 +133,33 @@ export class Order {
   /** Free-form note from the seller, e.g. "advance 500 bKash trxID ...". */
   @Prop({ trim: true })
   note?: string;
+
+  /**
+   * RTO-shield verification for a storefront request. null = the shield did
+   * not apply (normal buyer). The seller is never blocked by this — it is
+   * the signal they use to decide whether to call before booking.
+   */
+  @Prop({
+    type: raw({
+      risk: { type: String, required: true },
+      reasons: { type: [String], default: [] },
+      otpRequired: { type: Boolean, default: false },
+      otpVerifiedAt: { type: Date, default: null },
+      advanceRequiredPoisha: { type: Number, default: 0 },
+      advanceClaim: {
+        type: raw({
+          method: { type: String, required: true },
+          trxId: { type: String, required: true, trim: true },
+          claimedAt: { type: Date, required: true },
+        }),
+        default: null,
+        _id: false,
+      },
+    }),
+    default: null,
+    _id: false,
+  })
+  verification: OrderVerification | null;
 
   /** Courier consignment id / any tracking note. */
   @Prop({ trim: true })

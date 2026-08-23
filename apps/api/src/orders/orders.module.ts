@@ -8,6 +8,8 @@ import { BillingModule } from '../billing/billing.module';
 import { EventsModule } from '../events/events.module';
 import { PushModule } from '../push/push.module';
 import { OrdersService } from './orders.service';
+import { VerificationService } from './verification.service';
+import { CustomersModule } from '../customers/customers.module';
 import { BlocklistService } from './blocklist.service';
 import {
   BlocklistController,
@@ -23,14 +25,18 @@ import {
     EngineModule,
     FraudModule,
     CourierModule,
-    BillingModule, EventsModule, PushModule],
+    BillingModule,
+    EventsModule,
+    PushModule,
+    CustomersModule,
+  ],
   controllers: [
     OrdersController,
     BlocklistController,
     ShopCustomersController,
     StockAlertsController,
   ],
-  providers: [OrdersService, BlocklistService],
-  exports: [OrdersService, BlocklistService],
+  providers: [OrdersService, BlocklistService, VerificationService],
+  exports: [OrdersService, BlocklistService, VerificationService],
 })
 export class OrdersModule {}

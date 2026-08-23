@@ -15,7 +15,12 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { TRUST_BADGE_ICONS, TrustBadgeIcon } from '../../schemas';
+import {
+  RTO_APPLY_TO,
+  RtoApplyTo,
+  TRUST_BADGE_ICONS,
+  TrustBadgeIcon,
+} from '../../schemas';
 import { ThemeDto } from './theme.dto';
 
 class ShopNameDto {
@@ -88,6 +93,21 @@ class AdvancePaymentDto {
   @IsString()
   @MaxLength(200)
   instructions?: string;
+}
+
+class RtoShieldDto {
+  @IsBoolean()
+  enabled: boolean;
+
+  @IsIn(RTO_APPLY_TO)
+  applyTo: RtoApplyTo;
+
+  @IsBoolean()
+  requireOtp: boolean;
+
+  @IsInt()
+  @Min(0)
+  advancePoisha: number;
 }
 
 class FeaturesDto {
@@ -180,6 +200,14 @@ export class UpdateShopDto {
   @ValidateNested()
   @Type(() => FeaturesDto)
   features?: FeaturesDto;
+
+  /** RTO shield rule; null switches it off entirely. */
+  @IsOptional()
+  @ValidateIf((o: UpdateShopDto) => o.rtoShield !== null)
+  @IsObject()
+  @ValidateNested()
+  @Type(() => RtoShieldDto)
+  rtoShield?: RtoShieldDto | null;
 
   /** [] shows no badges at all; null goes back to the feature-based defaults. */
   @IsOptional()

@@ -7,11 +7,13 @@ import {
 } from '@nestjs/common';
 import { DEFAULT_WARRANTY_EXCLUSIONS, ShopDocument } from '../schemas';
 import { ShopRepository } from '../database/repositories/shop.repository';
+import { OrderRepository } from '../database/repositories/order.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import { OrdersService } from '../orders/orders.service';
+import { VerificationService } from '../orders/verification.service';
 import { BlocklistService } from '../orders/blocklist.service';
 import { CustomersService } from '../customers/customers.service';
 import { normalizeTheme } from '../shop/theme.util';
@@ -40,6 +42,8 @@ export class PublicService {
     private readonly discounts: DiscountRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     private readonly orders: OrdersService,
+    private readonly verification: VerificationService,
+    private readonly orderDocs: OrderRepository,
     private readonly blocklist: BlocklistService,
     private readonly customers: CustomersService,
     private readonly coupons: CouponsService,
@@ -210,9 +214,14 @@ export class PublicService {
         })
       : null;
 
+    // RTO shield: does this phone have to prove intent first? Decided before
+    // the order exists so the decision is stored on it from the start.
+    const shield = await this.verification.decide(shop, dto.buyerPhone);
+
     let order;
     try {
       order = await this.orders.createRequest(shopId, {
+        shield,
         productId: dto.productId,
         qty: dto.qty,
         buyerName: dto.buyerName,
@@ -255,7 +264,15 @@ export class PublicService {
       address: dto.address,
     });
 
-    // Confirmation payload for the buyer — no internal fields.
+    // A shielded order gets its code straight away. Best-effort: an SMS
+    // failure leaves the order in place; the buyer can ask for a resend.
+    if (shield?.otpRequired) {
+      const doc = await this.orderDocs.findById(shopId, order.id);
+      if (doc) await this.verification.sendOtp(doc, shop.name.bn);
+    }
+
+    // Confirmation payload for the buyer — no internal fields, and never the
+    // reasons the shield fired.
     return {
       orderId: order.id,
       status: order.status,
@@ -265,7 +282,40 @@ export class PublicService {
       couponCode: order.couponCode,
       couponDiscountPoisha: order.couponDiscountPoisha,
       shop: { name: shop.name, contactPhone: shop.contactPhone },
+      verification: shield
+        ? {
+            otpRequired: shield.otpRequired,
+            advanceRequiredPoisha: shield.advanceRequiredPoisha,
+          }
+        : null,
     };
+  }
+
+  // ---- RTO shield: buyer proves intent -------------------------------------
+
+  async verifyOrderOtp(slug: string, orderId: string, phone: string, code: string) {
+    const shop = await this.requireShop(slug);
+    return this.verification.verifyOtp(shop, orderId, phone, code);
+  }
+
+  async resendOrderOtp(slug: string, orderId: string, phone: string) {
+    const shop = await this.requireShop(slug);
+    return this.verification.resendOtp(shop, orderId, phone);
+  }
+
+  async claimOrderAdvance(
+    slug: string,
+    orderId: string,
+    dto: { phone: string; method: 'bkash' | 'nagad'; trxId: string },
+  ) {
+    const shop = await this.requireShop(slug);
+    return this.verification.claimAdvance(shop, orderId, dto.phone, dto);
+  }
+
+  private async requireShop(slug: string): Promise<ShopDocument> {
+    const shop = await this.shops.findBySlug(slug);
+    if (!shop) throw new NotFoundException('Shop not found');
+    return shop;
   }
 
   /** Trust page for /v/[publicSlug]. */

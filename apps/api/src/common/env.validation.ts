@@ -41,7 +41,7 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
     ['EMBEDDING_PROVIDER', ['ollama', 'openai']],
     ['LLM_PROVIDER', ['ollama', 'anthropic']],
     ['STORAGE_DRIVER', ['local', 's3']],
-    ['FRAUD_PROVIDER', ['none']],
+    ['FRAUD_PROVIDER', ['none', 'fraudbd']],
     ['SMS_PROVIDER', ['log']],
   ];
   for (const [key, allowed] of enums) {

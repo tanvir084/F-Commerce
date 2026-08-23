@@ -322,7 +322,7 @@ Research-driven (competitor + RTO literature): COD return-to-origin runs
 pivot is incomplete without variants. Everything here reuses existing infra —
 SMS/OTP, advances, per-phone fraud signals, order history.
 
-- [ ] **A. RTO shield — selective order verification**
+- [x] **A. RTO shield — selective order verification**
   - Per-shop rules on storefront order requests, keyed off the existing
     per-phone fraud signal: normal buyers feel nothing; a watch/high-risk
     phone must confirm by SMS OTP (existing SMS provider + OTP infra) and/or

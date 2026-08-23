@@ -191,6 +191,35 @@ const BN: Record<string, string> = {
   'Pickup discount rules': 'Pickup ছাড়ের নিয়ম',
   'Assistant tone rules': 'Assistant-এর ভাষার নিয়ম',
   'What this shop sells': 'আপনার দোকান কী বিক্রি করে',
+  'RTO shield': 'RTO shield',
+  'Make risky buyers confirm before you book a courier. A failed delivery costs ৳100–200 in two-way fees; ordinary buyers never see this step.':
+    'ঝুঁকিপূর্ণ ক্রেতাকে courier book করার আগে confirm করান। একটি ফেরত parcel-এ দুই দিকের fee-তে ৳১০০–২০০ যায়; সাধারণ ক্রেতা এই ধাপ দেখেই না।',
+  'Who has to confirm': 'কাকে confirm করতে হবে',
+  'High-risk phones only (returned more than they received)':
+    'শুধু high-risk নম্বর (যত নিয়েছে তার চেয়ে বেশি ফেরত দিয়েছে)',
+  'Any phone with a past return or cancel': 'আগে ফেরত বা cancel করা যেকোনো নম্বর',
+  'Every storefront order': 'Storefront-এর প্রতিটি order',
+  'Risk combines this shop’s own order history with a cross-courier lookup of the phone number.':
+    'ঝুঁকি হিসাব হয় এই দোকানের নিজের order history আর নম্বরটির courier-ভিত্তিক lookup মিলিয়ে।',
+  'Risk is judged from this shop’s own order history with that phone number.':
+    'ঝুঁকি হিসাব হয় ওই নম্বরের সাথে এই দোকানের নিজের order history থেকে।',
+  'Require an SMS code': 'SMS code লাগবে',
+  'A 6-digit code goes to the number on the order; proves the phone is real and in their hand.':
+    'Order-এর নম্বরে ৬ সংখ্যার code যায়; প্রমাণ হয় নম্বরটি আসল এবং তার হাতেই আছে।',
+  'Require an advance (৳)': 'অগ্রিম লাগবে (৳)',
+  'The buyer sends it by bKash/Nagad and submits the transaction ID. 0 = off.':
+    'ক্রেতা bKash/Nagad-এ পাঠিয়ে transaction ID দেবে। ০ = বন্ধ।',
+  'Set your bKash/Nagad numbers above first — buyers need somewhere to send it.':
+    'আগে উপরে bKash/Nagad নম্বর দিন — ক্রেতা কোথায় পাঠাবে?',
+  'Turn on the SMS code, an advance, or both — otherwise there is nothing for the buyer to confirm.':
+    'SMS code, অগ্রিম বা দুটোই চালু করুন — নইলে ক্রেতার confirm করার কিছু নেই।',
+  'Verified ✓': 'যাচাই হয়েছে ✓',
+  'Awaiting confirmation': 'Confirm-এর অপেক্ষায়',
+  'SMS code not entered yet.': 'SMS code এখনো দেয়নি।',
+  'Advance not submitted yet.': 'অগ্রিম এখনো জমা দেয়নি।',
+  'Call before booking.': 'Book করার আগে ফোন করুন।',
+  'Advance claimed': 'অগ্রিম দাবি করেছে',
+  'check your statement before confirming': 'confirm করার আগে statement মিলিয়ে নিন',
   'Turn off anything that does not apply to your products.':
     'যেটা আপনার পণ্যের সাথে যায় না সেটা বন্ধ করে দিন।',
   'New / Pre-owned': 'নতুন / ব্যবহৃত',

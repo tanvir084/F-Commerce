@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n';
 import { api, ApiError, revalidateStorefront } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha } from '@/lib/format';
 import { ShopProfilePanel } from '@/components/ShopProfilePanel';
+import { RtoShieldPanel, RtoShieldRule } from '@/components/RtoShieldPanel';
 import { ALL_FEATURES_ON, ShopFeatures, TrustBadge } from '@/lib/public-api';
 import { useFeatures } from '@/lib/shop-features';
 
@@ -33,6 +34,8 @@ interface ShopSettings {
   pathaoConnected: boolean;
   features?: ShopFeatures;
   trustBadges?: TrustBadge[];
+  rtoShield?: RtoShieldRule;
+  crossCourierCheck?: boolean;
 }
 
 const field =
@@ -443,6 +446,19 @@ export default function SettingsPage() {
           {saved && <span className="text-sm font-medium text-green-600">{t('Saved ✓')}</span>}
         </div>
       </form>
+
+      <RtoShieldPanel
+        initial={
+          shop.rtoShield ?? {
+            enabled: false,
+            applyTo: 'high',
+            requireOtp: true,
+            advancePoisha: 0,
+          }
+        }
+        hasAdvanceNumbers={!!(shop.advancePayment?.bkash || shop.advancePayment?.nagad)}
+        crossCourierCheck={shop.crossCourierCheck ?? false}
+      />
 
       <ShopProfilePanel
         slug={shop.slug}

@@ -2,17 +2,21 @@ import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { PublicService } from './public.service';
 import {
   AbandonedDto,
+  ClaimAdvanceDto,
   CouponPreviewDto,
   CreateReviewDto,
   NotifyMeDto,
   PublicOrderDto,
   PushSubscribeDto,
+  ResendOrderOtpDto,
+  VerifyOrderOtpDto,
 } from './dto/public-order.dto';
 import {
   CouponRateLimitGuard,
   NotifyRateLimitGuard,
   OrderRateLimitGuard,
   ReviewRateLimitGuard,
+  VerifyRateLimitGuard,
 } from './order-rate-limit.guard';
 
 @Controller('public')
@@ -33,6 +37,39 @@ export class PublicController {
   @UseGuards(OrderRateLimitGuard)
   createOrder(@Param('slug') slug: string, @Body() dto: PublicOrderDto) {
     return this.publicService.createOrderRequest(slug, dto);
+  }
+
+  // RTO shield — the buyer proves intent on a flagged order. Every route
+  // requires the phone the order was placed with; an order id alone opens
+  // nothing.
+  @Post('shops/:slug/orders/:orderId/verify-otp')
+  @UseGuards(VerifyRateLimitGuard)
+  verifyOrderOtp(
+    @Param('slug') slug: string,
+    @Param('orderId') orderId: string,
+    @Body() dto: VerifyOrderOtpDto,
+  ) {
+    return this.publicService.verifyOrderOtp(slug, orderId, dto.phone, dto.code);
+  }
+
+  @Post('shops/:slug/orders/:orderId/resend-otp')
+  @UseGuards(VerifyRateLimitGuard)
+  resendOrderOtp(
+    @Param('slug') slug: string,
+    @Param('orderId') orderId: string,
+    @Body() dto: ResendOrderOtpDto,
+  ) {
+    return this.publicService.resendOrderOtp(slug, orderId, dto.phone);
+  }
+
+  @Post('shops/:slug/orders/:orderId/advance')
+  @UseGuards(VerifyRateLimitGuard)
+  claimOrderAdvance(
+    @Param('slug') slug: string,
+    @Param('orderId') orderId: string,
+    @Body() dto: ClaimAdvanceDto,
+  ) {
+    return this.publicService.claimOrderAdvance(slug, orderId, dto);
   }
 
   /** Checkout coupon preview — validates without consuming a use. */

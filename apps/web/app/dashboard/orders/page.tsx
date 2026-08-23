@@ -14,6 +14,7 @@ import {
   GlobeIcon,
   MapPinIcon,
   PenIcon,
+  ShieldIcon,
   TruckIcon,
   XIcon,
 } from '@/components/icons';
@@ -35,6 +36,16 @@ interface Order {
   codDuePoisha: number;
   status: OrderStatus;
   source: OrderSource;
+  /** RTO shield outcome; null = the rule did not apply to this buyer. */
+  verification: {
+    risk: 'new' | 'good' | 'watch' | 'high';
+    reasons: string[];
+    otpRequired: boolean;
+    otpVerifiedAt: string | null;
+    advanceRequiredPoisha: number;
+    advanceClaim: { method: string; trxId: string; claimedAt: string } | null;
+    verified: boolean;
+  } | null;
   note: string | null;
   trackingNote: string | null;
   courierBooking: {
@@ -793,7 +804,41 @@ export default function OrdersPage() {
                     </span>
                   )}
                   <span className="text-[11px] text-slate-400 capitalize">{t(o.channel)}</span>
+                  {o.verification && (
+                    <span
+                      title={o.verification.reasons.join(' · ')}
+                      className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        o.verification.verified
+                          ? 'bg-green-100 text-green-700'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      <ShieldIcon size={11} strokeWidth={2.5} />
+                      {o.verification.verified ? t('Verified ✓') : t('Awaiting confirmation')}
+                    </span>
+                  )}
                 </p>
+                {o.verification && !o.verification.verified && (
+                  <p className="mt-1 text-[12px] text-amber-800">
+                    {o.verification.reasons.join(' · ')}
+                    {' — '}
+                    {o.verification.otpRequired && !o.verification.otpVerifiedAt
+                      ? t('SMS code not entered yet.')
+                      : ''}{' '}
+                    {o.verification.advanceRequiredPoisha > 0 && !o.verification.advanceClaim
+                      ? t('Advance not submitted yet.')
+                      : ''}{' '}
+                    {t('Call before booking.')}
+                  </p>
+                )}
+                {o.verification?.advanceClaim && (
+                  <p className="mt-1 text-[12px] text-slate-600">
+                    {t('Advance claimed')}: {o.verification.advanceClaim.method}{' '}
+                    <span className="font-mono font-semibold">{o.verification.advanceClaim.trxId}</span>
+                    {' — '}
+                    {t('check your statement before confirming')}
+                  </p>
+                )}
                 {o.status === 'requested' && o.address && (
                   <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-600">
                     <MapPinIcon size={13} stroke="#64748b" />

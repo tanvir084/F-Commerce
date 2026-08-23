@@ -40,6 +40,6 @@ import { LogSmsProvider } from './log-sms.provider';
       },
     },
   ],
-  exports: [CustomersService],
+  exports: [CustomersService, SMS_PROVIDER],
 })
 export class CustomersModule {}

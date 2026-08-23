@@ -113,6 +113,22 @@ export interface StorefrontStrings {
   verifiedBuyer: string;
   advanceTitle: string;
   advanceBody: string;
+  /** RTO shield — the buyer proves intent. Never says why they were asked. */
+  verifyTitle: string;
+  verifyOtpBody: string;
+  verifyCodeLabel: string;
+  verifyButton: string;
+  verifying: string;
+  verifyWrongCode: string;
+  verifyExpired: string;
+  verifyResend: string;
+  verifyResent: string;
+  verifyDone: string;
+  verifyAdvanceBody: (amount: string) => string;
+  verifyTrxLabel: string;
+  verifyTrxPlaceholder: string;
+  verifyAdvanceButton: string;
+  verifyAdvanceDone: string;
   pushCta: string;
   pushOn: string;
   pushBlocked: string;
@@ -232,6 +248,22 @@ const BN: StorefrontStrings = {
   verifiedBuyer: 'যাচাই করা ক্রেতা',
   advanceTitle: 'অগ্রিম দিতে চান?',
   advanceBody: 'নিচের নম্বরে পাঠিয়ে দোকানে জানিয়ে দিন।',
+  verifyTitle: 'আর একটি ধাপ — order confirm করুন',
+  verifyOtpBody: 'আপনার নম্বরে SMS-এ একটি ৬ সংখ্যার code গেছে। code দিলেই দোকান আপনার order পাঠানোর কাজ শুরু করবে।',
+  verifyCodeLabel: 'SMS code',
+  verifyButton: 'Confirm করুন',
+  verifying: 'যাচাই হচ্ছে…',
+  verifyWrongCode: 'Code মেলেনি — আবার দেখুন',
+  verifyExpired: 'Code-এর সময় শেষ — নতুন code নিন',
+  verifyResend: 'আবার code পাঠান',
+  verifyResent: 'নতুন code পাঠানো হয়েছে ✓',
+  verifyDone: 'Order confirm হয়েছে ✓ দোকান এখন আপনার সাথে যোগাযোগ করবে।',
+  verifyAdvanceBody: (amount: string) =>
+    `এই order-এ ${amount} অগ্রিম লাগবে। নিচের নম্বরে Send Money করে transaction ID দিন।`,
+  verifyTrxLabel: 'Transaction ID (TrxID)',
+  verifyTrxPlaceholder: 'যেমন 9F2K7X1Q',
+  verifyAdvanceButton: 'অগ্রিম জানিয়ে দিন',
+  verifyAdvanceDone: 'ধন্যবাদ! দোকান payment দেখে order confirm করবে।',
   pushCta: '🔔 ছাড় ও order update জানতে চাই',
   pushOn: 'Notification চালু আছে',
   pushBlocked: 'Browser-এ notification বন্ধ করা আছে',
@@ -354,6 +386,22 @@ const EN: StorefrontStrings = {
   verifiedBuyer: 'Verified buyer',
   advanceTitle: 'Want to pay an advance?',
   advanceBody: 'Send it to the number below and tell the shop.',
+  verifyTitle: 'One more step — confirm your order',
+  verifyOtpBody: 'We sent a 6-digit code to your number by SMS. Enter it and the shop will start preparing your order.',
+  verifyCodeLabel: 'SMS code',
+  verifyButton: 'Confirm',
+  verifying: 'Checking…',
+  verifyWrongCode: 'That code did not match — check and try again',
+  verifyExpired: 'That code has expired — request a new one',
+  verifyResend: 'Send a new code',
+  verifyResent: 'A new code is on its way ✓',
+  verifyDone: 'Order confirmed ✓ The shop will be in touch.',
+  verifyAdvanceBody: (amount: string) =>
+    `This order needs a ${amount} advance. Send it to a number below and enter the transaction ID.`,
+  verifyTrxLabel: 'Transaction ID (TrxID)',
+  verifyTrxPlaceholder: 'e.g. 9F2K7X1Q',
+  verifyAdvanceButton: 'Submit advance',
+  verifyAdvanceDone: 'Thanks! The shop will confirm once the payment is seen.',
   pushCta: 'Notify me about offers and my orders',
   pushOn: 'Notifications are on',
   pushBlocked: 'Notifications are blocked in your browser',

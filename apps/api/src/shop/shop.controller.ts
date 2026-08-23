@@ -17,13 +17,21 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { randomBytes } from 'node:crypto';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import {
+  EXTERNAL_FRAUD_PROVIDER,
+  ExternalFraudProvider,
+} from '../fraud/fraud-provider.interface';
+import {
   COURIER_PROVIDERS,
   CourierRegistry,
 } from '../courier/courier-provider.interface';
 import { JwtAuthGuard, AuthenticatedUser } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ShopRepository } from '../database/repositories/shop.repository';
-import { DEFAULT_WARRANTY_EXCLUSIONS, ShopDocument } from '../schemas';
+import {
+  DEFAULT_RTO_SHIELD,
+  DEFAULT_WARRANTY_EXCLUSIONS,
+  ShopDocument,
+} from '../schemas';
 import { mergeFeatures, resolveFeatures, resolveTrustBadges } from './features.util';
 import { UpdateShopDto } from './dto/update-shop.dto';
 import { normalizeTheme } from './theme.util';
@@ -40,6 +48,8 @@ export class ShopController {
     private readonly shops: ShopRepository,
     @Inject(COURIER_PROVIDERS) private readonly couriers: CourierRegistry,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+    @Inject(EXTERNAL_FRAUD_PROVIDER)
+    private readonly externalFraud: ExternalFraudProvider,
   ) {}
 
   /** Storefront cover image — the shop's own banner artwork. */
@@ -100,7 +110,14 @@ export class ShopController {
   ) {
     // Advance-payment fields are individually optional in the DTO; store a
     // complete object so the schema shape stays predictable.
-    const { advancePayment, features, ...rest } = dto;
+    const { advancePayment, features, rtoShield, ...rest } = dto;
+    // An enabled shield that asks for nothing would silently flag orders the
+    // buyer can never clear — reject that rather than store it.
+    if (rtoShield?.enabled && !rtoShield.requireOtp && rtoShield.advancePoisha <= 0) {
+      throw new BadRequestException(
+        'Turn on the SMS code, an advance, or both — or disable the shield',
+      );
+    }
     const shop = await this.shops.updateById(user.shopId, {
       ...rest,
       // Feature flags are individually optional in the DTO; merge over the
@@ -113,6 +130,7 @@ export class ShopController {
             ),
           }
         : {}),
+      ...(rtoShield !== undefined ? { rtoShield } : {}),
       ...(advancePayment !== undefined
         ? {
             advancePayment: advancePayment
@@ -229,6 +247,10 @@ export class ShopController {
       facebookPixelId: shop.facebookPixelId ?? null,
       features: resolveFeatures(shop),
       trustBadges: resolveTrustBadges(shop),
+      rtoShield: shop.rtoShield ?? DEFAULT_RTO_SHIELD,
+      // Platform-level; sellers cannot switch it on themselves. Lets the
+      // settings page say honestly which signals the shield is using.
+      crossCourierCheck: this.externalFraud.name !== 'none',
       steadfastConnected: !!shop.steadfast?.apiKey,
       pathaoConnected: !!shop.pathao?.clientId,
       theme: normalizeTheme(shop.theme),

@@ -6,6 +6,7 @@ import { nIn, storefrontStrings, takaIn } from '@/lib/storefront-i18n';
 import type { ThemeLang } from '@/lib/theme';
 import { MapPinIcon, MinusIcon, PlusIcon } from '@/components/icons';
 import { trackPixel } from '@/components/FacebookPixel';
+import { OrderVerification } from '@/components/OrderVerification';
 import {
   CustomerProfile,
   customerApi,
@@ -36,6 +37,8 @@ interface Props {
 interface OrderResult {
   orderId: string;
   codDuePoisha: number;
+  /** Set when the shop's RTO shield wants the buyer to prove intent. */
+  verification: { otpRequired: boolean; advanceRequiredPoisha: number } | null;
 }
 
 const inputCls =
@@ -232,7 +235,11 @@ export function OrderForm({
         setError(S.orderMaybePlaced);
         return;
       }
-      setDone({ orderId: body.orderId, codDuePoisha: body.codDuePoisha ?? 0 });
+      setDone({
+        orderId: body.orderId,
+        codDuePoisha: body.codDuePoisha ?? 0,
+        verification: body.verification ?? null,
+      });
       // Retargeting signal — no-op unless the shop configured a pixel.
       trackPixel('Purchase', {
         content_ids: [productId],
@@ -265,6 +272,20 @@ export function OrderForm({
             <span className="font-baloo font-bold">{takaIn(lang, done.codDuePoisha)}</span>
           </p>
         </div>
+        {done.verification && (
+          <OrderVerification
+            shopSlug={shopSlug}
+            orderId={done.orderId}
+            phone={phone}
+            otpRequired={done.verification.otpRequired}
+            advanceRequiredPoisha={done.verification.advanceRequiredPoisha}
+            advancePayment={advancePayment}
+            lang={lang}
+            accent={accent}
+            accentText={accentText}
+          />
+        )}
+
         <a
           href={`tel:${shopPhone}`}
           className="mt-4 inline-block rounded-xl px-5 py-2.5 text-sm font-bold"
@@ -273,7 +294,10 @@ export function OrderForm({
           {S.callShop} · {shopPhone}
         </a>
 
-        {advancePayment && (advancePayment.bkash || advancePayment.nagad) && (
+        {/* The optional advance block is redundant when the shield already
+            required one above. */}
+        {!done.verification?.advanceRequiredPoisha &&
+          advancePayment && (advancePayment.bkash || advancePayment.nagad) && (
           <div className="mt-4 rounded-xl border border-green-200 bg-white px-4 py-3 text-left">
             <p className="text-[13px] font-bold text-slate-800">{S.advanceTitle}</p>
             <p className="mt-0.5 text-[12px] leading-4 text-slate-500">{S.advanceBody}</p>

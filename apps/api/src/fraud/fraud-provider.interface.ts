@@ -10,6 +10,13 @@ export interface ExternalFraudReport {
   totalParcels: number;
   delivered: number;
   returned: number;
+  /** Per-courier breakdown when the provider has it — shown to the seller. */
+  couriers?: Array<{
+    courier: string;
+    total: number;
+    delivered: number;
+    returned: number;
+  }>;
 }
 
 export interface ExternalFraudProvider {

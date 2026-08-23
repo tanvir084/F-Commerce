@@ -106,6 +106,23 @@ export const PLAN_LIMITS: Record<
 export const TRIAL_DAYS = 14;
 
 /** Icons a seller can pick for a trust badge — a small, safe set. */
+export const RTO_APPLY_TO = ['high', 'watch', 'all'] as const;
+export type RtoApplyTo = (typeof RTO_APPLY_TO)[number];
+
+export interface RtoShieldRule {
+  enabled: boolean;
+  applyTo: RtoApplyTo;
+  requireOtp: boolean;
+  advancePoisha: number;
+}
+
+export const DEFAULT_RTO_SHIELD: RtoShieldRule = {
+  enabled: false,
+  applyTo: 'high',
+  requireOtp: true,
+  advancePoisha: 0,
+};
+
 export const TRUST_BADGE_ICONS = ['shield', 'truck', 'qr', 'gift', 'check'] as const;
 export type TrustBadgeIcon = (typeof TRUST_BADGE_ICONS)[number];
 
@@ -312,6 +329,30 @@ export class Shop {
     _id: false,
   })
   advancePayment: { bkash: string; nagad: string; instructions: string } | null;
+
+  /**
+   * RTO shield: which storefront order requests must be verified by the
+   * buyer before the seller books a courier. COD return-to-origin runs
+   * 20-40% nationally and each failed delivery costs ৳100-200, so risky
+   * phones prove intent first; everyone else feels nothing.
+   *
+   *  applyTo  'high'  — only phones with a bad return history
+   *           'watch' — any phone with at least one return/cancel
+   *           'all'   — every storefront order (sellers burned before)
+   *  requireOtp        — buyer confirms a 6-digit SMS code
+   *  advancePoisha     — buyer must claim a bKash/Nagad advance (0 = off)
+   */
+  @Prop({
+    type: raw({
+      enabled: { type: Boolean, default: false },
+      applyTo: { type: String, enum: RTO_APPLY_TO, default: 'high' },
+      requireOtp: { type: Boolean, default: true },
+      advancePoisha: { type: Number, default: 0, min: 0, validate: Number.isInteger },
+    }),
+    default: null,
+    _id: false,
+  })
+  rtoShield: RtoShieldRule | null;
 
   /**
    * Which concepts this shop actually uses. Undefined = the electronics

@@ -84,3 +84,9 @@ export const ReviewRateLimitGuard = PublicRateLimit(
   5,
   'PUBLIC_REVIEW_RATE_LIMIT',
 );
+/** OTP entry and resend: generous for fat fingers, tight enough to stop guessing. */
+export const VerifyRateLimitGuard = PublicRateLimit(
+  'verify',
+  15,
+  'PUBLIC_VERIFY_RATE_LIMIT',
+);
