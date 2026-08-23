@@ -396,9 +396,17 @@ SMS/OTP, advances, per-phone fraud signals, order history.
   - The report now shows profit after running costs, broken down by category;
     it stays null without buy prices rather than reading as a false loss
 
+- [x] **G. Multi-item cart** (added 2026-08-23)
+  - A basket per shop in the browser, since guests have no account to hang a
+    server-side cart on. Several products, several variants, one order — and
+    one courier fee instead of one per product
+  - Single-product "buy now" still works untouched, so nothing is forced
+    through a basket and older clients keep functioning
+  - A scoped coupon discounts only the lines it covers; one unfillable line
+    fails the whole basket rather than silently dropping out of it
+
 Deferred with this phase (picked from the same research, buildable later):
-multi-item
-storefront cart (checkout is single-product today), storefront search box,
+storefront search box,
 courier status auto-sync from Steadfast/Pathao APIs (would automate part B's
 outcomes), duplicate-order merge (same phone twice in an hour → one parcel),
 size-exchange workflow (pairs with variants), pre-orders (notify-me → paid

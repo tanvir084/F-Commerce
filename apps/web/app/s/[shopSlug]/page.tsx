@@ -18,6 +18,7 @@ import { SortSelect } from '@/components/SortSelect';
 import { Countdown } from '@/components/Countdown';
 import { ShareButtons } from '@/components/ShareButtons';
 import { ChatButtons } from '@/components/ChatButtons';
+import { CartLink } from '@/components/CartLink';
 import { JsonLd, shopJsonLd } from '@/components/JsonLd';
 import { FacebookPixel } from '@/components/FacebookPixel';
 import { PushOptIn } from '@/components/PushOptIn';
@@ -274,6 +275,13 @@ export default async function ShopPage({ params, searchParams }: Props) {
             <UserIcon size={16} stroke="#334155" />
             <span className="hidden sm:inline">{S.myOrders}</span>
           </Link>
+          {/* Only shows once something is in the bag. */}
+          <CartLink
+            shopSlug={shop.slug}
+            lang={lang}
+            accent={accent}
+            accentText={accentText}
+          />
         </div>
       )}
 

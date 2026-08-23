@@ -46,6 +46,16 @@ export interface StorefrontStrings {
   yourName: string;
   phoneLabel: string;
   addressLabel: string;
+  addToCart: string;
+  addedToCart: string;
+  viewCart: string;
+  keepShopping: string;
+  cartTitle: string;
+  cartEmpty: string;
+  cartEmptyHint: string;
+  cartCheckout: string;
+  cartRemove: string;
+  cartItems: (n: string) => string;
   fromPrice: (amount: string) => string;
   chooseOption: (name: string) => string;
   optionSoldOut: string;
@@ -185,6 +195,16 @@ const BN: StorefrontStrings = {
   yourName: 'আপনার নাম',
   phoneLabel: 'Mobile নম্বর',
   addressLabel: 'ঠিকানা',
+  addToCart: 'ব্যাগে রাখুন',
+  addedToCart: 'ব্যাগে যোগ হয়েছে ✓',
+  viewCart: 'ব্যাগ দেখুন',
+  keepShopping: 'আরো দেখি',
+  cartTitle: 'আপনার ব্যাগ',
+  cartEmpty: 'ব্যাগ খালি',
+  cartEmptyHint: 'পছন্দের জিনিস ব্যাগে রেখে একসাথে order করুন — courier charge একবারই লাগবে।',
+  cartCheckout: 'Order করুন',
+  cartRemove: 'সরান',
+  cartItems: (n: string) => `${n}টি জিনিস`,
   fromPrice: (amount: string) => `${amount} থেকে`,
   chooseOption: (name: string) => `${name} বাছুন`,
   optionSoldOut: 'শেষ',
@@ -335,6 +355,16 @@ const EN: StorefrontStrings = {
   yourName: 'Your name',
   phoneLabel: 'Mobile number',
   addressLabel: 'Address',
+  addToCart: 'Add to bag',
+  addedToCart: 'Added to your bag ✓',
+  viewCart: 'View bag',
+  keepShopping: 'Keep shopping',
+  cartTitle: 'Your bag',
+  cartEmpty: 'Your bag is empty',
+  cartEmptyHint: 'Add what you like and order it together — you pay the courier charge once.',
+  cartCheckout: 'Place the order',
+  cartRemove: 'Remove',
+  cartItems: (n: string) => `${n} items`,
   fromPrice: (amount: string) => `from ${amount}`,
   chooseOption: (name: string) => `Choose ${name}`,
   optionSoldOut: 'sold out',

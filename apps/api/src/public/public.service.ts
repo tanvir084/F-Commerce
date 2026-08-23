@@ -213,14 +213,28 @@ export class PublicService {
 
     const shopId = shop._id.toString();
 
+    // One shape from here down: a "buy now" and a full basket differ only in
+    // how many lines arrive, so nothing below has to care which it was.
+    const items =
+      dto.items && dto.items.length > 0
+        ? dto.items.map((i) => ({
+            productId: i.productId,
+            variantId: i.variantId,
+            qty: i.qty,
+          }))
+        : dto.productId
+          ? [{ productId: dto.productId, variantId: dto.variantId, qty: dto.qty ?? 1 }]
+          : [];
+    if (items.length === 0) {
+      throw new BadRequestException('Add something to the order first');
+    }
+
     // Claim the coupon BEFORE creating the order so two simultaneous
     // checkouts can never over-redeem it; released again if the order fails.
     const applied = dto.couponCode?.trim()
       ? await this.coupons.claim(shopId, {
           code: dto.couponCode,
-          productId: dto.productId,
-          variantId: dto.variantId,
-          qty: dto.qty,
+          items,
           phone: dto.buyerPhone,
         })
       : null;
@@ -233,9 +247,7 @@ export class PublicService {
     try {
       order = await this.orders.createRequest(shopId, {
         shield,
-        productId: dto.productId,
-        variantId: dto.variantId,
-        qty: dto.qty,
+        items,
         buyerName: dto.buyerName,
         buyerPhone: dto.buyerPhone,
         channel: dto.channel,
@@ -259,7 +271,11 @@ export class PublicService {
     // The buyer came back and finished — take them off the follow-up list.
     // Awaited so the seller never sees a lead that has already converted;
     // settleAbandoned swallows its own errors, so this cannot fail the order.
-    await this.comeback.settleAbandoned(shopId, dto.buyerPhone, [dto.productId]);
+    await this.comeback.settleAbandoned(
+      shopId,
+      dto.buyerPhone,
+      items.map((i) => i.productId),
+    );
 
     if (applied) {
       await this.coupons.recordRedemption(

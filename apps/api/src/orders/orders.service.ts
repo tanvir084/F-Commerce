@@ -355,11 +355,10 @@ export class OrdersService {
   async createRequest(
     shopId: string,
     dto: {
-      productId: string;
-      qty: number;
+      /** A basket; a single-product checkout sends one line. */
+      items: Array<{ productId: string; variantId?: string; qty: number }>;
       buyerName: string;
       buyerPhone: string;
-      variantId?: string;
       channel: 'courier' | 'pickup';
       area?: 'inside' | 'outside';
       address?: string;
@@ -372,35 +371,42 @@ export class OrdersService {
       shield?: ShieldDecision | null;
     },
   ) {
-    const product = await this.products.findById(shopId, dto.productId);
-    if (!product) throw new NotFoundException('Product not found');
-    // Stock is checked against the chosen variant, not the product total —
-    // 8 GB being sold out must block even when 4 GB is on the shelf.
-    const unit = resolveUnit(product, dto.variantId);
-    if (unit.stock <= 0) throw new BadRequestException('Stock out');
-    if (dto.qty > unit.stock) {
-      throw new BadRequestException('Not enough stock');
+    const campaigns = await this.discounts.findActive(shopId);
+    const shop = await this.shops.findById(shopId);
+
+    // Price every line. Stock is checked per variant — 8 GB being sold out
+    // must block even when 4 GB is on the shelf — and one bad line fails the
+    // whole basket rather than silently dropping out of it.
+    const items = [];
+    let pickupDiscount = 0;
+    for (const line of dto.items) {
+      const product = await this.products.findById(shopId, line.productId);
+      if (!product) throw new NotFoundException('Product not found');
+      const unit = resolveUnit(product, line.variantId);
+      if (unit.stock <= 0) throw new BadRequestException('Stock out');
+      if (line.qty > unit.stock) {
+        throw new BadRequestException('Not enough stock');
+      }
+      const sale = computeSale(
+        { _id: product._id, category: product.category, pricePoisha: unit.pricePoisha },
+        campaigns,
+      );
+      items.push({
+        productId: product._id,
+        name: product.name,
+        variantId: unit.variantId,
+        variantLabel: unit.label,
+        condition: product.condition,
+        unitPricePoisha: sale?.salePricePoisha ?? unit.pricePoisha,
+        buyPricePoisha: unit.buyPricePoisha,
+        qty: line.qty,
+      });
+      pickupDiscount += pickupDiscountFor(product, shop ?? {}, line.qty, dto.channel);
     }
 
-    const campaigns = await this.discounts.findActive(shopId);
-    const sale = computeSale(
-      { _id: product._id, category: product.category, pricePoisha: unit.pricePoisha },
-      campaigns,
-    );
-    const unitPricePoisha = sale?.salePricePoisha ?? unit.pricePoisha;
-
-    const shop = await this.shops.findById(shopId);
-    const pickupDiscount = pickupDiscountFor(
-      product,
-      shop ?? {},
-      dto.qty,
-      dto.channel,
-    );
     const couponDiscount = dto.coupon?.discountPoisha ?? 0;
-    const subtotalPoisha = Math.max(
-      0,
-      unitPricePoisha * dto.qty - pickupDiscount - couponDiscount,
-    );
+    const gross = items.reduce((sum, i) => sum + i.unitPricePoisha * i.qty, 0);
+    const subtotalPoisha = Math.max(0, gross - pickupDiscount - couponDiscount);
     // The district decides the fee tier; the legacy inside/outside toggle
     // is only consulted when no district was sent (older clients).
     const area = dto.district ? areaForDistrict(dto.district) : dto.area;
@@ -418,18 +424,7 @@ export class OrdersService {
       district: dto.district,
       thana: dto.thana?.trim() || undefined,
       channel: dto.channel,
-      items: [
-        {
-          productId: product._id,
-          name: product.name,
-          variantId: unit.variantId,
-          variantLabel: unit.label,
-          condition: product.condition,
-          unitPricePoisha,
-          buyPricePoisha: unit.buyPricePoisha,
-          qty: dto.qty,
-        },
-      ],
+      items,
       subtotalPoisha,
       courierPoisha,
       advancePoisha: 0,

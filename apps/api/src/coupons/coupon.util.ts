@@ -22,6 +22,12 @@ export interface CouponContext {
   usedByPhone: number;
   usageLimitPerPhone: number;
   now?: Date;
+  /**
+   * Cart subtotal of the items this coupon actually covers. A "10% off
+   * routers" code on a basket of a router and an SSD discounts the router
+   * only. Defaults to subtotalPoisha for a single-item order.
+   */
+  eligibleSubtotalPoisha?: number;
 }
 
 export type CouponRejection =
@@ -101,7 +107,10 @@ export function checkCoupon(
     if (!matches) return { ok: false, reason: 'not_applicable' };
   }
 
-  const discountPoisha = couponDiscount(coupon, ctx.subtotalPoisha);
+  const discountPoisha = couponDiscount(
+    coupon,
+    ctx.eligibleSubtotalPoisha ?? ctx.subtotalPoisha,
+  );
   if (discountPoisha <= 0) return { ok: false, reason: 'not_applicable' };
   return { ok: true, discountPoisha };
 }

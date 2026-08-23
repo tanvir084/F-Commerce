@@ -1,6 +1,9 @@
 import { BD_DISTRICTS } from '../../common/bd-geo';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsObject,
   ValidateNested,
   IsIn,
@@ -15,8 +18,8 @@ import {
   Min,
 } from 'class-validator';
 
-/** Buyer-submitted order request from the storefront product page. */
-export class PublicOrderDto {
+/** One line of a basket. */
+export class CartLineDto {
   @IsMongoId()
   productId: string;
 
@@ -29,6 +32,34 @@ export class PublicOrderDto {
   @Min(1)
   @Max(20)
   qty: number;
+}
+
+export class PublicOrderDto {
+  /**
+   * The basket. Optional so a "buy now" straight from a product page — and
+   * any older client — can still send a single productId/qty instead.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => CartLineDto)
+  items?: CartLineDto[];
+
+  @IsOptional()
+  @IsMongoId()
+  productId?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  variantId?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  qty?: number;
 
   @IsString()
   @IsNotEmpty()
@@ -74,18 +105,29 @@ export class CouponPreviewDto {
   @MaxLength(24)
   code: string;
 
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => CartLineDto)
+  items?: CartLineDto[];
+
+  @IsOptional()
   @IsMongoId()
-  productId: string;
+  productId?: string;
 
   /** Required when the product has variants — the coupon is priced on it. */
   @IsOptional()
   @IsMongoId()
   variantId?: string;
 
+  /** Only used with the single-product form; a basket carries its own. */
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Max(20)
-  qty: number;
+  qty?: number;
 
   @IsOptional()
   @Matches(/^01\d{9}$/, { message: 'buyerPhone must be a valid BD mobile number' })

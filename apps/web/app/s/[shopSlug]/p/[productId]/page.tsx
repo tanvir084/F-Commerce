@@ -12,6 +12,7 @@ import { JsonLd, productJsonLd } from '@/components/JsonLd';
 import { FacebookPixel } from '@/components/FacebookPixel';
 import { ShareButtons } from '@/components/ShareButtons';
 import { ChatButtons } from '@/components/ChatButtons';
+import { AddToCart } from '@/components/AddToCart';
 import { ShieldIcon } from '@/components/icons';
 
 const WEB_URL = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
@@ -231,6 +232,17 @@ export default async function ProductPage({ params }: Props) {
               {S.callShop} · {shop.contactPhone}
             </a>
           </section>
+        )}
+
+        {product.inStock && (
+          <AddToCart
+            shopSlug={shop.slug}
+            productId={product.id}
+            name={product.name}
+            pricePoisha={product.salePricePoisha ?? product.pricePoisha}
+            image={product.images[0]}
+            lang={lang}
+          />
         )}
 
         <ChatButtons

@@ -8,6 +8,7 @@ import { MapPinIcon, MinusIcon, PlusIcon } from '@/components/icons';
 import { trackPixel } from '@/components/FacebookPixel';
 import { BD_DIVISIONS, areaForDistrict } from '@/lib/bd-geo';
 import { OrderVerification } from '@/components/OrderVerification';
+import { CartLine, cartSubtotal, clearCart, toOrderItems } from '@/lib/cart';
 import {
   CustomerProfile,
   customerApi,
@@ -19,6 +20,11 @@ const MAX_QTY = 20;
 
 interface Props {
   shopSlug: string;
+  /**
+   * A basket. When present the form checks out every line and hides the
+   * quantity stepper and variant picker, which belong to a single product.
+   */
+  cart?: CartLine[];
   productId: string;
   /** Fallback price for a product with no variants. */
   unitPricePoisha: number;
@@ -57,6 +63,7 @@ const labelCls = 'text-xs font-semibold text-slate-500';
 
 export function OrderForm({
   shopSlug,
+  cart,
   productId,
   unitPricePoisha,
   options = [],
@@ -78,6 +85,7 @@ export function OrderForm({
     () => variants.find((v) => v.inStock)?.id ?? variants[0]?.id ?? '',
   );
   const chosen = variants.find((v) => v.id === variantId) ?? null;
+  const isCart = (cart?.length ?? 0) > 0;
   const effectivePricePoisha = chosen?.pricePoisha ?? unitPricePoisha;
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -123,9 +131,13 @@ export function OrderForm({
   }, [shopSlug]);
 
   const totals = useMemo(() => {
+    // A basket prices itself; a single product uses the picked variant.
+    const goods = isCart
+      ? cartSubtotal(cart!)
+      : effectivePricePoisha * qty;
     const pickupOff = channel === 'pickup' ? pickupDiscountPoisha * qty : 0;
     const couponOff = coupon?.discountPoisha ?? 0;
-    const subtotal = Math.max(0, effectivePricePoisha * qty - pickupOff - couponOff);
+    const subtotal = Math.max(0, goods - pickupOff - couponOff);
     const courier =
       channel === 'pickup'
         ? 0
@@ -195,10 +207,14 @@ export function OrderForm({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             code,
-            productId,
+            ...(isCart ? { items: toOrderItems(cart!) } : { productId }),
             // The coupon is priced on the chosen variant, so a percentage is
             // taken off what the buyer is actually paying.
-            ...(variantId ? { variantId } : {}),
+            ...(isCart
+              ? { items: toOrderItems(cart!) }
+              : variantId
+                ? { variantId }
+                : {}),
             qty,
             ...(/^01\d{9}$/.test(phone.trim()) ? { phone: phone.trim() } : {}),
           }),
@@ -239,8 +255,7 @@ export function OrderForm({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            productId,
-            qty,
+            ...(isCart ? {} : { productId, qty }),
             buyerName: name.trim(),
             buyerPhone: phone.trim(),
             channel,
@@ -275,6 +290,9 @@ export function OrderForm({
         setError(S.orderMaybePlaced);
         return;
       }
+      // The order exists now; keeping the basket would let a refresh
+      // re-submit the same goods.
+      if (isCart) clearCart(shopSlug);
       setDone({
         orderId: body.orderId,
         codDuePoisha: body.codDuePoisha ?? 0,
@@ -404,7 +422,7 @@ export function OrderForm({
       <div className="mt-4 flex flex-col gap-3.5">
         {/* Variant picker — one row per option axis. Sold-out values stay
             visible but unpickable, so the buyer sees what exists. */}
-        {variants.length > 0 &&
+        {!isCart && variants.length > 0 &&
           options.map((option, axis) => (
             <div key={option.name} className="flex flex-col gap-1.5">
               <span className={labelCls}>{S.chooseOption(option.name)}</span>
@@ -441,7 +459,8 @@ export function OrderForm({
             </div>
           ))}
 
-        {/* Quantity stepper */}
+        {/* Quantity stepper — a basket carries its own per-line quantities. */}
+        {!isCart && (
         <div className="flex items-center justify-between">
           <span className={labelCls}>{S.qtyLabel}</span>
           <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-2 py-1">
@@ -464,6 +483,7 @@ export function OrderForm({
             </button>
           </div>
         </div>
+        )}
 
         <label className="flex flex-col gap-1">
           <span className={labelCls}>{S.yourName}</span>

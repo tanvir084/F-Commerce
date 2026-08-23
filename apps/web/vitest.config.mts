@@ -9,9 +9,9 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('.', import.meta.url)) },
   },
   test: {
-    // Server components and pure helpers — no DOM needed yet. Add
-    // environment: 'jsdom' when a test first renders an interactive component.
-    environment: 'node',
+    // jsdom: the cart lives in localStorage, and its tests exercise the
+    // real storage API rather than a hand-rolled stub.
+    environment: 'jsdom',
     include: ['**/*.spec.{ts,tsx}'],
     exclude: ['node_modules/**', '.next/**', '.next-verify/**'],
   },

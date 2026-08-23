@@ -81,22 +81,37 @@ export class CouponsService {
    * On a variant product `resolveUnit` refuses to guess — better a clear
    * error than silently discounting the cheapest option.
    */
-  private async lineSubtotal(
+  /**
+   * Price a whole basket the way the storefront does — variant choice and
+   * sale price per line. One item is just a basket of one, so the single
+   * and multi-item paths cannot drift apart.
+   */
+  private async priceCart(
     shopId: string,
-    productId: string,
-    qty: number,
-    variantId?: string,
+    items: Array<{ productId: string; variantId?: string; qty: number }>,
   ) {
-    const product = await this.products.findById(shopId, productId);
-    if (!product) throw new NotFoundException('Product not found');
-    const chosen = resolveUnit(product, variantId);
     const campaigns = await this.discounts.findActive(shopId);
-    const sale = computeSale(
-      { _id: product._id, category: product.category, pricePoisha: chosen.pricePoisha },
-      campaigns,
-    );
-    const unit = sale?.salePricePoisha ?? chosen.pricePoisha;
-    return { product, unit, subtotal: unit * qty };
+    const lines = [];
+    for (const line of items) {
+      const product = await this.products.findById(shopId, line.productId);
+      if (!product) throw new NotFoundException('Product not found');
+      const chosen = resolveUnit(product, line.variantId);
+      const sale = computeSale(
+        { _id: product._id, category: product.category, pricePoisha: chosen.pricePoisha },
+        campaigns,
+      );
+      const unit = sale?.salePricePoisha ?? chosen.pricePoisha;
+      lines.push({
+        productId: product._id.toString(),
+        category: product.category,
+        unit,
+        subtotal: unit * line.qty,
+      });
+    }
+    return {
+      lines,
+      subtotal: lines.reduce((sum, l) => sum + l.subtotal, 0),
+    };
   }
 
   /**
@@ -107,18 +122,20 @@ export class CouponsService {
     shopId: string,
     dto: {
       code: string;
-      productId: string;
-      qty: number;
-      phone?: string;
+      productId?: string;
       variantId?: string;
+      qty?: number;
+      phone?: string;
+      /** A basket. Falls back to the single product for older clients. */
+      items?: Array<{ productId: string; variantId?: string; qty: number }>;
     },
   ) {
-    const { product, subtotal } = await this.lineSubtotal(
-      shopId,
-      dto.productId,
-      dto.qty,
-      dto.variantId,
-    );
+    const items =
+      dto.items && dto.items.length > 0
+        ? dto.items
+        : [{ productId: dto.productId!, variantId: dto.variantId, qty: dto.qty ?? 1 }];
+    const { lines, subtotal } = await this.priceCart(shopId, items);
+
     const coupon = await this.coupons.findByCode(shopId, dto.code);
     const phone = dto.phone ? normalizeBdPhone(dto.phone) : '';
     const usedByPhone =
@@ -126,10 +143,28 @@ export class CouponsService {
         ? await this.coupons.countRedemptionsByPhone(shopId, coupon._id, phone)
         : 0;
 
+    // Which lines this code actually covers. An unscoped code covers the
+    // whole basket; a scoped one discounts only what it names.
+    const scoped =
+      (coupon?.categories.length ?? 0) > 0 || (coupon?.productIds.length ?? 0) > 0;
+    const eligible = !coupon
+      ? lines
+      : scoped
+        ? lines.filter(
+            (l) =>
+              coupon.categories.includes(l.category.toLowerCase().trim()) ||
+              coupon.productIds.some((id) => id.toString() === l.productId),
+          )
+        : lines;
+    const eligibleSubtotal = eligible.reduce((sum, l) => sum + l.subtotal, 0);
+    // Any eligible line satisfies the scope check inside checkCoupon.
+    const scopeLine = eligible[0] ?? lines[0];
+
     const result = checkCoupon(coupon ? this.toLike(coupon) : null, {
       subtotalPoisha: subtotal,
-      productId: product._id.toString(),
-      category: product.category,
+      eligibleSubtotalPoisha: eligibleSubtotal,
+      productId: scopeLine.productId,
+      category: scopeLine.category,
       usedByPhone,
       usageLimitPerPhone: coupon?.usageLimitPerPhone ?? 0,
     });
@@ -153,10 +188,11 @@ export class CouponsService {
     shopId: string,
     dto: {
       code: string;
-      productId: string;
-      qty: number;
+      productId?: string;
+      qty?: number;
       phone: string;
       variantId?: string;
+      items?: Array<{ productId: string; variantId?: string; qty: number }>;
     },
   ): Promise<AppliedCoupon> {
     const preview = await this.preview(shopId, dto);
