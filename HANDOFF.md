@@ -8,6 +8,17 @@ shop owner actually gets, in Bengali).
 
 ---
 
+## Which document to read
+
+| File | For | Read when |
+| --- | --- | --- |
+| `README.md` | developer | setting the project up and running it |
+| `CLAUDE.md` | developer | before writing any code — non-negotiable conventions |
+| `BUILD_PLAN.md` | developer | the roadmap, its checkboxes, and **"What we build later"** |
+| `HANDOFF.md` (this) | developer | picking the project up cold |
+| `TESTING.md` | tester | the manual pass before a release |
+| `SELLER_GUIDE.md` | shop owner | Bengali; what they get and how to run their shop |
+
 ## What this is
 
 Multi-tenant platform for Bangladeshi Facebook-commerce sellers, dogfooded on
@@ -32,6 +43,10 @@ Repo: `github.com/tanvir084/F-Commerce`. Node 22 (`nvm use`), Mongo on **27018**
   analytics, C variants, D chat/tracking, E COD reconciliation, F expenses,
   G cart, H search, I pre-orders, J warranty-starts-itself).
 - Two security/design audits done; every high and medium finding closed.
+- Docs complete: manual test plan (`TESTING.md`, ~180 checks across 14
+  sections) and a Bengali seller guide (`SELLER_GUIDE.md`).
+- **Nothing is in progress.** The tree is clean and everything is committed.
+  The next work is item 1 or 2 of "What we build later" in `BUILD_PLAN.md`.
 
 ---
 
@@ -112,8 +127,8 @@ for a real user to ask, because building for hypothetical shops is
 speculative. The list is kept so nothing has to be rediscovered.
 
 ### Next up
-The full reasoning lives under **"Where this goes next"** in `BUILD_PLAN.md`.
-In short:
+`BUILD_PLAN.md` has the single indexed list under **"What we build later"**,
+with the reasoning below it. In short:
 1. **Real Tech Mohol data** (see the table above) — everything else is
    guesswork until the engine runs on real questions.
 2. **Week 8 hosting** — nothing can be dogfooded from localhost, and two

@@ -487,6 +487,29 @@ and so nothing has to be rediscovered if one is ever wanted.
 
 ---
 
+## What we build later — the one list (written 2026-08-24)
+
+Future work lives in three places below and it is easy to lose. This table is
+the index; the sections after it carry the reasoning.
+
+| # | What | When | Why not now |
+| --- | --- | --- | --- |
+| 1 | Load the real Tech Mohol catalogue, inbox questions and posts | The moment the owner supplies them | Only the owner can produce them |
+| 2 | Week 8 — deploy, Atlas, HTTPS, S3/R2 images, backups | Next build block | Needs paid infrastructure and the owner's accounts |
+| 3 | JWT → httpOnly cookies; rate limits → Redis | With Week 8 | Cannot be tested without a deployed environment |
+| 4 | Pretty shop URLs (subdomain or custom domain) | With Week 8 | Routing is buildable now, but wildcard DNS and TLS are hosting work — build it once, not twice |
+| 5 | Design extras: font pairing, per-section copy | Only if a seller asks | Storefront design already covers presets, accent, layout, sections, banner |
+| 6 | Warranty-expiry reminder push to buyers | After hosting | Needs a push audience a public QR page does not have |
+| 7 | Courier status auto-sync (Steadfast/Pathao) | After live API access | Adapters exist; credentials do not |
+| 8 | Per-shop AI provider choice | After Week 8 | Env-level provider choice ships first and is enough for one shop |
+| 9 | The ~25 researched features under "Not building" | When a real user asks | Building for hypothetical shops is speculative |
+| 10 | Cross-shop fraud signals | Many shops, plus a privacy decision | Meaningless with one shop, and not to be built without that decision |
+
+Nothing in this table is started. Items 1–4 are the real queue; 5–10 are
+conditional on something outside the code.
+
+---
+
 ## Where this goes next (written 2026-08-23)
 
 Ordering, and the reasoning behind it. This is the section to read first when
