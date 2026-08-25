@@ -34,14 +34,15 @@ Repo: `github.com/tanvir084/F-Commerce`. Node 22 (`nvm use`), Mongo on **27018**
 
 ## Current state
 
-- **Tests:** 343 API, 36 engine, 52 web. All green; `pnpm lint` clean
+- **Tests:** 383 API, 36 engine, 52 web. All green; `pnpm lint` clean
   (`noUnusedLocals` + `noUnusedParameters` on in all three packages).
-- **Plan:** 72 of 87 items checked. Of the 15 open, 3 are owner inputs, 3 are
+- **Plan:** 73 of 88 items checked. Of the 15 open, 3 are owner inputs, 3 are
   blocked *on* those inputs, 7 are Week 8 hosting, and 2 are marked "later".
   Nothing else is outstanding.
 - Weeks 0–7 complete. Phases 2–5 complete (5 = A RTO shield, B delivery
   analytics, C variants, D chat/tracking, E COD reconciliation, F expenses,
-  G cart, H search, I pre-orders, J warranty-starts-itself).
+  G cart, H search, I pre-orders, J warranty-starts-itself, K opening hours +
+  sold-out-today).
 - Two security/design audits done; every high and medium finding closed.
 - Docs complete: manual test plan (`TESTING.md`, ~180 checks across 14
   sections) and a Bengali seller guide (`SELLER_GUIDE.md`).
@@ -95,6 +96,10 @@ Repo: `github.com/tanvir084/F-Commerce`. Node 22 (`nvm use`), Mongo on **27018**
   The public page never echoes the order id or the buyer's phone.
 - **SSE** at `/events/stream` uses a 60-second stream-only token exchanged
   from the seller JWT — the long-lived token never reaches a URL.
+- **Shop-local time is Asia/Dhaka, a fixed UTC+6** (no DST in Bangladesh) in
+  `common/shop-time.ts` — the single place to change if a second country ever
+  matters. Opening hours and the sold-out-today expiry both resolve through
+  it, on the server.
 - **Rate limits + login cooldown are in-memory** (single instance by design);
   moving to a shared store is a Week 8 task.
 

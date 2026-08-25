@@ -43,6 +43,14 @@ export interface PublicShopPage {
     promo?: { text: string | null; image: string | null; endsAt?: string | null } | null;
     bannerImage?: string | null;
     notice?: { text: string; tone: 'info' | 'success' | 'warning' } | null;
+    /** Server-computed: a buyer's phone clock must not decide this. */
+    hours?: {
+      open: boolean;
+      enabled: boolean;
+      acceptingOrders: boolean;
+      opensAt: string | null;
+      closesAt: string | null;
+    };
     otpLoginEnabled?: boolean;
     facebookPixelId?: string | null;
     features?: ShopFeatures;
@@ -63,6 +71,8 @@ export interface PublicShopPage {
     salePricePoisha: number | null;
     discountPercent: number | null;
     inStock: boolean;
+    /** Paused for the rest of the day — back tomorrow, unlike out of stock. */
+    soldOutToday?: boolean;
     warrantyMonths: number;
     warrantyUnit?: 'days' | 'months' | 'years';
     warrantyNotes?: string;

@@ -30,6 +30,9 @@ export interface StorefrontStrings {
   newBadge: string;
   usedBadge: string;
   stockOutBadge: string;
+  /** Paused for today — a different promise from "stock out". */
+  soldOutTodayBadge: string;
+  backTomorrow: string;
   restocking: string;
   warrantyMonths: (n: string) => string;
   warrantyFor: (n: string, unit: 'days' | 'months' | 'years') => string;
@@ -190,6 +193,8 @@ const BN: StorefrontStrings = {
   newBadge: 'নতুন',
   usedBadge: 'USED',
   stockOutBadge: 'STOCK OUT',
+  soldOutTodayBadge: 'আজ শেষ',
+  backTomorrow: 'কাল আবার পাওয়া যাবে',
   restocking: 'আবার আসছে',
   warrantyMonths: (n) => `Warranty ${n} মাস`,
   warrantyFor: (n, unit) =>
@@ -359,6 +364,8 @@ const EN: StorefrontStrings = {
   newBadge: 'NEW',
   usedBadge: 'USED',
   stockOutBadge: 'STOCK OUT',
+  soldOutTodayBadge: 'SOLD OUT TODAY',
+  backTomorrow: 'Back tomorrow',
   restocking: 'Restocking soon',
   warrantyMonths: (n) => `Warranty ${n} ${n === '1' ? 'month' : 'months'}`,
   warrantyFor: (n, unit) => {

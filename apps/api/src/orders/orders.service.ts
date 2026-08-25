@@ -18,6 +18,8 @@ import { OrderRepository } from '../database/repositories/order.repository';
 import { ShopRepository } from '../database/repositories/shop.repository';
 import { ProductRepository } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
+import { soldOutToday } from '../catalogue/availability.util';
+import { shopOpenState } from '../shop/shop-hours.util';
 import { DiscountRepository } from '../database/repositories/discount.repository';
 import { ReembedService } from '../engine/reembed.service';
 import { computeSale } from '../discounts/pricing.util';
@@ -411,6 +413,20 @@ export class OrdersService {
     const campaigns = await this.discounts.findActive(shopId);
     const shop = await this.shops.findById(shopId);
 
+    // A shop that cooks to order cannot honour an order placed at 3am. One
+    // that ships the next morning can, so this is the seller's choice and
+    // defaults to accepting — hours must never silently cost a shop a sale.
+    if (shop) {
+      const state = shopOpenState(shop);
+      if (!state.acceptingOrders) {
+        throw new BadRequestException(
+          state.opensAt
+            ? `এখন দোকান বন্ধ — ${state.opensAt}-টায় খুলবে`
+            : 'এখন দোকান বন্ধ',
+        );
+      }
+    }
+
     // Price every line. Stock is checked per variant — 8 GB being sold out
     // must block even when 4 GB is on the shelf — and one bad line fails the
     // whole basket rather than silently dropping out of it.
@@ -421,6 +437,11 @@ export class OrdersService {
       const product = await this.products.findById(shopId, line.productId);
       if (!product) throw new NotFoundException('Product not found');
       const unit = resolveUnit(product, line.variantId);
+      // Paused for today beats every other rule: a seller who tapped "sold
+      // out" wants no orders on it, not a pre-order instead.
+      if (soldOutToday(product)) {
+        throw new BadRequestException('আজকের জন্য শেষ — কাল আবার পাওয়া যাবে');
+      }
       // Short stock is only an error for a product that is not on pre-order.
       // A pre-order line is a promise, not a shipment, so it does not consume
       // stock the shop does not have.

@@ -19,6 +19,7 @@ export default function EditProductPage() {
   const features = useFeatures();
   const { confirm, dialog } = useConfirm();
   const [product, setProduct] = useState<ProductDetail | null>(null);
+  const [pausing, setPausing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -56,6 +57,22 @@ export default function EditProductPage() {
     router.push('/dashboard/products');
   }
 
+  async function togglePause() {
+    if (!product) return;
+    setPausing(true);
+    try {
+      const updated = await api<ProductDetail>(`/products/${product.id}/sold-out-today`, {
+        method: 'PATCH',
+        body: { soldOut: !product.soldOutToday },
+      });
+      setProduct({ ...product, ...updated });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('Could not save'));
+    } finally {
+      setPausing(false);
+    }
+  }
+
   if (error) {
     return (
       <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
@@ -83,6 +100,38 @@ export default function EditProductPage() {
             {t('Delete product')}
           </button>
         </div>
+      </div>
+
+      {/* One tap, and it clears itself overnight. A seller who has to
+          remember to undo something will eventually not. */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
+          product.soldOutToday
+            ? 'border-amber-200 bg-amber-50'
+            : 'border-gray-200 bg-white'
+        }`}
+      >
+        <div>
+          <p className="text-sm font-semibold">
+            {product.soldOutToday ? t('Sold out for today') : t('Available')}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-500">
+            {product.soldOutToday
+              ? t('Buyers are told it is back tomorrow. Stock is untouched.')
+              : t('Pause it for the rest of the day without changing stock.')}
+          </p>
+        </div>
+        <button
+          onClick={togglePause}
+          disabled={pausing}
+          className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${
+            product.soldOutToday
+              ? 'bg-green-600 text-white hover:bg-green-700'
+              : 'border border-amber-300 text-amber-700 hover:bg-amber-50'
+          }`}
+        >
+          {product.soldOutToday ? t('Available again') : t('Sold out today')}
+        </button>
       </div>
 
       <ProductForm initial={product} submitLabel={t('Save changes')} onSubmit={save} />

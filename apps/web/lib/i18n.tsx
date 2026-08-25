@@ -46,6 +46,24 @@ const BN: Record<string, string> = {
   // ---- common --------------------------------------------------------------
   'Loading…': 'লোড হচ্ছে…',
   'Saving…': 'সেভ হচ্ছে…',
+  Save: 'সেভ করুন',
+  'Opening hours': 'খোলার সময়',
+  'Buyers see whether you are open, and when you open next.':
+    'ক্রেতা দেখবে দোকান খোলা আছে কি না, আর কখন খুলবে।',
+  Closed: 'বন্ধ',
+  overnight: 'রাত পেরিয়ে',
+  'Use the same times every open day': 'সব খোলা দিনে একই সময় বসান',
+  'Keep taking orders while closed': 'বন্ধ থাকলেও অর্ডার নিতে থাকুন',
+  'Leave this on if you ship the next morning. Turn it off only if a late order is one you cannot fulfil.':
+    'পরদিন সকালে পাঠালে চালু রাখুন। রাতের অর্ডার নিতে না পারলেই কেবল বন্ধ করুন।',
+  'Sold out today': 'আজকের জন্য শেষ',
+  'Sold out for today': 'আজকের জন্য শেষ',
+  Available: 'পাওয়া যাচ্ছে',
+  'Available again': 'আবার চালু করুন',
+  'Buyers are told it is back tomorrow. Stock is untouched.':
+    'ক্রেতা দেখবে কাল আবার পাওয়া যাবে। Stock ঠিক আগের মতোই থাকবে।',
+  'Pause it for the rest of the day without changing stock.':
+    'Stock না বদলে আজকের মতো বন্ধ রাখুন।',
   'Saved ✓': 'সেভ হয়েছে ✓',
   'Copied ✓': 'কপি হয়েছে ✓',
   Copied: 'কপি হয়েছে',

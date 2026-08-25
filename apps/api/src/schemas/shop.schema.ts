@@ -135,6 +135,40 @@ export interface ShopFeatures {
   condition: boolean;
 }
 
+/** One weekday's trading hours. Minutes since local midnight. */
+export interface ShopDayHours {
+  closed: boolean;
+  openMinute: number;
+  closeMinute: number;
+}
+
+/**
+ * When the shop actually trades. Off by default: a shop that never set hours
+ * must keep behaving exactly as it did before this existed.
+ */
+export interface ShopHours {
+  enabled: boolean;
+  /** Indexed 0 = Sunday … 6 = Saturday, matching the local week. */
+  days: ShopDayHours[];
+  /**
+   * Whether a buyer can still order while the shop is shut. True for a shop
+   * that ships the next morning; false for one that cooks to order and
+   * cannot honour an order placed at 3am.
+   */
+  acceptOrdersWhenClosed: boolean;
+}
+
+/** 10:00–22:00 every day — a plausible starting point, never imposed. */
+export const DEFAULT_SHOP_HOURS: ShopHours = {
+  enabled: false,
+  days: Array.from({ length: 7 }, () => ({
+    closed: false,
+    openMinute: 10 * 60,
+    closeMinute: 22 * 60,
+  })),
+  acceptOrdersWhenClosed: true,
+};
+
 /**
  * Everything an electronics shop needs is on by default — that is what this
  * platform was first built for — but no shop is forced to carry a concept it
@@ -213,6 +247,13 @@ export class Shop {
   /** Freeform description, e.g. "৳200 off on pickup for SSDs". */
   @Prop({ trim: true })
   pickupDiscountRules?: string;
+
+  /**
+   * Trading hours. Stored as a plain object — a Mongoose sub-document would
+   * leak its internals the moment anything spread it into an API response.
+   */
+  @Prop({ type: Object, default: () => ({ ...DEFAULT_SHOP_HOURS }) })
+  hours?: ShopHours;
 
   /**
    * Per-shop tone rules for the inbox assistant, e.g. "আমরা শব্দ ব্যবহার

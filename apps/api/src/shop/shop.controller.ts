@@ -33,6 +33,7 @@ import {
   ShopDocument,
 } from '../schemas';
 import { mergeFeatures, resolveFeatures, resolveTrustBadges } from './features.util';
+import { mergeHours, resolveHours, shopOpenState } from './shop-hours.util';
 import { UpdateShopDto } from './dto/update-shop.dto';
 import { normalizeTheme } from './theme.util';
 import {
@@ -110,7 +111,7 @@ export class ShopController {
   ) {
     // Advance-payment fields are individually optional in the DTO; store a
     // complete object so the schema shape stays predictable.
-    const { advancePayment, features, rtoShield, ...rest } = dto;
+    const { advancePayment, features, hours, rtoShield, ...rest } = dto;
     // An enabled shield that asks for nothing would silently flag orders the
     // buyer can never clear — reject that rather than store it.
     if (rtoShield?.enabled && !rtoShield.requireOtp && rtoShield.advancePoisha <= 0) {
@@ -129,6 +130,11 @@ export class ShopController {
               features,
             ),
           }
+        : {}),
+      // Same reasoning as the feature flags: a partial edit merges over what
+      // is stored rather than replacing it.
+      ...(hours !== undefined
+        ? { hours: mergeHours(resolveHours(await this.requireShop(user.shopId)), hours) }
         : {}),
       ...(rtoShield !== undefined ? { rtoShield } : {}),
       ...(advancePayment !== undefined
@@ -246,6 +252,8 @@ export class ShopController {
       advancePayment: shop.advancePayment ?? null,
       facebookPixelId: shop.facebookPixelId ?? null,
       features: resolveFeatures(shop),
+      hours: resolveHours(shop),
+      openState: shopOpenState(shop),
       trustBadges: resolveTrustBadges(shop),
       whatsapp: shop.whatsapp ?? null,
       messenger: shop.messenger ?? null,

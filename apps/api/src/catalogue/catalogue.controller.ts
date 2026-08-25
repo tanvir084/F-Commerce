@@ -19,6 +19,7 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ListProductsQuery } from './dto/list-products.query';
 import { CreateUsedUnitDto } from './dto/create-used-unit.dto';
+import { SoldOutTodayDto } from './dto/sold-out-today.dto';
 import { UpdateUsedUnitDto } from './dto/update-used-unit.dto';
 
 @Controller('products')
@@ -39,6 +40,19 @@ export class CatalogueController {
   @Get(':id')
   get(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.catalogue.getProduct(user.shopId, id);
+  }
+
+  /**
+   * Pause or resume a product for the rest of the shop's day. A body flag
+   * rather than two verbs, so the button has one endpoint in both states.
+   */
+  @Patch(':id/sold-out-today')
+  setSoldOutToday(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: SoldOutTodayDto,
+  ) {
+    return this.catalogue.setSoldOutToday(user.shopId, id, dto.soldOut);
   }
 
   /** Candidate sales for linking a QR-tagged unit to the order it went out on. */

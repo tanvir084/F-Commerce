@@ -6,6 +6,7 @@ import { api, ApiError, revalidateStorefront } from '@/lib/api';
 import { poishaToTakaInput, takaInputToPoisha } from '@/lib/format';
 import { ShopProfilePanel } from '@/components/ShopProfilePanel';
 import { RtoShieldPanel, RtoShieldRule } from '@/components/RtoShieldPanel';
+import { DEFAULT_HOURS, OpeningHoursPanel, ShopHours } from '@/components/OpeningHoursPanel';
 import { ALL_FEATURES_ON, ShopFeatures, TrustBadge } from '@/lib/public-api';
 import { useFeatures } from '@/lib/shop-features';
 
@@ -37,6 +38,7 @@ interface ShopSettings {
   whatsapp: string | null;
   messenger: string | null;
   rtoShield?: RtoShieldRule;
+  hours?: ShopHours;
   crossCourierCheck?: boolean;
 }
 
@@ -485,6 +487,8 @@ export default function SettingsPage() {
         hasAdvanceNumbers={!!(shop.advancePayment?.bkash || shop.advancePayment?.nagad)}
         crossCourierCheck={shop.crossCourierCheck ?? false}
       />
+
+      <OpeningHoursPanel slug={shop.slug} initial={shop.hours ?? DEFAULT_HOURS} />
 
       <ShopProfilePanel
         slug={shop.slug}

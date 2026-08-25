@@ -251,6 +251,26 @@ This is the differentiator. Test it properly.
 
 ---
 
+## 9b. Opening hours and sold-out-today
+
+| # | Step | Expect |
+| --- | --- | --- |
+| 9.9 | Leave hours **off**, order at any hour | Works — a shop that never set hours must behave as before |
+| 9.10 | Turn hours on, set today's window to end an hour ago, view the storefront | Amber banner: closed, and when it opens next |
+| 9.11 | With "Keep taking orders while closed" **on**, order anyway | Accepted, and the banner says you can |
+| 9.12 | Turn that off, order again | Refused in Bengali, naming the opening time |
+| 9.13 | Set a window like 18:00–02:00 and check at 1am | Shows **open** — the window runs past midnight |
+| 9.14 | Mark Friday closed, view on a Friday | Closed all day; the quoted opening time skips to Saturday |
+| 9.15 | Change your device clock, reload the storefront | Open/closed unchanged — the server decides |
+| 9.16 | Toggle "enabled" off and on again | The seven days you set are still there |
+| 9.17 | Product page → **Sold out today** | Storefront shows "আজ শেষ / কাল আবার পাওয়া যাবে", not "STOCK OUT" |
+| 9.18 | Try to order it | Refused, saying it is back tomorrow |
+| 9.19 | Check that product's stock | Unchanged — a pause is not a sale |
+| 9.20 | Enable pre-order on it, then pause it | No pre-order offered; ordering still refused. A pause beats everything |
+| 9.21 | Tap **Available again** | Back on the storefront, orderable |
+
+---
+
 ## 10. AI tools *(pro plan; skip if `LLM_PROVIDER` is unset)*
 
 | # | Step | Expect |

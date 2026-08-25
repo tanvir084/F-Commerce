@@ -97,6 +97,17 @@ export class Product {
   @Prop({ default: false })
   preOrderEnabled: boolean;
 
+  /**
+   * "Sold out for today" — unavailable until this instant, then back on its
+   * own. Stock counts down and stays down; a kitchen that cooked forty
+   * portions has none at 9pm and forty again tomorrow, and asking a seller
+   * to re-enter the number every morning guarantees a stale catalogue.
+   *
+   * Set to the shop's next local midnight, not the server's.
+   */
+  @Prop({ type: Date, default: null })
+  soldOutUntil: Date | null;
+
   @Prop({ type: Date, default: null })
   preOrderExpectedAt: Date | null;
 

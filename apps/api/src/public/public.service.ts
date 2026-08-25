@@ -18,6 +18,8 @@ import { BlocklistService } from '../orders/blocklist.service';
 import { CustomersService } from '../customers/customers.service';
 import { normalizeTheme } from '../shop/theme.util';
 import { resolveFeatures, resolveTrustBadges } from '../shop/features.util';
+import { soldOutToday } from '../catalogue/availability.util';
+import { shopOpenState } from '../shop/shop-hours.util';
 import { computeSale } from '../discounts/pricing.util';
 import { resolvePickupDiscount } from '../discounts/pickup.util';
 import { variantLabel } from '../catalogue/variants.util';
@@ -160,6 +162,10 @@ export class PublicService {
       },
       products: products.map((p) => {
         const sale = computeSale(p, campaigns);
+        // Paused for today: unavailable in every sense, including pre-order.
+        // A seller who taps "sold out" wants no orders, not a different
+        // kind of order.
+        const pausedToday = soldOutToday(p);
         return {
           id: p._id.toString(),
           name: p.name,
@@ -168,10 +174,12 @@ export class PublicService {
           pricePoisha: p.pricePoisha,
           salePricePoisha: sale?.salePricePoisha ?? null,
           discountPercent: sale?.discountPercent ?? null,
-          inStock: p.stock > 0,
+          inStock: p.stock > 0 && !pausedToday,
+          /** Back tomorrow — a different message from "out of stock". */
+          soldOutToday: pausedToday,
           // Out of stock but still orderable, against a promised date.
           preOrder:
-            p.stock <= 0 && p.preOrderEnabled
+            !pausedToday && p.stock <= 0 && p.preOrderEnabled
               ? {
                   expectedAt: p.preOrderExpectedAt ?? null,
                   advancePoisha: p.preOrderAdvancePoisha ?? 0,
@@ -184,7 +192,7 @@ export class PublicService {
             label: variantLabel(v),
             pricePoisha: v.pricePoisha,
             // Exact per-variant stock stays private, like the product's does.
-            inStock: v.stock > 0,
+            inStock: v.stock > 0 && !pausedToday,
           })),
           warrantyMonths: p.warrantyMonths,
           warrantyUnit: p.warrantyUnit ?? 'months',
@@ -465,6 +473,9 @@ export class PublicService {
       otpLoginEnabled: shop.otpLoginEnabled ?? false,
       facebookPixelId: shop.facebookPixelId || null,
       features: resolveFeatures(shop),
+      // Computed here, never in the browser: a buyer's phone clock must not
+      // decide whether a shop is open.
+      hours: shopOpenState(shop),
       trustBadges: resolveTrustBadges(shop),
       pushPublicKey: this.push.enabled ? this.push.publicKey : null,
       theme: normalizeTheme(shop.theme),

@@ -485,6 +485,23 @@ and so nothing has to be rediscovered if one is ever wanted.
 - Referral codes, POS with camera barcode, label printing, staff roles,
   ownership-transfer certificate for resold used units
 
+- [x] **K. Opening hours and sold-out-today** (added 2026-08-24)
+  - Two gaps that showed up while asking whether a food shop could run on
+    this. Neither is a food feature: an electronics shop closes too, and
+    "আজ শেষ, কাল আসবে" is an ordinary answer for it
+  - **Opening hours**: seven days, each with its own window or marked closed,
+    windows may run past midnight. Off by default — a shop that never set
+    hours behaves exactly as before. Computed server-side in Asia/Dhaka, so a
+    buyer's phone clock cannot decide whether a shop is open
+  - Whether a closed shop still takes orders is the seller's choice and
+    defaults to yes: a shop that ships next morning must not lose the sale.
+    A kitchen turns it off
+  - **Sold out today**: one tap, clears itself at the shop's next local
+    midnight. Stock is untouched — it is a pause, not a sale — and it beats
+    pre-order, because a seller who tapped it wants no orders at all
+  - The storefront says "কাল আবার পাওয়া যাবে" rather than "stock out": one is
+    a promise the shop can keep
+
 ---
 
 ## What we build later — the one list (written 2026-08-24)
@@ -499,6 +516,7 @@ the index; the sections after it carry the reasoning.
 | 3 | JWT → httpOnly cookies; rate limits → Redis | With Week 8 | Cannot be tested without a deployed environment |
 | 4 | Pretty shop URLs (subdomain or custom domain) | With Week 8 | Routing is buildable now, but wildcard DNS and TLS are hosting work — build it once, not twice |
 | 5 | Design extras: font pairing, per-section copy | Only if a seller asks | Storefront design already covers presets, accent, layout, sections, banner |
+| 5b | **Food delivery: add-ons, hyperlocal zones, prep time** | Only when a real food seller signs up | See "Food delivery" below — the cheap half is built, the rest is a vertical |
 | 6 | Warranty-expiry reminder push to buyers | After hosting | Needs a push audience a public QR page does not have |
 | 7 | Courier status auto-sync (Steadfast/Pathao) | After live API access | Adapters exist; credentials do not |
 | 8 | Per-shop AI provider choice | After Week 8 | Env-level provider choice ships first and is enough for one shop |
@@ -557,6 +575,32 @@ Two things recorded so the pricing decision is not relitigated:
   a reason to choose this platform.
 - **Per-unit QR verification is what competitors here do not have.** Charge
   for the trust layer; leave theming free so the storefront feels owned.
+
+### Food delivery — assessed 2026-08-24, half built
+
+The question was whether a food shop could run on this. Most of it already
+could: free-text categories, cart, discounts, manual orders, COD, expenses,
+reports, storefront design, and the three feature switches that turn off
+warranty, used units and condition. Two fit better than expected — variants
+cover Half/Full and ৫০০g/১kg, and pre-orders are the right mechanic for a
+cake ordered three days out.
+
+Four things were missing. Two were **not food features at all** and are now
+built (Phase 5 K): opening hours, and a sold-out-for-today pause. Tech Mohol
+closes and runs out too.
+
+The remaining two are a genuine vertical, and are **not** to be built until a
+food seller actually signs up:
+- **Add-ons.** Variants are single-choice — `values[]` positionally matched
+  to `options`. Food needs multi-select modifiers ("extra cheese" *and* "no
+  onion"), each priced. That is a new concept, not a tweak to variants.
+- **Hyperlocal delivery.** The model is 64 districts plus Steadfast/Pathao
+  parcels. Food is one neighbourhood, an own rider, thirty minutes hot.
+  `ORDER_CHANNELS` has no rider. Getting it right reworks delivery charges,
+  zones and the courier integration.
+
+Smaller ones, same gate: per-item instructions ("ঝাল কম"), minimum order
+value, veg/spicy labels.
 
 ### 5. Only then, the parked backlog
 The "Not building" list below is a research-derived backlog, not a to-do list.

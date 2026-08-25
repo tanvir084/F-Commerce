@@ -150,6 +150,8 @@ export default async function ShopPage({ params, searchParams }: Props) {
     }`;
   const promo = shop.promo ?? (shop.activeBanner ? { text: shop.activeBanner, image: null } : null);
   const notice = shop.notice ?? null;
+  // Only meaningful once the seller set hours; an unset shop is always open.
+  const hours = shop.hours?.enabled ? shop.hours : null;
 
   const sections = theme.sections.filter((s) => s.visible);
   const [courierPre, courierMid, courierPost] = S.courierLine('', '');
@@ -355,6 +357,21 @@ export default async function ShopPage({ params, searchParams }: Props) {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {hours && !hours.open && (
+        <div className="px-4 pt-3">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium leading-5 text-amber-900">
+            <AlertIcon size={16} strokeWidth={2.2} stroke="#92400e" className="mt-px flex-none" />
+            <span>
+              এখন দোকান বন্ধ
+              {hours.opensAt && ` — ${hours.opensAt}-টায় খুলবে`}
+              {/* Whether an order placed now is any use is the seller's
+                  call, so say which it is rather than guessing. */}
+              {hours.acceptingOrders ? '। অর্ডার করে রাখতে পারেন।' : '।'}
+            </span>
+          </div>
         </div>
       )}
 
@@ -693,6 +710,9 @@ function badgeFor(
   showCondition: boolean,
 ) {
   if (theme.cardOptions.stockStatus && !product.inStock) {
+    // "Sold out today" is a promise the shop can keep; "stock out" is not.
+    // Telling a buyer to come back tomorrow keeps the sale.
+    if (product.soldOutToday) return { text: S.soldOutTodayBadge, bg: '#b45309' };
     // A pre-orderable product is still buyable — saying "sold out" would
     // turn away the sale the shop is willing to take.
     return product.preOrder
@@ -713,6 +733,7 @@ function warrantyLine(
   showWarranty: boolean,
 ) {
   if (theme.cardOptions.stockStatus && !product.inStock) {
+    if (product.soldOutToday) return S.backTomorrow;
     return product.preOrder ? null : S.restocking;
   }
   if (!showWarranty || !theme.cardOptions.warranty) return null;

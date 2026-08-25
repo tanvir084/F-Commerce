@@ -16,6 +16,8 @@ import {
 } from '../database/repositories/product.repository';
 import { UsedUnitRepository } from '../database/repositories/used-unit.repository';
 import { OrderRepository } from '../database/repositories/order.repository';
+import { soldOutToday } from './availability.util';
+import { nextShopMidnight } from '../common/shop-time';
 import { FILE_STORAGE, FileStorage } from '../storage/storage.interface';
 import { PlanService } from '../billing/plan.service';
 import { ComebackService } from '../comeback/comeback.service';
@@ -171,6 +173,22 @@ export class CatalogueService {
     }));
   }
 
+  /**
+   * "Sold out for today" — one tap, and it clears itself at the shop's next
+   * local midnight. The expiry is computed here rather than sent by the
+   * client: a seller should not have to think about dates, and a browser in
+   * the wrong timezone should not be able to pick the wrong one.
+   */
+  async setSoldOutToday(shopId: string, productId: string, soldOut: boolean) {
+    const product = await this.products.updateById(shopId, productId, {
+      soldOutUntil: soldOut ? nextShopMidnight(new Date()) : null,
+    } as never);
+    if (!product) throw new NotFoundException('Product not found');
+    // The assistant must stop offering something the shop has run out of.
+    this.reembed.entityChanged(shopId, productId);
+    return this.productView(product);
+  }
+
   // ---- used units ---------------------------------------------------------
 
   async addUnit(shopId: string, productId: string, dto: CreateUsedUnitDto) {
@@ -272,6 +290,8 @@ export class CatalogueService {
       pricePoisha: p.pricePoisha,
       stock: p.stock,
       preOrderEnabled: p.preOrderEnabled ?? false,
+      soldOutToday: soldOutToday(p),
+      soldOutUntil: p.soldOutUntil ?? null,
       preOrderExpectedAt: p.preOrderExpectedAt ?? null,
       preOrderAdvancePoisha: p.preOrderAdvancePoisha ?? 0,
       options: (p.options ?? []).map((o) => ({ name: o.name, values: o.values })),

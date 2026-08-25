@@ -39,6 +39,9 @@ export interface Product {
   warrantyUnit: 'days' | 'months' | 'years';
   warrantyNotes?: string;
   preOrderEnabled: boolean;
+  /** Paused until the shop's next local midnight — clears itself. */
+  soldOutToday?: boolean;
+  soldOutUntil?: string | null;
   preOrderExpectedAt: string | null;
   preOrderAdvancePoisha: number;
   /** null = follow the shop's pickup discount. */

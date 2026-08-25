@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -10,6 +11,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -124,6 +126,44 @@ class FeaturesDto {
   condition?: boolean;
 }
 
+/** One weekday. Minutes since local midnight, 0–1439. */
+class DayHoursDto {
+  @IsBoolean()
+  closed: boolean;
+
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  openMinute: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  closeMinute: number;
+}
+
+class HoursDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  /**
+   * Exactly seven, Sunday first — a short array would leave the shop with
+   * days it has no hours for.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(7)
+  @ArrayMaxSize(7)
+  @ValidateNested({ each: true })
+  @Type(() => DayHoursDto)
+  days?: DayHoursDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  acceptOrdersWhenClosed?: boolean;
+}
+
 class TrustBadgeDto {
   @IsIn(TRUST_BADGE_ICONS)
   icon: TrustBadgeIcon;
@@ -200,6 +240,12 @@ export class UpdateShopDto {
   @ValidateNested()
   @Type(() => FeaturesDto)
   features?: FeaturesDto;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => HoursDto)
+  hours?: HoursDto;
 
   /** Buyer chat handles; empty hides the button. */
   @IsOptional()
